@@ -4,3 +4,9 @@ coverage/
 .vercel
 .env*.local
 TODOS.md
+
+# Claude Code
+.claude/.format-baseline
+__pycache__/
+.pytest_cache/
+prompt-*.md
