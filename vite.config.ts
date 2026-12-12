@@ -26,6 +26,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    // Playwright owns e2e/; vitest would otherwise collect its *.spec.ts files.
+    exclude: ['**/node_modules/**', 'e2e/**'],
     coverage: {
       provider: 'v8',
       include: ['src/logic/**', 'src/storage/**'],

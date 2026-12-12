@@ -13,6 +13,13 @@
       "docs/CITATIONS.md"
     ],
     "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"],
-    "test-dev": ["tests/", "src/tests/", "src/test-setup.ts", "docs/TESTING.md"]
+    "test-dev": [
+      "tests/",
+      "src/tests/",
+      "src/test-setup.ts",
+      "e2e/",
+      "playwright.config.ts",
+      "docs/TESTING.md"
+    ]
   }
 }
