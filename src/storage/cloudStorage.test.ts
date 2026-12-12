@@ -447,13 +447,11 @@ describe('cloudStorage', () => {
     it('returns already_pending on HTTP 409', async () => {
       vi.stubGlobal(
         'fetch',
-        vi
-          .fn()
-          .mockResolvedValue({
-            ok: false,
-            status: 409,
-            json: () => Promise.resolve({ error: 'Target already has a pending invitation' }),
-          }),
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 409,
+          json: () => Promise.resolve({ error: 'Target already has a pending invitation' }),
+        }),
       )
       const result = await kvCrossSet('otheruser', 'share:groupInvitation', {})
       expect(result).toBe('already_pending')
@@ -510,12 +508,10 @@ describe('cloudStorage', () => {
     })
 
     it('sends correct action, username, and partnerUsername', async () => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          json: () => Promise.resolve({ citations: [], deleteLog: [] }),
-        })
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ citations: [], deleteLog: [] }),
+      })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvCrossReadGroupMember('partneruser')
