@@ -1,10 +1,10 @@
 # Storage
 
-localStorage is the source of truth. Upstash Redis, reached only through `src/storage/cloudStorage.ts` → `/api/kv`, is a silent backup and the channel for citation sharing.
+localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, is a silent backup and the channel for citation sharing.
 
 ## Rules
 
-- Components and logic never touch `localStorage` or KV directly; they use the typed helpers in `src/storage/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`, and the Header's theme toggle.
+- Components and logic never touch `localStorage` or KV directly; they use the typed helpers in each feature's `storage/` and in `src/services/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`, and the Header's theme toggle.
 - Every write helper updates localStorage, then fires a KV write without awaiting it. KV failures are swallowed.
 - Fetch from KV only what the screen needs now, never data only a later action needs.
 - Timestamps a user could tamper with (`backupSuspendedUntil`) live in KV and are re-read inside the guarded action, never trusted from React state.

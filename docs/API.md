@@ -1,6 +1,6 @@
 # KV API
 
-`api/kv.ts` is one Vercel Edge Function at `POST /api/kv` in front of Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). The client is `src/storage/cloudStorage.ts`. Locally, `npm run dev:api` serves it on :3001 from `.env.local` and Vite proxies `/api/kv` there; `vercel.json` rewrites every other path to `index.html`.
+`api/kv.ts` is one Vercel Edge Function at `POST /api/kv` in front of Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). The client is `src/services/cloudStorage.ts`. Locally, `npm run dev:api` serves it on :3001 from `.env.local` and Vite proxies `/api/kv` there; `vercel.json` rewrites every other path to `index.html`.
 
 ## Request checks, in order
 

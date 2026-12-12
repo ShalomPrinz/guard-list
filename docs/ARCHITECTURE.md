@@ -1,18 +1,22 @@
 # Architecture
 
-## Layers
+## Layout
 
-| Path              | Holds                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| `src/types/`      | Every persisted type (`index.ts`), the single source of data shape                      |
-| `src/logic/`      | Pure functions, no React: scheduling, formatting, continue round, short list, citations |
-| `src/storage/`    | Typed localStorage helpers (optional `storage` argument for tests) and the KV client    |
-| `src/context/`    | `WizardContext` (full wizard session) and `ShortListWizardContext`; both in memory only |
-| `src/screens/`    | One screen per file, named after the screen                                             |
-| `src/components/` | Shared primitives — check here before writing a new one                                 |
-| `src/hooks/`      | `useBodyScrollLock` (module-level ref count, so nested modals unlock correctly)         |
-| `api/kv.ts`       | The Edge Function ([API](API.md))                                                       |
-| `scripts/`        | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                    |
+Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code.
+
+| Path                                                 | Holds                                                                                                                            |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                                           | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                    |
+| `src/features/groups/`                               | Group edit, commanders, the create-group modal, member parsing                                                                   |
+| `src/features/schedule/`                             | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                       |
+| `src/features/short-list/`                           | Short-list step 2, `ShortListWizardContext`, short-list generation                                                               |
+| `src/features/standby/`, `statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                      |
+| `src/shared/`                                        | `types.ts` (every persisted type), `ui/` primitives (check here before writing one), `hooks/`, `logic/formatting.ts`, `testing/` |
+| `src/services/`                                      | The KV client, startup sync, username and device, theme                                                                          |
+| `api/kv.ts`                                          | The Edge Function ([API](API.md))                                                                                                |
+| `scripts/`                                           | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                             |
+
+`logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
 
 ## Routing
 
