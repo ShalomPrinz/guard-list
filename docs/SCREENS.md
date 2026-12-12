@@ -1,0 +1,33 @@
+# Screens
+
+What each screen does. Routes are in [ARCHITECTURE](ARCHITECTURE.md#routing); algorithms in [SCHEDULING](SCHEDULING.md).
+
+## Groups
+
+- **HomeScreen:** welcome state with no groups. Group and history cards are fully clickable ("מחיקה" stops propagation). History is newest first: 5 shown, "טען רשימות ישנות" adds 10, then an `IntersectionObserver` sentinel keeps adding 10. Buttons: "+ צור לוח שמירה", "⚡ רשימה קצרה", "🛡️ כיתת כוננות", statistics, citations.
+- **CreateGroupModal:** asks only for a name, creates an empty group and the caller opens its edit screen.
+- **GroupEditScreen:** "מפקדים" then "לוחמים" sections, `AvailabilityToggle` per member, single add plus a bulk-add textarea (`parseNames()`, comma or newline, duplicates and existing names dropped case-insensitively, new members `base` + `warrior`). Autosaves on every change. "בחר מפקדים" opens CommandersSelectScreen, which saves on every checkbox.
+
+## Wizard
+
+- **Step1_Stations:** station names and count; shared by both wizards.
+- **Step2_Time:** start time, end time or fixed duration, rounding, uneven-split mode, with a live duration preview. Next shows an error and stays when a field is missing or a duration is ≤ 0.
+- **Step3_Order:** drag participants between stations; the availability toggle sends a warrior to "לא משובצים"; shuffle on demand.
+- **Step4_Review:** reorder, rename a participant for this schedule only (the group is untouched), round name (default "רשימת שמירה"), date. Each station's ⚙️ button (`aria-label="הגדרות תזמון עמדה {name}"`) opens the timing modal: end-time mode (start, end, rounding) or constant-duration mode (start, minutes). Citation: manual (default; `autoFormatAuthor` and `saveToCollection` both default on), random or from the collection. Create saves the schedule (re-saving overwrites by id), marks the citation used, records statistics, and opens the result.
+- **ShortListStep2:** start time, minutes per warrior, warriors per station (max = base members ÷ stations), showing "סך הכל: X חיילים".
+
+## Results
+
+- **ResultScreen:** the WhatsApp text in one `<pre>` (never a second rendering of the same data), "📋 העתק לוואצאפ" and a WhatsApp share link, ✏️ (`aria-label="ערוך טקסט"`) for an inline edit saved as `customWhatsAppText` with "↩ חזור לטקסט המקורי" to drop it. "← חזרה לעריכה" asks whether to keep or delete a custom text first, then returns to Step4 or ShortListStep2, rebuilding the session from the schedule when none is active. Continue round and "איחוד רשימות" (shortcut to the parent for a continued round, otherwise the newest-first searchable picker).
+- **UniteScreen:** the merged text of two schedules, never saved, same edit UX in local state.
+- **StandbyScreen:** one commander, any number of warriors, WhatsApp text; nothing is saved.
+- **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים"; a row opens ParticipantHistoryScreen.
+
+## Citations
+
+- **CitationsScreen** and **SharingCenterScreen**: see [CITATIONS](CITATIONS.md).
+- **GuestCitationsScreen:** public form at `/guest/:username`, no Layout.
+
+## Self-contained screens
+
+`FallbackScreen` and `ErrorScreen` are `fixed inset-0`, with no Layout or Header, and send the user home on any tap.
