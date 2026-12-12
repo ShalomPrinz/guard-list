@@ -40,3 +40,19 @@ jobs:
         uses: 'vercel/repository-dispatch/actions/status@v1'
         with:
           name: 'Notify Vercel to Publish App'
+
+  hooks:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Run Claude Code hook tests
+        run: uvx pytest .claude/hooks/tests -q
