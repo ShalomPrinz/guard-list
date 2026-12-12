@@ -15,6 +15,8 @@ Run `npm ci` at the start of a session before relying on tests; until then the f
 
 KV needs `.env.local`, which a cloud container doesn't have, so `npm run dev:api` there runs without Redis; tests never need it.
 
+A cloud container can't download a browser, so `npm run e2e` doesn't run there: push and read the PR's `e2e` job log (`gh api repos/{owner}/{repo}/actions/jobs/{job_id}/logs`), which also prints why each `test.fail` spec failed.
+
 ## Screenshots
 
 The container is not on the user's machine, so send each screenshot with `SendUserFile` and never commit it.

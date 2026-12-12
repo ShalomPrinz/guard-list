@@ -12,6 +12,7 @@ Vitest + jsdom + Testing Library; config in `vite.config.ts`, setup in `src/test
 | `tests/wizard/`                       | One wizard step at a time                                                             |
 | `tests/flows/`                        | Full flows driven through the screens (create, continue, short list, back navigation) |
 | `tests/features/`                     | One screen or feature                                                                 |
+| `e2e/`                                | Playwright: every feature end to end in a browser (below)                             |
 
 Import from `src/` with the `@/` alias in tests, never deep relative paths.
 
@@ -29,6 +30,15 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 - Coverage must stay ≥ 90% of lines in `src/logic/` and `src/storage/`; `vitest run --coverage` fails below it.
 - Run `npx tsc --noEmit` (covers `tests/`) and `npx vitest run --coverage` before calling code done.
 
+## E2E
+
+`npm run e2e` runs `e2e/*.spec.ts` in mobile Chromium (`playwright.config.ts`) against the Vite dev server and the real `api/kv.ts` handler, served by `e2e/server/kv-server.ts` on :3001 with `@upstash/redis` and `@upstash/ratelimit` swapped for in-memory fakes. The handler's checks and actions run for real; only Redis is fake. The fake limiter refuses an `X-Forwarded-For` starting with `throttled`.
+
+- Specs import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture signs in a fresh username with the clock fixed at `NOW`, so specs share one fake store and run in parallel. `kv` reads and seeds raw Redis keys; `seed()` writes localStorage for state a spec isn't about. Area helpers live in `e2e/helpers/`.
+- Query by role, placeholder or Hebrew text, never CSS. Assert what the user sees, and the KV key where the feature is a backup.
+- A known bug is a spec of the correct behaviour marked `test.fail(true, '<the bug>')`; CI prints why each one failed, so a spec failing for the wrong reason shows. Fixing the bug turns it red: drop the mark then.
+- After a dnd-kit drop, wait out its click suppression before the next click (`helpers/wizard.ts` `drag`).
+
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes and PRs to `main`: job `test` runs `npm ci`, `tsc --noEmit` and `vitest run --coverage`, then notifies Vercel, which deploys only after it passes. Jobs `lint` (`npm run lint`) and `hooks` (the `.claude/hooks` tests) run beside it and don't gate the deploy.
+`.github/workflows/ci.yml` runs on pushes and PRs to `main`: job `test` runs `npm ci`, `tsc --noEmit` and `vitest run --coverage`, then notifies Vercel, which deploys only after it passes. Jobs `lint` (`npm run lint`), `hooks` (the `.claude/hooks` tests) and `e2e` (Playwright, with the report as an artifact) run beside it and don't gate the deploy.
