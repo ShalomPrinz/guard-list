@@ -7,6 +7,7 @@ OWNERSHIP = {
     "agents": {
         "app-dev": ["src/", "index.html"],
         "api-dev": ["api/", "scripts/"],
+        "test-dev": ["tests/", "src/tests/", "src/test-setup.ts"],
     }
 }
 
@@ -84,3 +85,10 @@ def test_ignores_agents_with_no_ownership_entry(tree):
 def test_ignores_files_outside_any_tree(tree, tmp_path_factory):
     outside = tmp_path_factory.mktemp("scratch") / "notes.md"
     assert note(tree, outside) == ""
+
+
+def test_the_longest_matching_entry_owns_the_path(tree):
+    assert "belongs to test-dev" in note(tree, tree / "src" / "tests" / "mock.ts")
+    assert "belongs to test-dev" in note(tree, tree / "src" / "test-setup.ts")
+    assert note(tree, tree / "src" / "test-setup.ts", kind="test-dev") == ""
+    assert "belongs to app-dev" in note(tree, tree / "src" / "App.tsx", kind="test-dev")

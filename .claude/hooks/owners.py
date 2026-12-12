@@ -29,13 +29,15 @@ if kind not in agents:
 rel = path.relative_to(root).as_posix()
 
 
-def owns(entries):
-    return any(rel == e or (e.endswith("/") and rel.startswith(e)) for e in entries)
+def match(entry):
+    return rel == entry or (entry.endswith("/") and rel.startswith(entry))
 
 
-if owns(agents[kind]):
+# The longest matching entry wins, so `src/tests/` under test-dev beats `src/` under app-dev.
+hits = [(len(e), a) for a, entries in agents.items() for e in entries if match(e)]
+owner = max(hits)[1] if hits else "the main session"
+if owner == kind:
     sys.exit(0)
-owner = next((a for a, e in agents.items() if owns(e)), "the main session")
 note = f"Note: `{rel}` belongs to {owner}, not {kind}; name this write in your report."
 print(
     json.dumps(

@@ -2,7 +2,7 @@
 
 `owners.py` runs on `PostToolUse` for `Edit`, `MultiEdit`, `Write` and `NotebookEdit` from a subagent whose
 `agent_type` has an entry in [`.claude/ownership.json`](../../ownership.json). When the written file is
-outside that entry's paths (a trailing `/` is a folder, else one file), it adds a one-line note naming the
+outside that entry's paths (a trailing `/` is a folder, else one file; when entries of two agents match, the longest wins), it adds a one-line note naming the
 path and its owner (another agent, or the main session) and asks the agent to name the write in its report.
 The [`delegate`](../../skills/delegate/SKILL.md) skill has the main session check such a write before it commits.
 
