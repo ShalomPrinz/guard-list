@@ -41,5 +41,4 @@ describe('saveStationsConfig / getStationsConfig round-trip', () => {
     saveStationsConfig([], storage)
     expect(getStationsConfig(storage)).toEqual([])
   })
-
 })

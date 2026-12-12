@@ -39,7 +39,11 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
 }
 
 // Helper to fill in ShortListStep2 inputs using fireEvent for controlled number inputs
-function fillShortListStep2(startHour: number, minutesPerWarrior: number, numberOfWarriors: number) {
+function fillShortListStep2(
+  startHour: number,
+  minutesPerWarrior: number,
+  numberOfWarriors: number,
+) {
   // Set start hour via TimePicker (hours spinner has aria-label "שעות")
   const hourInputs = screen.getAllByRole('textbox', { name: 'שעות' })
   if (hourInputs.length > 0) {
@@ -164,7 +168,7 @@ describe('Short-List Creation Flow', () => {
         expect(schedule.stations[0].participants.length).toBe(5)
 
         // Check that all participants have 90-min duration
-        schedule.stations[0].participants.forEach(p => {
+        schedule.stations[0].participants.forEach((p) => {
           expect(p.durationMinutes).toBe(90)
         })
         // First participant starts at 14:00
@@ -233,9 +237,9 @@ describe('Short-List Creation Flow', () => {
         expect(schedule.stations.length).toBe(2)
 
         // Check distribution: 10 warriors per station
-        schedule.stations.forEach(station => {
+        schedule.stations.forEach((station) => {
           expect(station.participants.length).toBe(10)
-          station.participants.forEach(p => {
+          station.participants.forEach((p) => {
             expect(p.durationMinutes).toBe(60)
           })
           // First participant in each station starts at 10:00
@@ -379,7 +383,7 @@ describe('Short-List Creation Flow', () => {
       expect(participantStats.length).toBe(5)
 
       // Each warrior should have 90-minute duration
-      participantStats.forEach(p => {
+      participantStats.forEach((p) => {
         expect(p.totalMinutes).toBe(90)
         expect(p.totalShifts).toBe(1)
       })

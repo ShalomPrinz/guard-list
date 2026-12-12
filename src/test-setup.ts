@@ -17,7 +17,7 @@ vi.mock('./storage/cloudStorage', () => ({
   isKvAvailable: false,
 }))
 
-window.scrollTo = vi.fn();
+window.scrollTo = vi.fn()
 
 // Mock IntersectionObserver
 globalThis.IntersectionObserver = vi.fn().mockImplementation(() => ({

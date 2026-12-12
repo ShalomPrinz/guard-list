@@ -31,9 +31,11 @@ Every mistake that happened in this project. Read before starting any given task
 **Root cause:** jsdom missing implementation, no global mock in place.
 
 **Rule:** Mock `window.scrollTo` globally in the test setup file:
+
 ```ts
-window.scrollTo = vi.fn();
+window.scrollTo = vi.fn()
 ```
+
 Never mock it per-file. Never remove this from the setup file.
 
 ---
@@ -197,10 +199,14 @@ Never mock it per-file. Never remove this from the setup file.
 **Root cause:** `navigate()` is a side effect and must not be called during the render phase.
 
 **Rule:** Any navigation triggered by a guard condition must go inside a `useEffect`. Pattern:
+
 ```tsx
-useEffect(() => { if (!session) navigate('/fallback') }, [session, navigate])
+useEffect(() => {
+  if (!session) navigate('/fallback')
+}, [session, navigate])
 if (!session) return null
 ```
+
 The synchronous `return null` prevents rendering the guarded content; the `useEffect` handles the actual route transition after commit.
 
 ---
@@ -222,6 +228,7 @@ The synchronous `return null` prevents rendering the guarded content; the `useEf
 **Root cause:** `void` discards the returned promise entirely — errors and hangs are silently swallowed. Additionally, eager KV calls on mount (fetching data not immediately needed) can cause hangs. Guest citations are now fetched on demand via `kvListGuestCitationsLatest` only when the user opens the inbox — never on mount.
 
 **Rule:** Never use `void promise.then(setState)` in a `useEffect` for loading state. Always use a named async function with `try/finally`:
+
 ```ts
 useEffect(() => {
   async function load() {
@@ -234,6 +241,7 @@ useEffect(() => {
   void load()
 }, [])
 ```
+
 This guarantees `setLoading(false)` fires even if a network call rejects or hangs (after component unmounts, React will ignore the state update).
 
 ---
@@ -309,6 +317,7 @@ This guarantees `setLoading(false)` fires even if a network call rejects or hang
 **Root cause:** TypeScript narrows types for sequential code in the same scope, but closures (inner functions) capture the variable's declared type, not the narrowed type. An early return in the outer scope doesn't narrow the variable inside a closure — the closure could be called later when the state has reverted to `undefined`.
 
 **Rule:** When a component holds an optional value in `useState<T | undefined>` and uses an early return guard, add `if (!value) return` at the top of every inner function that uses that value. Do not rely on the outer guard narrowing the variable inside closures. Pattern for `ResultScreen`:
+
 ```tsx
 function handleAcceptEdit() {
   if (!schedule) return   // required — outer guard doesn't narrow here
@@ -326,6 +335,7 @@ function handleAcceptEdit() {
 **Root cause:** `handleListGuestCitations` in `api/kv.ts` called `kv.mget(...allKeys)` — spreading a `string[]` returned by `kv.keys()` into the SDK's variadic `mget`. In Upstash Redis SDK v1.x on Vercel Edge Runtime, spreading a runtime-computed array into `mget` is unreliable: the SDK's signature expects `[key: string, ...keys: string[]]` (a non-empty tuple), and spreading a plain `string[]` can cause the call to fail or return unexpected results. The resulting 500 was caught client-side by `kvListGuestCitationsLatest` which silently returned `[]`.
 
 **Fix:** Replace `kv.mget(...allKeys)` with `kv.pipeline()` — a single HTTP request that batches explicit per-key `GET` commands. This avoids the spread entirely and is deterministic regardless of how the keys array was constructed:
+
 ```ts
 const pipeline = kv.pipeline()
 for (const key of allKeys) {
@@ -345,6 +355,7 @@ const values = (await pipeline.exec()) as (GuestCitationSubmission | null)[]
 **Root cause:** Two separate bugs compounded: (1) `RAW_KEY_RE` excluded all non-ASCII characters, silently dropping Hebrew device-key registrations; (2) `handleCrossSet` used `kv.keys(`device:${targetUsername}`)` for the existence check — pattern matching over HTTP that also fails for usernames containing spaces, even if the key existed.
 
 **Rule:**
+
 - `RAW_KEY_RE` is now `/^device:[^:*?[\]^]{1,128}$/` — allows any character except the KV namespace separator (`:`) and Redis glob chars. Hebrew, spaces, and other Unicode are all valid.
 - `handleCrossSet` uses `kv.get(`device:${targetUsername}`)` for the existence check — exact-key lookup, not pattern matching. Never revert to `kv.keys()` here.
 - `syncFromCloud()` in `src/storage/syncFromCloud.ts` includes a startup heal: if the current user's device key is missing in KV (can happen for any user registered before this fix), it silently re-registers it via `kvGetRaw`/`kvSetRaw`. This heals all affected existing users on their next app open.

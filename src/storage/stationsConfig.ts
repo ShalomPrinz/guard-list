@@ -13,7 +13,10 @@ export function getStationsConfig(storage: Storage = window.localStorage): Stati
   }
 }
 
-export function saveStationsConfig(configs: StationConfig[], storage: Storage = window.localStorage): void {
+export function saveStationsConfig(
+  configs: StationConfig[],
+  storage: Storage = window.localStorage,
+): void {
   storage.setItem(KEY, JSON.stringify(configs))
-  configs.forEach(c => void kvSet('stationConfigs:' + c.id, c))
+  configs.forEach((c) => void kvSet('stationConfigs:' + c.id, c))
 }

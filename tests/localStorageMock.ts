@@ -11,7 +11,7 @@ export function createLocalStorageMock(): Storage {
       delete store[key]
     },
     clear: () => {
-      Object.keys(store).forEach(key => delete store[key])
+      Object.keys(store).forEach((key) => delete store[key])
     },
     key: (index: number) => Object.keys(store)[index] || null,
     length: Object.keys(store).length,

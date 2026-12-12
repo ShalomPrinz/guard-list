@@ -52,7 +52,6 @@ function makeSchedule(overrides: Partial<Schedule> = {}): Schedule {
             endTime: '21:00',
             date: '2026-03-16',
             durationMinutes: 60,
-            
           },
           {
             name: 'Bob',
@@ -60,7 +59,6 @@ function makeSchedule(overrides: Partial<Schedule> = {}): Schedule {
             endTime: '22:00',
             date: '2026-03-16',
             durationMinutes: 60,
-            
           },
         ],
       },
@@ -177,7 +175,7 @@ describe('Continuation schedule — parentScheduleId', () => {
 
     await waitFor(() => {
       const schedules = getSchedules()
-      const continuation = schedules.find(s => s.parentScheduleId === 'sched1')
+      const continuation = schedules.find((s) => s.parentScheduleId === 'sched1')
       expect(continuation).toBeTruthy()
     })
   })
@@ -238,7 +236,7 @@ describe('Continue Round — user start time override (E015)', () => {
 
     await waitFor(() => {
       const schedules = getSchedules()
-      const continuation = schedules.find(s => s.parentScheduleId === 'sched1')
+      const continuation = schedules.find((s) => s.parentScheduleId === 'sched1')
       expect(continuation).toBeTruthy()
       // First participant must start at 23:00 (user-entered), not 22:00 (pre-filled override)
       const firstParticipant = continuation!.stations[0].participants[0]

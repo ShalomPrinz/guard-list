@@ -9,7 +9,13 @@ import TimePicker from '../components/TimePicker'
 
 export default function ShortListStep2() {
   const navigate = useNavigate()
-  const { session, clearSession, setStartTime: setContextStartTime, setMinutesPerWarrior: setContextMinutesPerWarrior, setNumberOfWarriors: setContextNumberOfWarriors } = useShortListWizard()
+  const {
+    session,
+    clearSession,
+    setStartTime: setContextStartTime,
+    setMinutesPerWarrior: setContextMinutesPerWarrior,
+    setNumberOfWarriors: setContextNumberOfWarriors,
+  } = useShortListWizard()
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -23,12 +29,16 @@ export default function ShortListStep2() {
   }, [session, navigate])
 
   const group = session?.groupId ? getGroupById(session.groupId) : null
-  const availableCount = group ? group.members.filter(m => m.availability === 'base').length : 0
+  const availableCount = group ? group.members.filter((m) => m.availability === 'base').length : 0
 
   const startHour = session?.startHour ?? 14
   const startMinute = session?.startMinute ?? 0
-  const [minutesPerWarriorStr, setMinutesPerWarriorStr] = useState(String(session?.minutesPerWarrior ?? 60))
-  const [numberOfWarriorsStr, setNumberOfWarriorsStr] = useState(String(session?.numberOfWarriors ?? 1))
+  const [minutesPerWarriorStr, setMinutesPerWarriorStr] = useState(
+    String(session?.minutesPerWarrior ?? 60),
+  )
+  const [numberOfWarriorsStr, setNumberOfWarriorsStr] = useState(
+    String(session?.numberOfWarriors ?? 1),
+  )
   const [minutesError, setMinutesError] = useState('')
   const [numberOfWarriorsError, setNumberOfWarriorsError] = useState('')
   const [error, setError] = useState('')
@@ -83,7 +93,9 @@ export default function ShortListStep2() {
     } else {
       const totalWarriors = parsedWarriors * (session?.stations.length ?? 1)
       if (totalWarriors > availableCount) {
-        setNumberOfWarriorsError(`סך הכל ${totalWarriors} חיילים נדרשים, אבל רק ${availableCount} זמינים`)
+        setNumberOfWarriorsError(
+          `סך הכל ${totalWarriors} חיילים נדרשים, אבל רק ${availableCount} זמינים`,
+        )
         hasFieldError = true
       }
     }
@@ -141,10 +153,7 @@ export default function ShortListStep2() {
         <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
           שעת התחלה
         </label>
-        <TimePicker
-          value={startTime}
-          onChange={handleSetStartTime}
-        />
+        <TimePicker value={startTime} onChange={handleSetStartTime} />
       </div>
 
       {/* Minutes Per Warrior */}
@@ -155,8 +164,8 @@ export default function ShortListStep2() {
         <input
           type="number"
           value={minutesPerWarriorStr}
-          onChange={e => handleSetMinutesPerWarrior(e.target.value)}
-          onFocus={e => e.target.select()}
+          onChange={(e) => handleSetMinutesPerWarrior(e.target.value)}
+          onFocus={(e) => e.target.select()}
           className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
         />
         {minutesError && (
@@ -172,8 +181,8 @@ export default function ShortListStep2() {
         <input
           type="number"
           value={numberOfWarriorsStr}
-          onChange={e => handleSetNumberOfWarriors(e.target.value)}
-          onFocus={e => e.target.select()}
+          onChange={(e) => handleSetNumberOfWarriors(e.target.value)}
+          onFocus={(e) => e.target.select()}
           className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
         />
         {session?.stations.length ? (

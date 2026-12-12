@@ -23,11 +23,11 @@ export function formatAuthorName(name: string): string {
  */
 export function pickRandomCitation(citations: Citation[]): Citation | undefined {
   if (citations.length === 0) return undefined
-  const unused = citations.filter(c => c.usedInListIds.length === 0)
+  const unused = citations.filter((c) => c.usedInListIds.length === 0)
   if (unused.length > 0) {
     return unused[Math.floor(Math.random() * unused.length)]
   }
-  const minUses = Math.min(...citations.map(c => c.usedInListIds.length))
-  const leastUsed = citations.filter(c => c.usedInListIds.length === minUses)
+  const minUses = Math.min(...citations.map((c) => c.usedInListIds.length))
+  const leastUsed = citations.filter((c) => c.usedInListIds.length === minUses)
   return leastUsed[Math.floor(Math.random() * leastUsed.length)]
 }

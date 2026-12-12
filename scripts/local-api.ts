@@ -16,7 +16,10 @@ try {
     const match = line.match(/^([^#\s][^=]*)=(.*)$/)
     if (match) {
       const key = match[1].trim()
-      const value = match[2].trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1')
+      const value = match[2]
+        .trim()
+        .replace(/^"(.*)"$/, '$1')
+        .replace(/^'(.*)'$/, '$1')
       if (!process.env[key]) process.env[key] = value
     }
   }

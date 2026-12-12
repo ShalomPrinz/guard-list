@@ -1,25 +1,25 @@
-import type { ScheduledParticipant, Schedule } from "../types";
-import { parseTimeToMinutes, minutesToTime } from "./scheduling";
+import type { ScheduledParticipant, Schedule } from '../types'
+import { parseTimeToMinutes, minutesToTime } from './scheduling'
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 
 export function addDaysToDate(dateStr: string, days: number): string {
-  if (days === 0) return dateStr;
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day + days));
-  return d.toISOString().split("T")[0];
+  if (days === 0) return dateStr
+  const [year, month, day] = dateStr.split('-').map(Number)
+  const d = new Date(Date.UTC(year, month - 1, day + days))
+  return d.toISOString().split('T')[0]
 }
 
 // ─── Array shuffle ────────────────────────────────────────────────────────────
 
 /** Fisher-Yates shuffle — returns a new array. */
 export function shuffleArray<T>(arr: readonly T[]): T[] {
-  const a = [...arr];
+  const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
   }
-  return a;
+  return a
 }
 
 // ─── Schedule builder ─────────────────────────────────────────────────────────
@@ -31,21 +31,21 @@ export function shuffleArray<T>(arr: readonly T[]): T[] {
  */
 export function buildStationSchedule(
   participants: ReadonlyArray<{
-    name: string;
-    durationMinutes: number;
+    name: string
+    durationMinutes: number
   }>,
   startTime: string,
   startDate: string,
 ): ScheduledParticipant[] {
   // absMinutes starts from the given time-of-day and accumulates across midnight
-  let absMinutes = parseTimeToMinutes(startTime);
+  let absMinutes = parseTimeToMinutes(startTime)
 
   return participants.map((p) => {
-    const dayOffset = Math.floor(absMinutes / 1440);
-    const pStartTime = minutesToTime(absMinutes % 1440);
-    const endAbs = absMinutes + p.durationMinutes;
-    const pEndTime = minutesToTime(endAbs % 1440);
-    absMinutes = endAbs;
+    const dayOffset = Math.floor(absMinutes / 1440)
+    const pStartTime = minutesToTime(absMinutes % 1440)
+    const endAbs = absMinutes + p.durationMinutes
+    const pEndTime = minutesToTime(endAbs % 1440)
+    absMinutes = endAbs
 
     return {
       name: p.name,
@@ -53,30 +53,28 @@ export function buildStationSchedule(
       endTime: pEndTime,
       date: addDaysToDate(startDate, dayOffset),
       durationMinutes: p.durationMinutes,
-    };
-  });
+    }
+  })
 }
 
 // ─── WhatsApp formatter ───────────────────────────────────────────────────────
 
 export function formatScheduleForWhatsApp(schedule: Schedule): string {
-  const lines: string[] = [];
-  lines.push(`🔒 ${schedule.name}`);
+  const lines: string[] = []
+  lines.push(`🔒 ${schedule.name}`)
 
   for (const station of schedule.stations) {
-    lines.push("");
-    lines.push(`📍 ${station.stationName}`);
+    lines.push('')
+    lines.push(`📍 ${station.stationName}`)
     for (const p of station.participants) {
-      lines.push(`${p.startTime} ${p.name}`);
+      lines.push(`${p.startTime} ${p.name}`)
     }
   }
 
   if (schedule.quote) {
-    lines.push("");
-    lines.push(
-      `"${schedule.quote}"${schedule.quoteAuthor ? ` (${schedule.quoteAuthor})` : ""}`,
-    );
+    lines.push('')
+    lines.push(`"${schedule.quote}"${schedule.quoteAuthor ? ` (${schedule.quoteAuthor})` : ''}`)
   }
 
-  return lines.join("\n");
+  return lines.join('\n')
 }

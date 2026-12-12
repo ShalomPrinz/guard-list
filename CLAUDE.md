@@ -46,19 +46,20 @@ Run it before ending any session where you: added a new component pattern, fixed
 
 ## Commands
 
-| Purpose                            | Command                                      |
-| ---------------------------------- | -------------------------------------------- |
-| Type check (must pass before done) | `npx tsc --noEmit`                           |
-| Run all tests with coverage        | `npx vitest run --coverage`                  |
+| Purpose                            | Command                                              |
+| ---------------------------------- | ---------------------------------------------------- |
+| Type check (must pass before done) | `npx tsc --noEmit`                                   |
+| Run all tests with coverage        | `npx vitest run --coverage`                          |
 | Run a single test file             | `npx vitest run tests/test-folder/fileName.test.tsx` |
-| Dev server                         | `npm run dev`                                |
-| Production build                   | `npm run build`                              |
+| Dev server                         | `npm run dev`                                        |
+| Production build                   | `npm run build`                                      |
 
 **At the end of every prompt run which introduced any code change, run these two in order before declaring done:**
 
 1. `npx tsc --noEmit` — zero errors required
 2. `npx vitest run --coverage` — ≥90% coverage required for `src/logic/` and `src/storage/`
 3. You must end your response by suggesting a git commit message matching the style in the "Commit Style" section. Base it on verified changes (architecture/main ideas) - Don't write your reason, simply write the commit message. Print it as a copyable code block in the following format. Do not run git yourself:
+
 ```
 git commit -m "<commit_message>"
 ```

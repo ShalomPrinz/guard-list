@@ -3,6 +3,7 @@ Read the current contents of `docs/CONVENTIONS.md`, `docs/ERRORS.md`, and `docs/
 You will be given context about what was just implemented — either from the current conversation or from a prompt file passed as argument. Use that as the scope. Do not review the entire conversation history.
 
 File responsibilities:
+
 - `docs/CONVENTIONS.md` — how to write the code: patterns, rules, style decisions, TypeScript conventions, testing rules.
 - `docs/ERRORS.md` — mistakes that happened: bugs, wrong approaches, things to never repeat. Each entry is a numbered error with root cause and rule.
 - `docs/LOGIC.md` — what the app does: algorithms, screen behavior, feature rules, data flow, KV/storage contracts.

@@ -91,8 +91,6 @@ describe('Step3_Order — participant distribution', () => {
   })
 })
 
-
-
 describe('Step3_Order — availability toggle', () => {
   it('toggling Base → Home in station moves participant to לא משובצים', async () => {
     const user = userEvent.setup()
@@ -115,12 +113,14 @@ describe('Step3_Order — availability toggle', () => {
 
   it('toggling Home → Base in לא משובצים keeps participant in לא משובצים', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' },
-        { id: 'm2', name: 'Bob', availability: 'home' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' },
+          { id: 'm2', name: 'Bob', availability: 'home' },
+        ],
+      }),
+    )
     renderApp()
     await navigateToStep3(user)
 
@@ -242,12 +242,14 @@ describe('Step3_Order — per-warrior duration label', () => {
     // 2 participants, start=20:00, end=22:00 → 120 min / 2 = 60 min each
     // Remove one → 1 participant → 120 min
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' },
-        { id: 'm2', name: 'Bob', availability: 'base' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' },
+          { id: 'm2', name: 'Bob', availability: 'base' },
+        ],
+      }),
+    )
     renderApp()
     await navigateToStep3WithEndTime(user, '22')
 
@@ -265,9 +267,11 @@ describe('Step3_Order — per-warrior duration label', () => {
   it('shows correct duration label in end-time mode with a single participant', async () => {
     // 1 participant, 20:00→22:00 (120 min window) → 120 min per warrior
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [{ id: 'm1', name: 'Alice', availability: 'base' }],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [{ id: 'm1', name: 'Alice', availability: 'base' }],
+      }),
+    )
     renderApp()
     await navigateToStep3WithEndTime(user, '22')
 

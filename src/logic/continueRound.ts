@@ -43,7 +43,7 @@ export function buildContinueRoundQueue(
   previousSchedule: Schedule,
   groupMembers: ReadonlyArray<{ name: string; availability: 'base' | 'home' }>,
 ): string[] {
-  const baseMembers = groupMembers.filter(m => m.availability === 'base').map(m => m.name)
+  const baseMembers = groupMembers.filter((m) => m.availability === 'base').map((m) => m.name)
   const baseMembersSet = new Set(baseMembers)
 
   // Collect earliest start datetime per warrior from previous round
@@ -58,7 +58,7 @@ export function buildContinueRoundQueue(
   }
 
   // Warriors absent from previous round (among base members) — prepend, shuffled
-  const newWarriors = baseMembers.filter(name => !prevWarriorTimes.has(name))
+  const newWarriors = baseMembers.filter((name) => !prevWarriorTimes.has(name))
 
   // Warriors from previous round who are still base — sorted by start time, ties broken randomly
   const prevEntries: Array<{ name: string; mins: number; rand: number }> = []
@@ -69,7 +69,7 @@ export function buildContinueRoundQueue(
   }
   prevEntries.sort((a, b) => a.mins - b.mins || a.rand - b.rand)
 
-  return [...shuffleArray(newWarriors), ...prevEntries.map(e => e.name)]
+  return [...shuffleArray(newWarriors), ...prevEntries.map((e) => e.name)]
 }
 
 /**
@@ -141,20 +141,40 @@ export function uniteSchedules(parent: Schedule, child: Schedule): UnifiedSchedu
   const stationNames: string[] = []
   const seen = new Set<string>()
   for (const st of parent.stations) {
-    if (!seen.has(st.stationName)) { stationNames.push(st.stationName); seen.add(st.stationName) }
+    if (!seen.has(st.stationName)) {
+      stationNames.push(st.stationName)
+      seen.add(st.stationName)
+    }
   }
   for (const st of child.stations) {
-    if (!seen.has(st.stationName)) { stationNames.push(st.stationName); seen.add(st.stationName) }
+    if (!seen.has(st.stationName)) {
+      stationNames.push(st.stationName)
+      seen.add(st.stationName)
+    }
   }
 
-  const stations = stationNames.map(stationName => {
-    const parentParts = (parent.stations.find(s => s.stationName === stationName)?.participants ?? [])
-      .map(p => ({ name: p.name, startTime: p.startTime, date: p.date, durationMinutes: p.durationMinutes }))
-    const childParts = (child.stations.find(s => s.stationName === stationName)?.participants ?? [])
-      .map(p => ({ name: p.name, startTime: p.startTime, date: p.date, durationMinutes: p.durationMinutes }))
+  const stations = stationNames.map((stationName) => {
+    const parentParts = (
+      parent.stations.find((s) => s.stationName === stationName)?.participants ?? []
+    ).map((p) => ({
+      name: p.name,
+      startTime: p.startTime,
+      date: p.date,
+      durationMinutes: p.durationMinutes,
+    }))
+    const childParts = (
+      child.stations.find((s) => s.stationName === stationName)?.participants ?? []
+    ).map((p) => ({
+      name: p.name,
+      startTime: p.startTime,
+      date: p.date,
+      durationMinutes: p.durationMinutes,
+    }))
 
     const combined = [...parentParts, ...childParts]
-    combined.sort((a, b) => datetimeToSortKey(a.date, a.startTime) - datetimeToSortKey(b.date, b.startTime))
+    combined.sort(
+      (a, b) => datetimeToSortKey(a.date, a.startTime) - datetimeToSortKey(b.date, b.startTime),
+    )
     return { stationName, participants: combined }
   })
 

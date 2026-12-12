@@ -62,7 +62,7 @@ describe('shuffleArray', () => {
 describe('buildStationSchedule', () => {
   const participants = [
     { name: 'Alice', durationMinutes: 90 },
-    { name: 'Bob',   durationMinutes: 90 },
+    { name: 'Bob', durationMinutes: 90 },
     { name: 'Carol', durationMinutes: 60 },
   ]
 
@@ -78,13 +78,13 @@ describe('buildStationSchedule', () => {
 
   it('all participants are on the start date when no midnight crossover', () => {
     const result = buildStationSchedule(participants, '20:00', '2026-03-10')
-    expect(result.every(p => p.date === '2026-03-10')).toBe(true)
+    expect(result.every((p) => p.date === '2026-03-10')).toBe(true)
   })
 
   it('advances date when schedule crosses midnight', () => {
     const late = [
       { name: 'Alice', durationMinutes: 120 },
-      { name: 'Bob',   durationMinutes: 120 },
+      { name: 'Bob', durationMinutes: 120 },
     ]
     const result = buildStationSchedule(late, '23:00', '2026-03-10')
     expect(result[0].date).toBe('2026-03-10')
@@ -140,8 +140,20 @@ describe('formatScheduleForWhatsApp', () => {
           stationName: 'Gate',
           stationType: 'time-based',
           participants: [
-            { name: 'Alice', startTime: '20:00', endTime: '21:30', date: '2026-01-01', durationMinutes: 90, },
-            { name: 'Bob',   startTime: '21:30', endTime: '23:00', date: '2026-01-01', durationMinutes: 90, },
+            {
+              name: 'Alice',
+              startTime: '20:00',
+              endTime: '21:30',
+              date: '2026-01-01',
+              durationMinutes: 90,
+            },
+            {
+              name: 'Bob',
+              startTime: '21:30',
+              endTime: '23:00',
+              date: '2026-01-01',
+              durationMinutes: 90,
+            },
           ],
         },
       ],
@@ -153,7 +165,9 @@ describe('formatScheduleForWhatsApp', () => {
   })
 
   it('appends quote when present', () => {
-    const text = formatScheduleForWhatsApp(makeSchedule({ quote: 'Be brave', quoteAuthor: 'Sun Tzu' }))
+    const text = formatScheduleForWhatsApp(
+      makeSchedule({ quote: 'Be brave', quoteAuthor: 'Sun Tzu' }),
+    )
     expect(text).toContain('"Be brave"')
     expect(text).toContain('Sun Tzu')
   })
@@ -176,7 +190,13 @@ describe('formatScheduleForWhatsApp', () => {
           stationName: 'First Station',
           stationType: 'time-based',
           participants: [
-            { name: 'Alice', startTime: '20:00', endTime: '21:30', date: '2026-01-01', durationMinutes: 90, },
+            {
+              name: 'Alice',
+              startTime: '20:00',
+              endTime: '21:30',
+              date: '2026-01-01',
+              durationMinutes: 90,
+            },
           ],
         },
         {
@@ -184,7 +204,13 @@ describe('formatScheduleForWhatsApp', () => {
           stationName: 'Second Station',
           stationType: 'time-based',
           participants: [
-            { name: 'Bob', startTime: '20:00', endTime: '21:30', date: '2026-01-01', durationMinutes: 90, },
+            {
+              name: 'Bob',
+              startTime: '20:00',
+              endTime: '21:30',
+              date: '2026-01-01',
+              durationMinutes: 90,
+            },
           ],
         },
       ],

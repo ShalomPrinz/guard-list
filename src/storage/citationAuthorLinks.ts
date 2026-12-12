@@ -5,7 +5,9 @@
 
 const KEY = 'citationAuthorLinks'
 
-export function getCitationAuthorLinks(storage: Storage = window.localStorage): Record<string, string> {
+export function getCitationAuthorLinks(
+  storage: Storage = window.localStorage,
+): Record<string, string> {
   const raw = storage.getItem(KEY)
   if (!raw) return {}
   try {

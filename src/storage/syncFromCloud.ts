@@ -1,5 +1,15 @@
 import type { Group, StationConfig, Schedule, Citation, ParticipantStats } from '../types'
-import { kvGet, kvList, kvMGet, kvSet, kvCrossReadGroupMember, kvGroupGetMembers, kvGetNoBackup, kvGetRaw, kvSetRaw } from './cloudStorage'
+import {
+  kvGet,
+  kvList,
+  kvMGet,
+  kvSet,
+  kvCrossReadGroupMember,
+  kvGroupGetMembers,
+  kvGetNoBackup,
+  kvGetRaw,
+  kvSetRaw,
+} from './cloudStorage'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, upsertGroup } from './groups'
 import { getStationsConfig, saveStationsConfig } from './stationsConfig'
@@ -38,7 +48,9 @@ export async function syncFromCloud(): Promise<void> {
         await kvSetRaw(deviceKey, getOrCreateDeviceId())
       }
       localStorage.setItem('deviceKeyHealed', '1')
-    } catch { /* silent — device registration is best-effort */ }
+    } catch {
+      /* silent — device registration is best-effort */
+    }
   }
 
   if (localStorage.getItem('synced')) return
@@ -46,22 +58,24 @@ export async function syncFromCloud(): Promise<void> {
   // Groups
   try {
     const keys = await kvList('groups:')
-    const localIds = new Set(getGroups().map(g => g.id))
-    const missingKeys = keys.filter(key => !localIds.has(key.replace('groups:', '')))
+    const localIds = new Set(getGroups().map((g) => g.id))
+    const missingKeys = keys.filter((key) => !localIds.has(key.replace('groups:', '')))
     if (missingKeys.length > 0) {
       const values = await kvMGet<Group>(missingKeys)
       for (const group of values) {
         if (group) upsertGroup(group)
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Station configs
   try {
     const keys = await kvList('stationConfigs:')
     const localConfigs = getStationsConfig()
-    const localIds = new Set(localConfigs.map(c => c.id))
-    const missingKeys = keys.filter(key => !localIds.has(key.replace('stationConfigs:', '')))
+    const localIds = new Set(localConfigs.map((c) => c.id))
+    const missingKeys = keys.filter((key) => !localIds.has(key.replace('stationConfigs:', '')))
     if (missingKeys.length > 0) {
       const values = await kvMGet<StationConfig>(missingKeys)
       const newConfigs = values.filter((v): v is StationConfig => v !== null)
@@ -69,13 +83,15 @@ export async function syncFromCloud(): Promise<void> {
         saveStationsConfig([...localConfigs, ...newConfigs])
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Schedules
   try {
     const keys = await kvList('schedules:')
-    const localIds = new Set(getSchedules().map(s => s.id))
-    const missingKeys = keys.filter(key => {
+    const localIds = new Set(getSchedules().map((s) => s.id))
+    const missingKeys = keys.filter((key) => {
       const parts = key.split(':')
       const id = parts[parts.length - 1]
       return !localIds.has(id)
@@ -86,26 +102,30 @@ export async function syncFromCloud(): Promise<void> {
         if (schedule) upsertSchedule(schedule)
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Citations
   try {
     const keys = await kvList('citations:')
-    const localIds = new Set(getCitations().map(c => c.id))
-    const missingKeys = keys.filter(key => !localIds.has(key.replace('citations:', '')))
+    const localIds = new Set(getCitations().map((c) => c.id))
+    const missingKeys = keys.filter((key) => !localIds.has(key.replace('citations:', '')))
     if (missingKeys.length > 0) {
       const values = await kvMGet<Citation>(missingKeys)
       for (const citation of values) {
         if (citation) upsertCitation(citation)
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Statistics (per-participant)
   try {
     const keys = await kvList('statistics:')
     const stats = getStatistics()
-    const missingKeys = keys.filter(key => !stats.participants[key.replace('statistics:', '')])
+    const missingKeys = keys.filter((key) => !stats.participants[key.replace('statistics:', '')])
     if (missingKeys.length > 0) {
       const values = await kvMGet<ParticipantStats>(missingKeys)
       let changed = false
@@ -119,7 +139,9 @@ export async function syncFromCloud(): Promise<void> {
       }
       if (changed) saveStatistics(stats)
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Prefs (theme)
   try {
@@ -127,7 +149,9 @@ export async function syncFromCloud(): Promise<void> {
       const prefs = await kvGet<{ theme: 'dark' | 'light' }>('prefs:global')
       if (prefs?.theme) saveTheme(prefs.theme)
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Citation sharing: restore group membership from KV if localStorage is stale
   // This handles the case where localStorage was wiped but the user is still in a group in KV.
@@ -142,19 +166,21 @@ export async function syncFromCloud(): Promise<void> {
         }
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   // Citation sharing: sync all group member citations
   try {
     const group = getLocalGroup()
     if (group !== null) {
       const currentUser = getUsername()
-      const otherMembers = group.members.filter(m => m !== currentUser)
+      const otherMembers = group.members.filter((m) => m !== currentUser)
       for (const member of otherMembers) {
         try {
           const result = await kvCrossReadGroupMember(member)
           if (result !== null) {
-            const localIds = new Set(getCitations().map(c => c.id))
+            const localIds = new Set(getCitations().map((c) => c.id))
             for (const citation of result.citations) {
               if (!localIds.has(citation.id)) upsertCitation(citation)
             }
@@ -163,10 +189,14 @@ export async function syncFromCloud(): Promise<void> {
             }
           }
           // null means member may have left — skip silently, Sharing Center handles refresh
-        } catch { /* silent */ }
+        } catch {
+          /* silent */
+        }
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   localStorage.setItem('synced', '1')
 }

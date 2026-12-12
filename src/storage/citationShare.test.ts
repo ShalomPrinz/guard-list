@@ -39,7 +39,16 @@ import {
   declineGroupInvitation,
   leaveGroup,
 } from './citationShare'
-import { kvCrossSet, kvDel, kvGroupCreate, kvGroupJoin, kvGroupLeave, kvGroupGetMembers, kvCrossReadGroupMember, kvInvitationDecline } from './cloudStorage'
+import {
+  kvCrossSet,
+  kvDel,
+  kvGroupCreate,
+  kvGroupJoin,
+  kvGroupLeave,
+  kvGroupGetMembers,
+  kvCrossReadGroupMember,
+  kvInvitationDecline,
+} from './cloudStorage'
 import { getUsername } from './userStorage'
 
 const mockedKvCrossSet = vi.mocked(kvCrossSet)
@@ -80,7 +89,11 @@ describe('citationShare storage', () => {
 
     it('returns the saved group', () => {
       setLocalGroup({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 })
-      expect(getLocalGroup()).toEqual({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 })
+      expect(getLocalGroup()).toEqual({
+        groupId: 'grp_1',
+        members: ['alice', 'bob'],
+        joinedAt: 1000,
+      })
     })
 
     it('clearLocalGroup removes the group', () => {
@@ -288,13 +301,21 @@ describe('citationShare storage', () => {
 
     it('pulls citations from other group members', async () => {
       mockedKvGroupGetMembers.mockResolvedValue(['bob', 'alice'])
-      const partnerCitation: Citation = { id: 'pc1', text: 'partner', author: 'B. Bob', usedInListIds: [] }
-      mockedKvCrossReadGroupMember.mockResolvedValueOnce({ citations: [partnerCitation], deleteLog: [] })
+      const partnerCitation: Citation = {
+        id: 'pc1',
+        text: 'partner',
+        author: 'B. Bob',
+        usedInListIds: [],
+      }
+      mockedKvCrossReadGroupMember.mockResolvedValueOnce({
+        citations: [partnerCitation],
+        deleteLog: [],
+      })
 
       await acceptGroupInvitation(invitation, storage)
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find(c => c.id === 'pc1')).toBeDefined()
+      expect(stored.find((c) => c.id === 'pc1')).toBeDefined()
     })
 
     it('does not duplicate local citations during pull', async () => {
@@ -306,7 +327,7 @@ describe('citationShare storage', () => {
       await acceptGroupInvitation(invitation, storage)
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.filter(c => c.id === 'local1')).toHaveLength(1)
+      expect(stored.filter((c) => c.id === 'local1')).toHaveLength(1)
     })
 
     it('applies delete log from partner', async () => {
@@ -318,7 +339,7 @@ describe('citationShare storage', () => {
       await acceptGroupInvitation(invitation, storage)
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find(c => c.id === 'del1')).toBeUndefined()
+      expect(stored.find((c) => c.id === 'del1')).toBeUndefined()
     })
 
     it('returns error when kvGroupJoin fails', async () => {
@@ -411,15 +432,27 @@ describe('citationShare storage', () => {
 
     it('removes citations owned by other group members', async () => {
       setLocalGroup({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }, storage)
-      const ownCitation: Citation = { id: 'c1', text: 'mine', author: 'A', usedInListIds: [], createdByUsername: 'alice' }
-      const partnerCitation: Citation = { id: 'c2', text: 'partner', author: 'B', usedInListIds: [], createdByUsername: 'bob' }
+      const ownCitation: Citation = {
+        id: 'c1',
+        text: 'mine',
+        author: 'A',
+        usedInListIds: [],
+        createdByUsername: 'alice',
+      }
+      const partnerCitation: Citation = {
+        id: 'c2',
+        text: 'partner',
+        author: 'B',
+        usedInListIds: [],
+        createdByUsername: 'bob',
+      }
       storage.setItem('citations', JSON.stringify([ownCitation, partnerCitation]))
 
       await leaveGroup(storage)
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find(c => c.id === 'c1')).toBeDefined()
-      expect(stored.find(c => c.id === 'c2')).toBeUndefined()
+      expect(stored.find((c) => c.id === 'c1')).toBeDefined()
+      expect(stored.find((c) => c.id === 'c2')).toBeUndefined()
     })
 
     it('keeps citations with undefined createdByUsername (legacy)', async () => {
@@ -430,7 +463,7 @@ describe('citationShare storage', () => {
       await leaveGroup(storage)
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find(c => c.id === 'c3')).toBeDefined()
+      expect(stored.find((c) => c.id === 'c3')).toBeDefined()
     })
 
     it('clears delete log and outgoing invitation', async () => {

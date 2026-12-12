@@ -128,16 +128,18 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
     // Alice should now be role: commander in localStorage
     await waitFor(() => {
       const group = getGroupById('g1')
-      const alice = group?.members.find(m => m.name === 'Alice')
+      const alice = group?.members.find((m) => m.name === 'Alice')
       expect(alice?.role).toBe('commander')
     })
   })
 
   it('demoting a commander back to warrior persists role: warrior to localStorage', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [{ id: 'm1', name: 'Alice', availability: 'base', role: 'commander' }],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [{ id: 'm1', name: 'Alice', availability: 'base', role: 'commander' }],
+      }),
+    )
     renderCommandersSelect()
 
     // Uncheck Alice (she is already a commander)
@@ -147,7 +149,7 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
 
     await waitFor(() => {
       const group = getGroupById('g1')
-      const alice = group?.members.find(m => m.name === 'Alice')
+      const alice = group?.members.find((m) => m.name === 'Alice')
       expect(alice?.role).toBe('warrior')
     })
   })
@@ -155,12 +157,14 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
 
 describe('GroupEditScreen — commanders/warriors sections', () => {
   it('shows מפקדים section above לוחמים section', () => {
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
     renderGroupEdit()
 
     expect(screen.getByText('מפקדים')).toBeTruthy()
@@ -179,12 +183,14 @@ describe('GroupEditScreen — commanders/warriors sections', () => {
 
   it('existing members with no role field default to warrior without error', () => {
     // Store a group with members that have no role field (simulating old data)
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' }, // no role field
-        { id: 'm2', name: 'Bob', availability: 'base' },   // no role field
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' }, // no role field
+          { id: 'm2', name: 'Bob', availability: 'base' }, // no role field
+        ],
+      }),
+    )
     renderGroupEdit()
 
     // Should render without throwing
@@ -206,24 +212,28 @@ describe('StandbyScreen — commander section visibility', () => {
   })
 
   it('shows commander section when group has commanders with base status', () => {
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
     renderStandby()
 
     expect(screen.getByText('מפקד')).toBeTruthy()
   })
 
   it('shows commander section even when commander is home (section header visible)', () => {
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'home', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'home', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
     renderStandby()
 
     // Section header should still show since there is a commander
@@ -234,17 +244,23 @@ describe('StandbyScreen — commander section visibility', () => {
 describe('StandbyScreen — commander selection', () => {
   it('allows selecting a commander via radio button', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
 
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -263,17 +279,23 @@ describe('StandbyScreen — commander selection', () => {
 
   it('omits commander line in WhatsApp output when no commander selected', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
 
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -287,17 +309,23 @@ describe('StandbyScreen — commander selection', () => {
 
   it('produces correct WhatsApp output with commander above warriors list', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Commander Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Warrior Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Commander Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Warrior Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
 
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -307,24 +335,32 @@ describe('StandbyScreen — commander selection', () => {
 
     await user.click(screen.getByText('📋 העתק לווטסאפ'))
 
-    expect(clipboardText).toBe('*כיתת כוננות* - החל מהשעה 22:00\n\nמפקד: Commander Alice\n\n1. Warrior Bob')
+    expect(clipboardText).toBe(
+      '*כיתת כוננות* - החל מהשעה 22:00\n\nמפקד: Commander Alice\n\n1. Warrior Bob',
+    )
   })
 })
 
 describe('StandbyScreen — commander deselection when toggled home', () => {
   it('deselects commander when their availability is toggled to home', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-        { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
+          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
+        ],
+      }),
+    )
 
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()

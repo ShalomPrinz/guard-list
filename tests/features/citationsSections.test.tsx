@@ -25,7 +25,7 @@ function renderCitations(storage: ReturnType<typeof createLocalStorageMock>) {
         <Route path="/" element={<div>דף הבית</div>} />
         <Route path="/sharing-center" element={<div>Sharing Center</div>} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   )
 }
 
@@ -44,9 +44,9 @@ describe('Citations Sections by Creator', () => {
     storage.setItem('username', 'alice')
     const citations: Citation[] = [
       makeCitation('1', { createdByUsername: undefined }), // mine (alice)
-      makeCitation('2', { createdByUsername: 'alice' }),   // also mine
-      makeCitation('3', { createdByUsername: 'bob' }),     // bob's
-      makeCitation('4', { createdByUsername: 'bob' }),     // bob's
+      makeCitation('2', { createdByUsername: 'alice' }), // also mine
+      makeCitation('3', { createdByUsername: 'bob' }), // bob's
+      makeCitation('4', { createdByUsername: 'bob' }), // bob's
     ]
     storage.setItem('citations', JSON.stringify(citations))
     renderCitations(storage)
@@ -75,10 +75,10 @@ describe('Citations Sections by Creator', () => {
       expect(screen.getByText('הציטוטים שלי')).toBeTruthy()
     })
 
-    const headings = screen.getAllByRole('heading').map(h => h.textContent)
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent)
     // "הציטוטים שלי" should appear before "bob" in the DOM
-    const myIdx = headings.findIndex(t => t === 'הציטוטים שלי')
-    const bobIdx = headings.findIndex(t => t === 'bob')
+    const myIdx = headings.findIndex((t) => t === 'הציטוטים שלי')
+    const bobIdx = headings.findIndex((t) => t === 'bob')
     expect(myIdx).toBeLessThan(bobIdx)
   })
 
@@ -131,7 +131,7 @@ describe('Citations Sections by Creator', () => {
     const storage = createLocalStorageMock()
     storage.setItem('username', 'alice')
     const citations: Citation[] = Array.from({ length: 5 }, (_, i) =>
-      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined })
+      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined }),
     )
     storage.setItem('citations', JSON.stringify(citations))
     renderCitations(storage)
@@ -153,7 +153,7 @@ describe('Citations Sections by Creator', () => {
     const storage = createLocalStorageMock()
     storage.setItem('username', 'alice')
     const citations: Citation[] = Array.from({ length: 5 }, (_, i) =>
-      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined })
+      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined }),
     )
     storage.setItem('citations', JSON.stringify(citations))
     renderCitations(storage)
@@ -174,9 +174,7 @@ describe('Citations Sections by Creator', () => {
     const storage = createLocalStorageMock()
     storage.setItem('username', 'alice')
     // Only alice has citations — bob section should not appear
-    const citations: Citation[] = [
-      makeCitation('1', { createdByUsername: undefined }),
-    ]
+    const citations: Citation[] = [makeCitation('1', { createdByUsername: undefined })]
     storage.setItem('citations', JSON.stringify(citations))
     renderCitations(storage)
 
@@ -270,7 +268,7 @@ describe('Citations Sections by Creator', () => {
     storage.setItem('username', 'alice')
     // 5 citations that all match 'ציטוט'
     const citations: Citation[] = Array.from({ length: 5 }, (_, i) =>
-      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined })
+      makeCitation(`a${i}`, { text: `ציטוט alice ${i}`, createdByUsername: undefined }),
     )
     storage.setItem('citations', JSON.stringify(citations))
     renderCitations(storage)

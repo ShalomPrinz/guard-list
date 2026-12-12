@@ -35,7 +35,6 @@ function makeParticipant(name: string, startTime: string, endTime: string) {
     endTime,
     date: '2024-01-01',
     durationMinutes: 60,
-    
   }
 }
 
@@ -126,8 +125,14 @@ function renderResultScreen(scheduleId: string) {
       <MemoryRouter initialEntries={[`/schedule/${scheduleId}/result`]}>
         <Routes>
           <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
-          <Route path="/schedule/:scheduleId/unite-picker" element={<div data-testid="picker-screen">ListPicker</div>} />
-          <Route path="/schedule/:scheduleId/unite/:targetScheduleId" element={<div data-testid="unite-screen">UniteScreen</div>} />
+          <Route
+            path="/schedule/:scheduleId/unite-picker"
+            element={<div data-testid="picker-screen">ListPicker</div>}
+          />
+          <Route
+            path="/schedule/:scheduleId/unite/:targetScheduleId"
+            element={<div data-testid="unite-screen">UniteScreen</div>}
+          />
           <Route path="/schedule/:scheduleId/continue" element={<div>ContinueScreen</div>} />
           <Route path="/schedule/new/step4" element={<div>Step4</div>} />
         </Routes>
@@ -142,7 +147,10 @@ function renderUniteScreen(scheduleId: string, targetScheduleId: string) {
       <MemoryRouter initialEntries={[`/schedule/${scheduleId}/unite/${targetScheduleId}`]}>
         <Routes>
           <Route path="/schedule/:scheduleId/unite/:targetScheduleId" element={<UniteScreen />} />
-          <Route path="/schedule/:scheduleId/result" element={<div data-testid="result-screen">ResultScreen</div>} />
+          <Route
+            path="/schedule/:scheduleId/result"
+            element={<div data-testid="result-screen">ResultScreen</div>}
+          />
           <Route path="/" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>
@@ -156,8 +164,14 @@ function renderListPickerScreen(scheduleId: string) {
       <MemoryRouter initialEntries={[`/schedule/${scheduleId}/unite-picker`]}>
         <Routes>
           <Route path="/schedule/:scheduleId/unite-picker" element={<UniteListPickerScreen />} />
-          <Route path="/schedule/:scheduleId/unite/:targetScheduleId" element={<div data-testid="unite-screen">UniteScreen</div>} />
-          <Route path="/schedule/:scheduleId/result" element={<div data-testid="result-screen">ResultScreen</div>} />
+          <Route
+            path="/schedule/:scheduleId/unite/:targetScheduleId"
+            element={<div data-testid="unite-screen">UniteScreen</div>}
+          />
+          <Route
+            path="/schedule/:scheduleId/result"
+            element={<div data-testid="result-screen">ResultScreen</div>}
+          />
         </Routes>
       </MemoryRouter>
     </WizardProvider>,
@@ -279,25 +293,25 @@ describe('UniteListPickerScreen — list contents', () => {
   })
 
   it('shows schedules sorted newest first', () => {
-    upsertSchedule(standaloneSchedule)   // createdAt: 2024-01-01T20:00:00Z
-    upsertSchedule(olderSchedule)        // createdAt: 2023-12-01T10:00:00Z
+    upsertSchedule(standaloneSchedule) // createdAt: 2024-01-01T20:00:00Z
+    upsertSchedule(olderSchedule) // createdAt: 2023-12-01T10:00:00Z
     renderListPickerScreen('standalone1')
 
-    const items = screen.getAllByRole('button').filter(b => b.textContent?.includes('סבב'))
+    const items = screen.getAllByRole('button').filter((b) => b.textContent?.includes('סבב'))
     // standaloneSchedule is excluded; olderSchedule is only other one
     expect(items[0].textContent).toContain('סבב ישן')
   })
 
   it('shows newer schedule before older when multiple exist', () => {
-    upsertSchedule(olderSchedule)   // createdAt: 2023-12-01
-    upsertSchedule(childSchedule)   // createdAt: 2024-01-01T22:00
-    upsertSchedule(parentSchedule)  // createdAt: 2024-01-01T20:00
+    upsertSchedule(olderSchedule) // createdAt: 2023-12-01
+    upsertSchedule(childSchedule) // createdAt: 2024-01-01T22:00
+    upsertSchedule(parentSchedule) // createdAt: 2024-01-01T20:00
     renderListPickerScreen('older1')
 
-    const items = screen.getAllByRole('button').filter(b => b.textContent?.includes('סבב'))
+    const items = screen.getAllByRole('button').filter((b) => b.textContent?.includes('סבב'))
     // child (22:00) should come before parent (20:00)
-    const childIdx = items.findIndex(b => b.textContent?.includes('סבב שני'))
-    const parentIdx = items.findIndex(b => b.textContent?.includes('סבב ראשון'))
+    const childIdx = items.findIndex((b) => b.textContent?.includes('סבב שני'))
+    const parentIdx = items.findIndex((b) => b.textContent?.includes('סבב ראשון'))
     expect(childIdx).toBeLessThan(parentIdx)
   })
 

@@ -210,11 +210,7 @@ describe('distributeParticipants', () => {
 // ─── recalculateStation ───────────────────────────────────────────────────────
 
 describe('recalculateStation', () => {
-  const participants = [
-    { name: 'Alice' },
-    { name: 'Bob' },
-    { name: 'Charlie' },
-  ]
+  const participants = [{ name: 'Alice' }, { name: 'Bob' }, { name: 'Charlie' }]
 
   it('returns empty array when no participants', () => {
     const result = recalculateStation([], '20:00', '2026-01-01', '23:00', 'round-up-10')
@@ -239,11 +235,14 @@ describe('recalculateStation', () => {
 
   it('handles midnight crossover: endTime < startTime adds 24h', () => {
     // 23:00 → 01:00 = 120 min, 2 participants → 60 min each
-    const twoParticipants = [
-      { name: 'Alice' },
-      { name: 'Bob' },
-    ]
-    const result = recalculateStation(twoParticipants, '23:00', '2026-01-01', '01:00', 'round-nearest')
+    const twoParticipants = [{ name: 'Alice' }, { name: 'Bob' }]
+    const result = recalculateStation(
+      twoParticipants,
+      '23:00',
+      '2026-01-01',
+      '01:00',
+      'round-nearest',
+    )
     expect(result).toHaveLength(2)
     expect(result[0].durationMinutes).toBe(60)
     expect(result[0].startTime).toBe('23:00')
@@ -253,7 +252,13 @@ describe('recalculateStation', () => {
 
   it('preserves participant names', () => {
     const twoParticipants = [{ name: 'Alice' }, { name: 'Bob' }]
-    const result = recalculateStation(twoParticipants, '20:00', '2026-01-01', '22:00', 'round-nearest')
+    const result = recalculateStation(
+      twoParticipants,
+      '20:00',
+      '2026-01-01',
+      '22:00',
+      'round-nearest',
+    )
     expect(result[0].name).toBe('Alice')
     expect(result[1].name).toBe('Bob')
   })
@@ -270,11 +275,7 @@ describe('recalculateStation', () => {
 // ─── recalculateStationWithMode ───────────────────────────────────────────────
 
 describe('recalculateStationWithMode', () => {
-  const participants = [
-    { name: 'Alice' },
-    { name: 'Bob' },
-    { name: 'Charlie' },
-  ]
+  const participants = [{ name: 'Alice' }, { name: 'Bob' }, { name: 'Charlie' }]
 
   it('endingHour mode produces same result as recalculateStation', () => {
     const resultWithMode = recalculateStationWithMode(
@@ -283,14 +284,14 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'endingHour',
       '16:00',
-      'round-up-10'
+      'round-up-10',
     )
     const resultDirect = recalculateStation(
       participants,
       '14:00',
       '2026-04-22',
       '16:00',
-      'round-up-10'
+      'round-up-10',
     )
     expect(resultWithMode).toEqual(resultDirect)
   })
@@ -302,7 +303,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       45,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result).toHaveLength(3)
     // All participants should have exactly 45 minutes (no rounding)
@@ -323,7 +324,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       30,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result[0].durationMinutes).toBe(30)
     expect(result[1].durationMinutes).toBe(30)
@@ -341,7 +342,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       60,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result[0].startTime).toBe('23:30')
     expect(result[0].endTime).toBe('00:30')
@@ -359,7 +360,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       120,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result[0].durationMinutes).toBe(120)
     expect(result[0].startTime).toBe('10:00')
@@ -373,7 +374,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       45,
-      'round-up-10'
+      'round-up-10',
     )
     const result2 = recalculateStationWithMode(
       [{ name: 'Alice' }],
@@ -381,7 +382,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       45,
-      'round-nearest'
+      'round-nearest',
     )
     // Both should have exact same duration (45 min, not rounded)
     expect(result1[0].durationMinutes).toBe(45)
@@ -395,7 +396,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       60,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result).toEqual([])
   })
@@ -407,7 +408,7 @@ describe('recalculateStationWithMode', () => {
       '2026-04-22',
       'constantDuration',
       60,
-      'round-up-10'
+      'round-up-10',
     )
     expect(result[0].name).toBe('Alice')
     expect(result[1].name).toBe('Bob')
@@ -417,14 +418,14 @@ describe('recalculateStationWithMode', () => {
   it('constant duration with various minute values', () => {
     const twoParticipants = [{ name: 'Alice' }, { name: 'Bob' }]
     const testCases = [15, 30, 45, 60, 90, 120]
-    testCases.forEach(mins => {
+    testCases.forEach((mins) => {
       const result = recalculateStationWithMode(
         twoParticipants,
         '10:00',
         '2026-04-22',
         'constantDuration',
         mins,
-        'round-up-10'
+        'round-up-10',
       )
       expect(result[0].durationMinutes).toBe(mins)
       expect(result[1].durationMinutes).toBe(mins)

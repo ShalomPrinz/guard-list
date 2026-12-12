@@ -14,7 +14,11 @@ export default function HomeScreen() {
   const navigate = useNavigate()
   const [groups, setGroups] = useState<Group[]>(() => getGroups())
   const [schedules, setSchedules] = useState<Schedule[]>(() => getSchedules())
-  const [confirmDelete, setConfirmDelete] = useState<{ type: 'group' | 'schedule'; id: string; name: string } | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<{
+    type: 'group' | 'schedule'
+    id: string
+    name: string
+  } | null>(null)
   const [showCreateGroup, setShowCreateGroup] = useState(false)
   const [visibleCount, setVisibleCount] = useState(INITIAL_DISPLAY)
   const [loadMoreClicked, setLoadMoreClicked] = useState(false)
@@ -33,17 +37,20 @@ export default function HomeScreen() {
   useEffect(() => {
     const el = sentinelRef.current
     if (!el || !loadMoreClicked) return
-    const observer = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && visibleCount < schedulesReversed.length) {
-        setVisibleCount(prev => Math.min(prev + LOAD_MORE_COUNT, schedulesReversed.length))
-      }
-    }, { threshold: 0.1 })
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && visibleCount < schedulesReversed.length) {
+          setVisibleCount((prev) => Math.min(prev + LOAD_MORE_COUNT, schedulesReversed.length))
+        }
+      },
+      { threshold: 0.1 },
+    )
     observer.observe(el)
     return () => observer.disconnect()
   }, [schedulesReversed.length, visibleCount, loadMoreClicked])
 
   function handleLoadMore() {
-    setVisibleCount(prev => prev + LOAD_MORE_COUNT)
+    setVisibleCount((prev) => prev + LOAD_MORE_COUNT)
     setLoadMoreClicked(true)
   }
 
@@ -86,7 +93,7 @@ export default function HomeScreen() {
 
         {showCreateGroup && (
           <CreateGroupModal
-            onCreated={group => {
+            onCreated={(group) => {
               setGroups(getGroups())
               setShowCreateGroup(false)
               navigate(`/group/${group.id}/edit`)
@@ -159,7 +166,7 @@ export default function HomeScreen() {
         </div>
 
         <ul className="flex flex-col gap-2">
-          {groups.map(group => (
+          {groups.map((group) => (
             <li
               key={group.id}
               onClick={() => navigate(`/group/${group.id}/edit`)}
@@ -169,12 +176,15 @@ export default function HomeScreen() {
                 <p className="font-medium text-gray-900 dark:text-gray-100">{group.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   {group.members.length} חברים ·{' '}
-                  {group.members.filter(m => m.availability === 'base').length} בסיס
+                  {group.members.filter((m) => m.availability === 'base').length} בסיס
                 </p>
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={e => { e.stopPropagation(); setConfirmDelete({ type: 'group', id: group.id, name: group.name }) }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setConfirmDelete({ type: 'group', id: group.id, name: group.name })
+                  }}
                   className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-red-600 active:bg-gray-200 dark:bg-gray-700 dark:text-red-400 dark:active:bg-gray-600"
                 >
                   מחיקה
@@ -187,7 +197,9 @@ export default function HomeScreen() {
 
       {/* Past Schedules */}
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-gray-800 dark:text-gray-200">לוחות שמירה קודמים</h2>
+        <h2 className="mb-3 text-lg font-semibold text-gray-800 dark:text-gray-200">
+          לוחות שמירה קודמים
+        </h2>
 
         {schedules.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-gray-700 dark:text-gray-500">
@@ -196,21 +208,30 @@ export default function HomeScreen() {
         ) : (
           <>
             <ul className="mb-4 flex flex-col gap-2">
-              {visibleSchedules.map(schedule => (
+              {visibleSchedules.map((schedule) => (
                 <li
                   key={schedule.id}
                   onClick={() => navigate(`/schedule/${schedule.id}/result`)}
                   className="flex cursor-pointer items-center justify-between rounded-2xl bg-white px-4 py-3 active:bg-gray-50 dark:bg-gray-800 dark:active:bg-gray-750"
                 >
                   <div>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">{schedule.name || 'ללא שם'}</p>
+                    <p className="font-medium text-gray-900 dark:text-gray-100">
+                      {schedule.name || 'ללא שם'}
+                    </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {formatScheduleDate(schedule.createdAt)} · {schedule.stations.length} עמדות
                     </p>
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={e => { e.stopPropagation(); setConfirmDelete({ type: 'schedule', id: schedule.id, name: schedule.name || 'לוח שמירה זה' }) }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setConfirmDelete({
+                          type: 'schedule',
+                          id: schedule.id,
+                          name: schedule.name || 'לוח שמירה זה',
+                        })
+                      }}
                       className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-red-600 active:bg-gray-200 dark:bg-gray-700 dark:text-red-400 dark:active:bg-gray-600"
                     >
                       מחיקה
@@ -226,9 +247,7 @@ export default function HomeScreen() {
                   טען רשימות ישנות
                 </button>
               )}
-              {loadMoreClicked && (
-                <div ref={sentinelRef} className="h-1 mt-4" />
-              )}
+              {loadMoreClicked && <div ref={sentinelRef} className="h-1 mt-4" />}
             </ul>
           </>
         )}
@@ -237,7 +256,7 @@ export default function HomeScreen() {
       {/* Modals */}
       {showCreateGroup && (
         <CreateGroupModal
-          onCreated={group => {
+          onCreated={(group) => {
             setGroups(getGroups())
             setShowCreateGroup(false)
             navigate(`/group/${group.id}/edit`)

@@ -66,7 +66,7 @@ describe('CitationsScreen — group sync on mount', () => {
     setLocalGroup({ groupId: 'g1', members: ['alice', 'bob'], joinedAt: Date.now() })
     // Delay resolution so we can observe the loading state
     mockKvCrossReadGroupMember.mockImplementation(
-      () => new Promise(resolve => setTimeout(() => resolve(null), 100)),
+      () => new Promise((resolve) => setTimeout(() => resolve(null), 100)),
     )
     renderCitations()
     expect(screen.getByText('מסנכרן ציטוטים...')).toBeTruthy()
@@ -111,7 +111,7 @@ describe('CitationsScreen — group sync on mount', () => {
     await waitFor(() => expect(screen.queryByText('מסנכרן ציטוטים...')).toBeNull())
 
     expect(screen.queryByText('למחיקה')).toBeNull()
-    expect(getCitations().find(c => c.id === 'del-c1')).toBeUndefined()
+    expect(getCitations().find((c) => c.id === 'del-c1')).toBeUndefined()
   })
 
   it('skips sync and hides loader immediately when not in a group', async () => {
@@ -135,7 +135,10 @@ describe('CitationsScreen — group sync on mount', () => {
   it('syncs citations from multiple group members', async () => {
     setLocalGroup({ groupId: 'g1', members: ['alice', 'bob', 'charlie'], joinedAt: Date.now() })
     const bobCitation = makeCitation('b1', { text: 'ציטוט בוב', createdByUsername: 'bob' })
-    const charlieCitation = makeCitation('c1', { text: "ציטוט צ'ארלי", createdByUsername: 'charlie' })
+    const charlieCitation = makeCitation('c1', {
+      text: "ציטוט צ'ארלי",
+      createdByUsername: 'charlie',
+    })
     mockKvCrossReadGroupMember
       .mockResolvedValueOnce({ citations: [bobCitation], deleteLog: [] })
       .mockResolvedValueOnce({ citations: [charlieCitation], deleteLog: [] })

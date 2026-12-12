@@ -29,7 +29,14 @@ describe('generateShortListSchedule', () => {
   ]
 
   it('returns null if group not found', () => {
-    const result = generateShortListSchedule('nonexistent', mockStations, '14:00', 60, 5, mockStorage)
+    const result = generateShortListSchedule(
+      'nonexistent',
+      mockStations,
+      '14:00',
+      60,
+      5,
+      mockStorage,
+    )
     expect(result).toBeNull()
   })
 
@@ -57,7 +64,15 @@ describe('generateShortListSchedule', () => {
     const group = createMockGroup(10, 8)
     vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
 
-    const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, 'Custom Schedule Name', mockStorage)
+    const result = generateShortListSchedule(
+      group.id,
+      mockStations,
+      '14:00',
+      60,
+      2,
+      'Custom Schedule Name',
+      mockStorage,
+    )
     expect(result).not.toBeNull()
     expect(result!.name).toBe('Custom Schedule Name')
   })
@@ -85,7 +100,14 @@ describe('generateShortListSchedule', () => {
 
     const minutesPerWarrior = 90
     // numberOfWarriors=2 per station with 2 stations = 4 total
-    const result = generateShortListSchedule(group.id, mockStations, '14:00', minutesPerWarrior, 2, mockStorage)
+    const result = generateShortListSchedule(
+      group.id,
+      mockStations,
+      '14:00',
+      minutesPerWarrior,
+      2,
+      mockStorage,
+    )
     expect(result).not.toBeNull()
 
     for (const station of result!.stations) {
@@ -151,12 +173,12 @@ describe('generateShortListSchedule', () => {
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 1, mockStorage)
     expect(result).not.toBeNull()
 
-    const allParticipants = result!.stations.flatMap(s => s.participants)
+    const allParticipants = result!.stations.flatMap((s) => s.participants)
     expect(allParticipants).toHaveLength(2)
 
     // All participants should be from the first 5 members (base-available)
-    const baseMembers = group.members.filter(m => m.availability === 'base')
-    const baseNames = new Set(baseMembers.map(m => m.name))
+    const baseMembers = group.members.filter((m) => m.availability === 'base')
+    const baseNames = new Set(baseMembers.map((m) => m.name))
     for (const participant of allParticipants) {
       expect(baseNames.has(participant.name)).toBe(true)
     }
@@ -170,7 +192,7 @@ describe('generateShortListSchedule', () => {
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
     expect(result).not.toBeNull()
 
-    const allParticipants = result!.stations.flatMap(s => s.participants)
+    const allParticipants = result!.stations.flatMap((s) => s.participants)
     expect(allParticipants).toHaveLength(4)
   })
 
@@ -184,7 +206,7 @@ describe('generateShortListSchedule', () => {
     const result1 = generateShortListSchedule(group.id, mockStations, '14:00', 60, 3, mockStorage)
     expect(result1).not.toBeNull()
     expect(result1!.stations).toHaveLength(2)
-    expect(result1!.stations.flatMap(s => s.participants)).toHaveLength(6)
+    expect(result1!.stations.flatMap((s) => s.participants)).toHaveLength(6)
   })
 
   it('creates schedule with all required fields', () => {

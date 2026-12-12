@@ -25,11 +25,21 @@ import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { useWizard } from '../context/WizardContext'
 import { buildStationSchedule, addDaysToDate } from '../logic/generateSchedule'
-import { parseTimeToMinutes, minutesToTime, calcStationDurations, recalculateStation, recalculateStationWithMode } from '../logic/scheduling'
+import {
+  parseTimeToMinutes,
+  minutesToTime,
+  calcStationDurations,
+  recalculateStation,
+  recalculateStationWithMode,
+} from '../logic/scheduling'
 import { upsertSchedule } from '../storage/schedules'
 import { recordShift } from '../storage/statistics'
 import { getCitations, markCitationUsed, upsertCitation } from '../storage/citations'
-import { getCitationAuthorLinks, saveCitationAuthorLink, clearCitationAuthorLink } from '../storage/citationAuthorLinks'
+import {
+  getCitationAuthorLinks,
+  saveCitationAuthorLink,
+  clearCitationAuthorLink,
+} from '../storage/citationAuthorLinks'
 import { getGroupById } from '../storage/groups'
 import { pickRandomCitation, formatAuthorName } from '../logic/citations'
 import { formatDate } from '../logic/formatting'
@@ -37,7 +47,13 @@ import StepIndicator from '../components/StepIndicator'
 import DragHandle from '../components/DragHandle'
 import TimePicker from '../components/TimePicker'
 import Modal from '../components/Modal'
-import type { Schedule, ScheduleStation, ScheduledParticipant, Citation, RoundingAlgorithm } from '../types'
+import type {
+  Schedule,
+  ScheduleStation,
+  ScheduledParticipant,
+  Citation,
+  RoundingAlgorithm,
+} from '../types'
 
 // ─── Local types ──────────────────────────────────────────────────────────────
 
@@ -69,7 +85,7 @@ interface ReviewStation {
 
 function recomputeTimes(items: ReviewItem[], startTime: string, startDate: string): ReviewItem[] {
   let absMinutes = parseTimeToMinutes(startTime)
-  return items.map(item => {
+  return items.map((item) => {
     const dayOffset = Math.floor(absMinutes / 1440)
     const pStartTime = minutesToTime(absMinutes % 1440)
     const endAbs = absMinutes + item.durationMinutes
@@ -82,10 +98,10 @@ function recomputeTimes(items: ReviewItem[], startTime: string, startDate: strin
   })
 }
 
-function buildReviewStations(session: NonNullable<ReturnType<typeof useWizard>['session']>): ReviewStation[] {
-  const participantCounts = session.stations.map(
-    s => s.participants.length,
-  )
+function buildReviewStations(
+  session: NonNullable<ReturnType<typeof useWizard>['session']>,
+): ReviewStation[] {
+  const participantCounts = session.stations.map((s) => s.participants.length)
 
   const globalDurations = calcStationDurations({
     startTime: session.timeConfig.startTime,
@@ -108,7 +124,10 @@ function buildReviewStations(session: NonNullable<ReturnType<typeof useWizard>['
       durationMinutes = constantDurationMinutes
     } else {
       // Ending hour mode: calculate from time config
-      if (ws.roundingAlgorithm && (session.timeConfig.endTime || session.timeConfig.fixedDurationMinutes)) {
+      if (
+        ws.roundingAlgorithm &&
+        (session.timeConfig.endTime || session.timeConfig.fixedDurationMinutes)
+      ) {
         const count = participantCounts[si] ?? 0
         const stationDurations = calcStationDurations({
           startTime: ws.startTime,
@@ -124,8 +143,7 @@ function buildReviewStations(session: NonNullable<ReturnType<typeof useWizard>['
       }
     }
 
-    const partsWithDuration = ws.participants
-      .map(p => ({ name: p.name, durationMinutes }))
+    const partsWithDuration = ws.participants.map((p) => ({ name: p.name, durationMinutes }))
 
     const stStartTime = ws.startTime
     const stStartDate = ws.startDate
@@ -163,7 +181,9 @@ function SortableReviewRow({
   onRename: (id: string, name: string) => void
   onDurationChange: (id: string, minutes: number) => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+  })
   const [editingName, setEditingName] = useState(false)
   const [nameVal, setNameVal] = useState(item.name)
   const [editingDuration, setEditingDuration] = useState(false)
@@ -193,7 +213,11 @@ function SortableReviewRow({
   }
 
   return (
-    <div ref={setNodeRef} style={style} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : 'bg-gray-100 dark:bg-gray-700'}`}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+    >
       {/* Drag handle */}
       <DragHandle attributes={attributes} listeners={listeners} label="גרור לסידור מחדש" />
 
@@ -207,15 +231,24 @@ function SortableReviewRow({
         <input
           ref={nameInputRef}
           value={nameVal}
-          onChange={e => setNameVal(e.target.value)}
+          onChange={(e) => setNameVal(e.target.value)}
           onBlur={commitName}
-          onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { setNameVal(item.name); setEditingName(false) } }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitName()
+            if (e.key === 'Escape') {
+              setNameVal(item.name)
+              setEditingName(false)
+            }
+          }}
           autoFocus
           className="min-w-0 flex-1 rounded bg-gray-200 px-2 py-0.5 text-sm text-gray-900 outline-none dark:bg-gray-600 dark:text-gray-100"
         />
       ) : (
         <button
-          onClick={() => { setEditingName(true); setTimeout(() => nameInputRef.current?.select(), 0) }}
+          onClick={() => {
+            setEditingName(true)
+            setTimeout(() => nameInputRef.current?.select(), 0)
+          }}
           className="min-w-0 flex-1 truncate text-right text-sm text-gray-900 dark:text-gray-100"
         >
           {item.name}
@@ -227,9 +260,15 @@ function SortableReviewRow({
         <input
           ref={durationInputRef}
           value={durationVal}
-          onChange={e => setDurationVal(e.target.value)}
+          onChange={(e) => setDurationVal(e.target.value)}
           onBlur={commitDuration}
-          onKeyDown={e => { if (e.key === 'Enter') commitDuration(); if (e.key === 'Escape') { setDurationVal(String(item.durationMinutes)); setEditingDuration(false) } }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitDuration()
+            if (e.key === 'Escape') {
+              setDurationVal(String(item.durationMinutes))
+              setEditingDuration(false)
+            }
+          }}
           autoFocus
           type="number"
           min={1}
@@ -237,14 +276,16 @@ function SortableReviewRow({
         />
       ) : (
         <button
-          onClick={() => { setEditingDuration(true); setTimeout(() => durationInputRef.current?.select(), 0) }}
+          onClick={() => {
+            setEditingDuration(true)
+            setTimeout(() => durationInputRef.current?.select(), 0)
+          }}
           className="shrink-0 rounded px-2 py-0.5 text-xs text-gray-500 active:bg-gray-200 dark:text-gray-400 dark:active:bg-gray-600"
           title="ערוך משך"
         >
           {item.durationMinutes}′
         </button>
       )}
-
     </div>
   )
 }
@@ -261,14 +302,18 @@ const dragCollisionDetection: CollisionDetection = (args) => {
 
 function DroppableZone({ id, children }: { id: string; children: React.ReactNode }) {
   const { setNodeRef } = useDroppable({ id })
-  return <div ref={setNodeRef} className="min-h-[2rem] overflow-visible">{children}</div>
+  return (
+    <div ref={setNodeRef} className="min-h-[2rem] overflow-visible">
+      {children}
+    </div>
+  )
 }
 
 // ─── Station card ─────────────────────────────────────────────────────────────
 
 const ROUNDING_OPTIONS: { value: RoundingAlgorithm; label: string }[] = [
-  { value: 'round-up-10', label: "עיגול מעלה ל-10 דק׳" },
-  { value: 'round-up-5', label: "עיגול מעלה ל-5 דק׳" },
+  { value: 'round-up-10', label: 'עיגול מעלה ל-10 דק׳' },
+  { value: 'round-up-5', label: 'עיגול מעלה ל-5 דק׳' },
   { value: 'round-nearest', label: 'עיגול לדקה הקרובה' },
 ]
 
@@ -283,7 +328,16 @@ function ReviewStationCard({
   onRename: (id: string, name: string) => void
   onDurationChange: (id: string, stationId: string, minutes: number) => void
   onAdd: (stationId: string, name: string) => void
-  onTimingConfigChange: (stationId: string, config: { startTime?: string; endTime?: string; roundingAlgorithm?: RoundingAlgorithm; durationMode?: 'endingHour' | 'constantDuration'; constantDurationMinutes?: number }) => void
+  onTimingConfigChange: (
+    stationId: string,
+    config: {
+      startTime?: string
+      endTime?: string
+      roundingAlgorithm?: RoundingAlgorithm
+      durationMode?: 'endingHour' | 'constantDuration'
+      constantDurationMinutes?: number
+    },
+  ) => void
 }) {
   const [addName, setAddName] = useState('')
   const [timingModalOpen, setTimingModalOpen] = useState(false)
@@ -292,8 +346,12 @@ function ReviewStationCard({
 
   const [draftStartTime, setDraftStartTime] = useState(station.startTime)
   const [draftEndTime, setDraftEndTime] = useState(computedEndTime)
-  const [draftDurationMode, setDraftDurationMode] = useState<'endingHour' | 'constantDuration'>(station.durationMode)
-  const [draftConstantDuration, setDraftConstantDuration] = useState(String(station.constantDurationMinutes ?? 60))
+  const [draftDurationMode, setDraftDurationMode] = useState<'endingHour' | 'constantDuration'>(
+    station.durationMode,
+  )
+  const [draftConstantDuration, setDraftConstantDuration] = useState(
+    String(station.constantDurationMinutes ?? 60),
+  )
 
   const startDate = station.startDate
   const endDate = draftEndTime < draftStartTime ? addDaysToDate(startDate, 1) : startDate
@@ -315,7 +373,8 @@ function ReviewStationCard({
       endTime: draftDurationMode === 'endingHour' ? draftEndTime : undefined,
       roundingAlgorithm: draftRounding,
       durationMode: draftDurationMode,
-      constantDurationMinutes: draftDurationMode === 'constantDuration' ? Number(draftConstantDuration) : undefined,
+      constantDurationMinutes:
+        draftDurationMode === 'constantDuration' ? Number(draftConstantDuration) : undefined,
     })
     setTimingModalOpen(false)
   }
@@ -323,7 +382,9 @@ function ReviewStationCard({
   return (
     <div className="rounded-2xl bg-white p-4 dark:bg-gray-800 overflow-visible">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{station.stationName}</p>
+        <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+          {station.stationName}
+        </p>
         <button
           onClick={openTimingModal}
           className="rounded-lg bg-gray-100 p-2 text-gray-500 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:active:bg-gray-600"
@@ -334,113 +395,127 @@ function ReviewStationCard({
       </div>
 
       {timingModalOpen && (
-        <Modal onClose={() => setTimingModalOpen(false)} title={`הגדרות תזמון — ${station.stationName}`}>
-            {/* Duration mode toggle */}
-            <div className="mb-4 flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-              <button
-                type="button"
-                onClick={() => setDraftDurationMode('endingHour')}
-                className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-                  draftDurationMode === 'endingHour'
-                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                    : 'text-gray-500 dark:text-gray-400'
-                }`}
-              >
-                זמן סיום
-              </button>
-              <button
-                type="button"
-                onClick={() => setDraftDurationMode('constantDuration')}
-                className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-                  draftDurationMode === 'constantDuration'
-                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                    : 'text-gray-500 dark:text-gray-400'
-                }`}
-              >
-                זמן קבוע לכל לוחם
-              </button>
-            </div>
+        <Modal
+          onClose={() => setTimingModalOpen(false)}
+          title={`הגדרות תזמון — ${station.stationName}`}
+        >
+          {/* Duration mode toggle */}
+          <div className="mb-4 flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+            <button
+              type="button"
+              onClick={() => setDraftDurationMode('endingHour')}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
+                draftDurationMode === 'endingHour'
+                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}
+            >
+              זמן סיום
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftDurationMode('constantDuration')}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
+                draftDurationMode === 'constantDuration'
+                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}
+            >
+              זמן קבוע לכל לוחם
+            </button>
+          </div>
 
-            {/* Start time */}
+          {/* Start time */}
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <label className="text-sm text-gray-600 dark:text-gray-400 shrink-0">שעת התחלה:</label>
+            <div className="flex items-center gap-2">
+              <TimePicker value={draftStartTime} onChange={setDraftStartTime} />
+              {crossesMidnight && draftDurationMode === 'endingHour' && (
+                <span className="text-xs text-gray-400 dark:text-gray-500">
+                  {formatDate(startDate)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* End time — shown when mode is 'endingHour' */}
+          {draftDurationMode === 'endingHour' && (
             <div className="mb-4 flex items-center justify-between gap-4">
-              <label className="text-sm text-gray-600 dark:text-gray-400 shrink-0">שעת התחלה:</label>
+              <label className="text-sm text-gray-600 dark:text-gray-400 shrink-0">שעת סיום:</label>
               <div className="flex items-center gap-2">
-                <TimePicker value={draftStartTime} onChange={setDraftStartTime} />
-                {crossesMidnight && draftDurationMode === 'endingHour' && (
-                  <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(startDate)}</span>
+                <TimePicker value={draftEndTime} onChange={setDraftEndTime} />
+                {crossesMidnight && (
+                  <span className="text-xs text-gray-400 dark:text-gray-500">
+                    {formatDate(endDate)}
+                  </span>
                 )}
               </div>
             </div>
+          )}
 
-            {/* End time — shown when mode is 'endingHour' */}
-            {draftDurationMode === 'endingHour' && (
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <label className="text-sm text-gray-600 dark:text-gray-400 shrink-0">שעת סיום:</label>
-                <div className="flex items-center gap-2">
-                  <TimePicker value={draftEndTime} onChange={setDraftEndTime} />
-                  {crossesMidnight && (
-                    <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(endDate)}</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Constant duration — shown when mode is 'constantDuration' */}
-            {draftDurationMode === 'constantDuration' && (
-              <div className="mb-4">
-                <label className="mb-1 block text-sm text-gray-600 dark:text-gray-400">
-                  משך קבוע לכל לוחם <span className="text-gray-400 dark:text-gray-500">(דקות)</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={draftConstantDuration}
-                  onChange={e => setDraftConstantDuration(e.target.value)}
-                  placeholder="למשל: 60"
-                  className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
-                />
-              </div>
-            )}
-
-            {/* Rounding — shown only when mode is 'endingHour' */}
-            {draftDurationMode === 'endingHour' && (
-              <div className="mb-6">
-                <label className="mb-2 block text-sm text-gray-600 dark:text-gray-400">עיגול משמרת:</label>
-                <select
-                  value={draftRounding}
-                  onChange={e => setDraftRounding(e.target.value as RoundingAlgorithm)}
-                  className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
-                  style={{ minHeight: 44 }}
-                >
-                  {ROUNDING_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Buttons */}
-            <div className="flex gap-3">
-              <button
-                onClick={() => setTimingModalOpen(false)}
-                className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-              >
-                ביטול
-              </button>
-              <button
-                onClick={handleSaveTiming}
-                className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-              >
-                שמור
-              </button>
+          {/* Constant duration — shown when mode is 'constantDuration' */}
+          {draftDurationMode === 'constantDuration' && (
+            <div className="mb-4">
+              <label className="mb-1 block text-sm text-gray-600 dark:text-gray-400">
+                משך קבוע לכל לוחם <span className="text-gray-400 dark:text-gray-500">(דקות)</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={draftConstantDuration}
+                onChange={(e) => setDraftConstantDuration(e.target.value)}
+                placeholder="למשל: 60"
+                className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+              />
             </div>
+          )}
+
+          {/* Rounding — shown only when mode is 'endingHour' */}
+          {draftDurationMode === 'endingHour' && (
+            <div className="mb-6">
+              <label className="mb-2 block text-sm text-gray-600 dark:text-gray-400">
+                עיגול משמרת:
+              </label>
+              <select
+                value={draftRounding}
+                onChange={(e) => setDraftRounding(e.target.value as RoundingAlgorithm)}
+                className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+                style={{ minHeight: 44 }}
+              >
+                {ROUNDING_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={() => setTimingModalOpen(false)}
+              className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
+            >
+              ביטול
+            </button>
+            <button
+              onClick={handleSaveTiming}
+              className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
+            >
+              שמור
+            </button>
+          </div>
         </Modal>
       )}
 
-      <SortableContext items={station.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        items={station.items.map((i) => i.id)}
+        strategy={verticalListSortingStrategy}
+      >
         <DroppableZone id={station.stationConfigId}>
           <div className="flex flex-col gap-1.5">
-            {station.items.map(item => (
+            {station.items.map((item) => (
               <SortableReviewRow
                 key={item.id}
                 item={item}
@@ -456,9 +531,9 @@ function ReviewStationCard({
       <div className="mt-3 flex gap-2">
         <input
           value={addName}
-          onChange={e => setAddName(e.target.value)}
+          onChange={(e) => setAddName(e.target.value)}
           placeholder="הוסף משתתף..."
-          onKeyDown={e => {
+          onKeyDown={(e) => {
             if (e.key === 'Enter' && addName.trim()) {
               onAdd(station.stationConfigId, addName.trim())
               setAddName('')
@@ -467,7 +542,12 @@ function ReviewStationCard({
           className="min-w-0 flex-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
         />
         <button
-          onClick={() => { if (addName.trim()) { onAdd(station.stationConfigId, addName.trim()); setAddName('') } }}
+          onClick={() => {
+            if (addName.trim()) {
+              onAdd(station.stationConfigId, addName.trim())
+              setAddName('')
+            }
+          }}
           className="rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600"
         >
           +
@@ -504,7 +584,7 @@ export default function Step4_Review() {
     if (shouldClearState) {
       navigate(location.pathname, { replace: true, state: null })
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: effect must run only on mount to clear navigation state; adding navigate/location.state would cause a navigation loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: effect must run only on mount to clear navigation state; adding navigate/location.state would cause a navigation loop
   }, [])
 
   const defaultName = 'רשימת שמירה'
@@ -512,17 +592,17 @@ export default function Step4_Review() {
   const [quote, setQuote] = useState(session?.quote ?? '')
   const [quoteAuthor, setQuoteAuthor] = useState(session?.quoteAuthor ?? '')
   const [citationMode, setCitationModeState] = useState<'random' | 'collection' | 'manual'>(
-    session?.citationMode ?? 'manual'
+    session?.citationMode ?? 'manual',
   )
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(() => {
     if (!session?.citationId) return null
-    return getCitations().find(c => c.id === session.citationId) ?? null
+    return getCitations().find((c) => c.id === session.citationId) ?? null
   })
   const [error, setError] = useState('')
   // Warrior linked to the current DB citation (random or collection mode)
   const [citationLinkedMemberId, setCitationLinkedMemberId] = useState<string>(() => {
     if (!session?.citationId) return ''
-    const citation = getCitations().find(c => c.id === session.citationId)
+    const citation = getCitations().find((c) => c.id === session.citationId)
     if (!citation?.author) return ''
     const link = getCitationAuthorLinks()[citation.author]
     return link && link !== 'skip' ? link : ''
@@ -558,16 +638,23 @@ export default function Step4_Review() {
   // Snapshot of stations at drag-start — used to restore on cancel or to detect cross-station moves in onDragEnd.
   const stationsSnapshotRef = useRef<ReviewStation[] | null>(null)
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   // Sync warrior-link dropdown when the selected citation changes (reroll / collection pick)
   useEffect(() => {
-    if (!selectedCitation?.author) { setCitationLinkedMemberId(''); return }
+    if (!selectedCitation?.author) {
+      setCitationLinkedMemberId('')
+      return
+    }
     const link = getCitationAuthorLinks()[selectedCitation.author]
     setCitationLinkedMemberId(link && link !== 'skip' ? link : '')
   }, [selectedCitation])
 
-  useEffect(() => { if (!session) navigate('/fallback') }, [session, navigate])
+  useEffect(() => {
+    if (!session) navigate('/fallback')
+  }, [session, navigate])
   if (!session) return null
 
   const groupMembers = getGroupById(session.groupId)?.members ?? []
@@ -575,63 +662,124 @@ export default function Step4_Review() {
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   function handleRename(itemId: string, newName: string) {
-    setStations(prev => prev.map(st => ({
-      ...st,
-      items: st.items.map(it => it.id === itemId ? { ...it, name: newName } : it),
-    })))
+    setStations((prev) =>
+      prev.map((st) => ({
+        ...st,
+        items: st.items.map((it) => (it.id === itemId ? { ...it, name: newName } : it)),
+      })),
+    )
   }
 
   function handleDurationChange(itemId: string, stationId: string, minutes: number) {
-    setStations(prev => prev.map(st => {
-      if (st.stationConfigId !== stationId) return st
-      const newItems = st.items.map(it => it.id === itemId ? { ...it, durationMinutes: minutes } : it)
-      return { ...st, items: recomputeTimes(newItems, st.startTime, st.startDate) }
-    }))
+    setStations((prev) =>
+      prev.map((st) => {
+        if (st.stationConfigId !== stationId) return st
+        const newItems = st.items.map((it) =>
+          it.id === itemId ? { ...it, durationMinutes: minutes } : it,
+        )
+        return { ...st, items: recomputeTimes(newItems, st.startTime, st.startDate) }
+      }),
+    )
   }
 
-  function handleTimingConfigChange(stationId: string, config: {
-    startTime?: string; endTime?: string; roundingAlgorithm?: RoundingAlgorithm; durationMode?: 'endingHour' | 'constantDuration'; constantDurationMinutes?: number
-  }) {
-    setStations(prev => prev.map(st => {
-      if (st.stationConfigId !== stationId) return st
-      const resolvedRounding = config.roundingAlgorithm ?? st.roundingAlgorithm
-      const newStartTime = config.startTime ?? st.startTime
-      const newDurationMode = config.durationMode ?? st.durationMode
-      const newConstantDuration = config.constantDurationMinutes ?? st.constantDurationMinutes
-      const parts = st.items.map(it => ({ name: it.name }))
-      if (parts.length === 0) return { ...st, roundingAlgorithm: resolvedRounding, startTime: newStartTime, durationMode: newDurationMode, constantDurationMinutes: newConstantDuration }
+  function handleTimingConfigChange(
+    stationId: string,
+    config: {
+      startTime?: string
+      endTime?: string
+      roundingAlgorithm?: RoundingAlgorithm
+      durationMode?: 'endingHour' | 'constantDuration'
+      constantDurationMinutes?: number
+    },
+  ) {
+    setStations((prev) =>
+      prev.map((st) => {
+        if (st.stationConfigId !== stationId) return st
+        const resolvedRounding = config.roundingAlgorithm ?? st.roundingAlgorithm
+        const newStartTime = config.startTime ?? st.startTime
+        const newDurationMode = config.durationMode ?? st.durationMode
+        const newConstantDuration = config.constantDurationMinutes ?? st.constantDurationMinutes
+        const parts = st.items.map((it) => ({ name: it.name }))
+        if (parts.length === 0)
+          return {
+            ...st,
+            roundingAlgorithm: resolvedRounding,
+            startTime: newStartTime,
+            durationMode: newDurationMode,
+            constantDurationMinutes: newConstantDuration,
+          }
 
-      let newItems: ReviewItem[] = []
-      if (newDurationMode === 'constantDuration' && newConstantDuration) {
-        const recalculated = recalculateStationWithMode(parts, newStartTime, st.startDate, 'constantDuration', newConstantDuration, resolvedRounding)
-        newItems = recalculated.map((sp, j) => ({
-          id: st.items[j]?.id ?? `${stationId}-recalc-${j}`,
-          name: sp.name,
-          durationMinutes: sp.durationMinutes,
-          startTime: sp.startTime,
-          endTime: sp.endTime,
-          date: sp.date,
-        }))
-        return { ...st, items: newItems, startTime: newStartTime, roundingAlgorithm: resolvedRounding, durationMode: newDurationMode, constantDurationMinutes: newConstantDuration, endTimeOverride: undefined }
-      } else if (config.endTime) {
-        const recalculated = recalculateStation(parts, newStartTime, st.startDate, config.endTime, resolvedRounding)
-        newItems = recalculated.map((sp, j) => ({
-          id: st.items[j]?.id ?? `${stationId}-recalc-${j}`,
-          name: sp.name,
-          durationMinutes: sp.durationMinutes,
-          startTime: sp.startTime,
-          endTime: sp.endTime,
-          date: sp.date,
-        }))
-        return { ...st, items: newItems, startTime: newStartTime, roundingAlgorithm: resolvedRounding, durationMode: 'endingHour', constantDurationMinutes: undefined, endTimeOverride: config.endTime }
-      }
+        let newItems: ReviewItem[] = []
+        if (newDurationMode === 'constantDuration' && newConstantDuration) {
+          const recalculated = recalculateStationWithMode(
+            parts,
+            newStartTime,
+            st.startDate,
+            'constantDuration',
+            newConstantDuration,
+            resolvedRounding,
+          )
+          newItems = recalculated.map((sp, j) => ({
+            id: st.items[j]?.id ?? `${stationId}-recalc-${j}`,
+            name: sp.name,
+            durationMinutes: sp.durationMinutes,
+            startTime: sp.startTime,
+            endTime: sp.endTime,
+            date: sp.date,
+          }))
+          return {
+            ...st,
+            items: newItems,
+            startTime: newStartTime,
+            roundingAlgorithm: resolvedRounding,
+            durationMode: newDurationMode,
+            constantDurationMinutes: newConstantDuration,
+            endTimeOverride: undefined,
+          }
+        } else if (config.endTime) {
+          const recalculated = recalculateStation(
+            parts,
+            newStartTime,
+            st.startDate,
+            config.endTime,
+            resolvedRounding,
+          )
+          newItems = recalculated.map((sp, j) => ({
+            id: st.items[j]?.id ?? `${stationId}-recalc-${j}`,
+            name: sp.name,
+            durationMinutes: sp.durationMinutes,
+            startTime: sp.startTime,
+            endTime: sp.endTime,
+            date: sp.date,
+          }))
+          return {
+            ...st,
+            items: newItems,
+            startTime: newStartTime,
+            roundingAlgorithm: resolvedRounding,
+            durationMode: 'endingHour',
+            constantDurationMinutes: undefined,
+            endTimeOverride: config.endTime,
+          }
+        }
 
-      return { ...st, items: recomputeTimes(st.items, newStartTime, st.startDate), startTime: newStartTime, roundingAlgorithm: resolvedRounding, durationMode: newDurationMode, constantDurationMinutes: newConstantDuration }
-    }))
+        return {
+          ...st,
+          items: recomputeTimes(st.items, newStartTime, st.startDate),
+          startTime: newStartTime,
+          roundingAlgorithm: resolvedRounding,
+          durationMode: newDurationMode,
+          constantDurationMinutes: newConstantDuration,
+        }
+      }),
+    )
 
     // Save mode, duration, and start time to wizard context
     if (session) {
-      const updatedModes = { ...session.stationDurationModes, [stationId]: config.durationMode ?? 'endingHour' }
+      const updatedModes = {
+        ...session.stationDurationModes,
+        [stationId]: config.durationMode ?? 'endingHour',
+      }
       const updatedDurations = { ...session.stationConstantDurations }
       if (config.constantDurationMinutes !== undefined) {
         updatedDurations[stationId] = config.constantDurationMinutes
@@ -645,7 +793,7 @@ export default function Step4_Review() {
       })
 
       // Combine all station updates into a single updateStations call to avoid overwrites
-      const updatedStations: typeof session.stations = session.stations.map(ws => {
+      const updatedStations: typeof session.stations = session.stations.map((ws) => {
         if (ws.config.id !== stationId) return ws
         const updated = { ...ws }
         if (config.startTime) {
@@ -661,21 +809,23 @@ export default function Step4_Review() {
   }
 
   function handleAdd(stationId: string, name: string) {
-    setStations(prev => prev.map(st => {
-      if (st.stationConfigId !== stationId) return st
-      const lastItem = st.items[st.items.length - 1]
-      const duration = lastItem?.durationMinutes ?? 60
-      const newItem: ReviewItem = {
-        id: `${stationId}-add-${Date.now()}`,
-        name,
-        durationMinutes: duration,
-        startTime: '',
-        endTime: '',
-        date: st.startDate,
-      }
-      const newItems = recomputeTimes([...st.items, newItem], st.startTime, st.startDate)
-      return { ...st, items: newItems }
-    }))
+    setStations((prev) =>
+      prev.map((st) => {
+        if (st.stationConfigId !== stationId) return st
+        const lastItem = st.items[st.items.length - 1]
+        const duration = lastItem?.durationMinutes ?? 60
+        const newItem: ReviewItem = {
+          id: `${stationId}-add-${Date.now()}`,
+          name,
+          durationMinutes: duration,
+          startTime: '',
+          endTime: '',
+          date: st.startDate,
+        }
+        const newItems = recomputeTimes([...st.items, newItem], st.startTime, st.startDate)
+        return { ...st, items: newItems }
+      }),
+    )
   }
 
   // onDragOver: fires continuously as the pointer moves.
@@ -688,22 +838,22 @@ export default function Step4_Review() {
     const activeIdStr = String(active.id)
     const overIdStr = String(over.id)
 
-    setStations(prev => {
-      const srcIdx = prev.findIndex(st => st.items.some(i => i.id === activeIdStr))
+    setStations((prev) => {
+      const srcIdx = prev.findIndex((st) => st.items.some((i) => i.id === activeIdStr))
       if (srcIdx === -1) return prev
 
-      let dstIdx = prev.findIndex(st => st.items.some(i => i.id === overIdStr))
-      if (dstIdx === -1) dstIdx = prev.findIndex(st => st.stationConfigId === overIdStr)
+      let dstIdx = prev.findIndex((st) => st.items.some((i) => i.id === overIdStr))
+      if (dstIdx === -1) dstIdx = prev.findIndex((st) => st.stationConfigId === overIdStr)
       if (dstIdx === -1 || dstIdx === srcIdx) return prev
 
-      const activeItem = prev[srcIdx].items.find(i => i.id === activeIdStr)
+      const activeItem = prev[srcIdx].items.find((i) => i.id === activeIdStr)
       if (!activeItem) return prev
 
       return prev.map((st, idx) => {
-        if (idx === srcIdx) return { ...st, items: st.items.filter(i => i.id !== activeIdStr) }
+        if (idx === srcIdx) return { ...st, items: st.items.filter((i) => i.id !== activeIdStr) }
         if (idx === dstIdx) {
           const items = [...st.items]
-          const pos = items.findIndex(i => i.id === overIdStr)
+          const pos = items.findIndex((i) => i.id === overIdStr)
           if (pos >= 0) items.splice(pos, 0, activeItem)
           else items.push(activeItem)
           return { ...st, items }
@@ -732,18 +882,19 @@ export default function Step4_Review() {
     const overIdStr = String(over.id)
 
     // Find where the item currently is (may have been moved by onDragOver)
-    const curStIdx = stations.findIndex(st => st.items.some(i => i.id === activeIdStr))
+    const curStIdx = stations.findIndex((st) => st.items.some((i) => i.id === activeIdStr))
     if (curStIdx === -1) return
 
     const curStation = stations[curStIdx]
 
     // Detect cross-station move: compare current station to snapshot's station
-    const originalStation = snap?.find(st => st.items.some(i => i.id === activeIdStr))
-    const isCrossStation = originalStation && originalStation.stationConfigId !== curStation.stationConfigId
+    const originalStation = snap?.find((st) => st.items.some((i) => i.id === activeIdStr))
+    const isCrossStation =
+      originalStation && originalStation.stationConfigId !== curStation.stationConfigId
 
     if (isCrossStation) {
       // Guard: disallow if the source station would have been left empty
-      const srcSnap = snap?.find(st => st.stationConfigId === originalStation!.stationConfigId)
+      const srcSnap = snap?.find((st) => st.stationConfigId === originalStation!.stationConfigId)
       if (srcSnap && srcSnap.items.length <= 1) {
         setError('לא ניתן להעביר — העמדה תישאר ריקה')
         if (snap) setStations(snap)
@@ -752,19 +903,19 @@ export default function Step4_Review() {
     }
 
     // Finalize within-station position (arrayMove if over an item in the same station)
-    const oldIdx = curStation.items.findIndex(i => i.id === activeIdStr)
-    const newIdx = curStation.items.findIndex(i => i.id === overIdStr)
+    const oldIdx = curStation.items.findIndex((i) => i.id === activeIdStr)
+    const newIdx = curStation.items.findIndex((i) => i.id === overIdStr)
     let reordered = stations
     if (oldIdx >= 0 && newIdx >= 0 && oldIdx !== newIdx) {
       reordered = stations.map((st, i) =>
-        i === curStIdx ? { ...st, items: arrayMove(st.items, oldIdx, newIdx) } : st
+        i === curStIdx ? { ...st, items: arrayMove(st.items, oldIdx, newIdx) } : st,
       )
     }
 
     // Recalculate durations for all stations (participant counts may have changed).
     // Stations that have a user-edited end time override keep their custom timing via
     // recalculateStation; only stations without an override use the global session config.
-    const counts = reordered.map(s => s.items.length)
+    const counts = reordered.map((s) => s.items.length)
     const durations = calcStationDurations({
       startTime: session.timeConfig.startTime,
       endTime: session.timeConfig.endTime,
@@ -774,38 +925,57 @@ export default function Step4_Review() {
       stationParticipantCounts: counts,
     })
 
-    setStations(reordered.map((st, idx) => {
-      if (st.durationMode === 'constantDuration' && st.constantDurationMinutes && st.items.length > 0) {
-        // Station has constant duration mode — recalculate with that constant duration.
-        const parts = st.items.map(it => ({ name: it.name }))
-        const recalculated = recalculateStationWithMode(parts, st.startTime, st.startDate, 'constantDuration', st.constantDurationMinutes, st.roundingAlgorithm)
-        const newItems: ReviewItem[] = recalculated.map((sp, j) => ({
-          id: st.items[j]?.id ?? `${st.stationConfigId}-drag-${j}`,
-          name: sp.name,
-          durationMinutes: sp.durationMinutes,
-          startTime: sp.startTime,
-          endTime: sp.endTime,
-          date: sp.date,
-        }))
-        return { ...st, items: newItems }
-      } else if (st.endTimeOverride && st.items.length > 0) {
-        // Station has a user-set end time — preserve it by recalculating from that end time.
-        const parts = st.items.map(it => ({ name: it.name }))
-        const recalculated = recalculateStation(parts, st.startTime, st.startDate, st.endTimeOverride, st.roundingAlgorithm)
-        const newItems: ReviewItem[] = recalculated.map((sp, j) => ({
-          id: st.items[j]?.id ?? `${st.stationConfigId}-drag-${j}`,
-          name: sp.name,
-          durationMinutes: sp.durationMinutes,
-          startTime: sp.startTime,
-          endTime: sp.endTime,
-          date: sp.date,
-        }))
-        return { ...st, items: newItems }
-      }
-      const dur = durations[idx]?.roundedDurationMinutes ?? 60
-      const newItems = st.items.map(it => ({ ...it, durationMinutes: dur }))
-      return { ...st, items: recomputeTimes(newItems, st.startTime, st.startDate) }
-    }))
+    setStations(
+      reordered.map((st, idx) => {
+        if (
+          st.durationMode === 'constantDuration' &&
+          st.constantDurationMinutes &&
+          st.items.length > 0
+        ) {
+          // Station has constant duration mode — recalculate with that constant duration.
+          const parts = st.items.map((it) => ({ name: it.name }))
+          const recalculated = recalculateStationWithMode(
+            parts,
+            st.startTime,
+            st.startDate,
+            'constantDuration',
+            st.constantDurationMinutes,
+            st.roundingAlgorithm,
+          )
+          const newItems: ReviewItem[] = recalculated.map((sp, j) => ({
+            id: st.items[j]?.id ?? `${st.stationConfigId}-drag-${j}`,
+            name: sp.name,
+            durationMinutes: sp.durationMinutes,
+            startTime: sp.startTime,
+            endTime: sp.endTime,
+            date: sp.date,
+          }))
+          return { ...st, items: newItems }
+        } else if (st.endTimeOverride && st.items.length > 0) {
+          // Station has a user-set end time — preserve it by recalculating from that end time.
+          const parts = st.items.map((it) => ({ name: it.name }))
+          const recalculated = recalculateStation(
+            parts,
+            st.startTime,
+            st.startDate,
+            st.endTimeOverride,
+            st.roundingAlgorithm,
+          )
+          const newItems: ReviewItem[] = recalculated.map((sp, j) => ({
+            id: st.items[j]?.id ?? `${st.stationConfigId}-drag-${j}`,
+            name: sp.name,
+            durationMinutes: sp.durationMinutes,
+            startTime: sp.startTime,
+            endTime: sp.endTime,
+            date: sp.date,
+          }))
+          return { ...st, items: newItems }
+        }
+        const dur = durations[idx]?.roundedDurationMinutes ?? 60
+        const newItems = st.items.map((it) => ({ ...it, durationMinutes: dur }))
+        return { ...st, items: recomputeTimes(newItems, st.startTime, st.startDate) }
+      }),
+    )
   }
 
   function handleDragCancel() {
@@ -817,12 +987,12 @@ export default function Step4_Review() {
 
   function handleBack() {
     if (!session) return
-    const updatedStations: typeof session.stations = session.stations.map(ws => {
-      const rs = stations.find(s => s.stationConfigId === ws.config.id)
+    const updatedStations: typeof session.stations = session.stations.map((ws) => {
+      const rs = stations.find((s) => s.stationConfigId === ws.config.id)
       if (!rs) return ws
       const updated: typeof ws = {
         ...ws,
-        participants: rs.items.map(item => ({
+        participants: rs.items.map((item) => ({
           name: item.name,
         })),
         startTime: rs.startTime,
@@ -832,7 +1002,7 @@ export default function Step4_Review() {
     // Also persist the per-station duration modes and durations
     const updatedModes: Record<string, 'endingHour' | 'constantDuration'> = {}
     const updatedDurations: Record<string, number> = {}
-    stations.forEach(rs => {
+    stations.forEach((rs) => {
       updatedModes[rs.stationConfigId] = rs.durationMode
       if (rs.constantDurationMinutes) {
         updatedDurations[rs.stationConfigId] = rs.constantDurationMinutes
@@ -852,7 +1022,7 @@ export default function Step4_Review() {
     if (!session) return
     const name = scheduleName.trim() || defaultName
 
-    const hasParticipants = stations.some(st => st.items.length > 0)
+    const hasParticipants = stations.some((st) => st.items.length > 0)
     if (!hasParticipants) {
       setError('יש להוסיף לפחות משתתף אחד')
       return
@@ -874,8 +1044,8 @@ export default function Step4_Review() {
       finalQuoteAuthor = quoteAuthor.trim() || undefined
     }
 
-    const scheduleStations: ScheduleStation[] = stations.map(st => {
-      const participants: ScheduledParticipant[] = st.items.map(item => ({
+    const scheduleStations: ScheduleStation[] = stations.map((st) => {
+      const participants: ScheduledParticipant[] = st.items.map((item) => ({
         name: item.name,
         startTime: item.startTime,
         endTime: item.endTime,
@@ -914,7 +1084,12 @@ export default function Step4_Review() {
     if (citationMode === 'manual' && finalQuote) {
       const formattedAuthor = finalQuoteAuthor ? formatAuthorName(finalQuoteAuthor) : ''
       if (saveToCollection) {
-        upsertCitation({ id: crypto.randomUUID(), text: finalQuote, author: formattedAuthor, usedInListIds: [scheduleId] })
+        upsertCitation({
+          id: crypto.randomUUID(),
+          text: finalQuote,
+          author: formattedAuthor,
+          usedInListIds: [scheduleId],
+        })
       }
       if (manualLinkedMemberId && formattedAuthor) {
         saveCitationAuthorLink(formattedAuthor, manualLinkedMemberId)
@@ -937,12 +1112,12 @@ export default function Step4_Review() {
       }
     }
 
-    const updatedStations: typeof session.stations = session.stations.map(ws => {
-      const rs = stations.find(s => s.stationConfigId === ws.config.id)
+    const updatedStations: typeof session.stations = session.stations.map((ws) => {
+      const rs = stations.find((s) => s.stationConfigId === ws.config.id)
       if (!rs) return ws
       const updated: typeof ws = {
         ...ws,
-        participants: rs.items.map(item => ({
+        participants: rs.items.map((item) => ({
           name: item.name,
         })),
         startTime: rs.startTime,
@@ -953,7 +1128,7 @@ export default function Step4_Review() {
     // Persist per-station duration modes, durations, and start times
     const updatedModes: Record<string, 'endingHour' | 'constantDuration'> = {}
     const updatedDurations: Record<string, number> = {}
-    stations.forEach(rs => {
+    stations.forEach((rs) => {
       updatedModes[rs.stationConfigId] = rs.durationMode
       if (rs.constantDurationMinutes) {
         updatedDurations[rs.stationConfigId] = rs.constantDurationMinutes
@@ -987,7 +1162,7 @@ export default function Step4_Review() {
         <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שם לוח השמירה</label>
         <input
           value={scheduleName}
-          onChange={e => setScheduleName(e.target.value)}
+          onChange={(e) => setScheduleName(e.target.value)}
           placeholder={defaultName}
           className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
         />
@@ -998,13 +1173,15 @@ export default function Step4_Review() {
         sensors={sensors}
         collisionDetection={dragCollisionDetection}
         measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-        onDragStart={() => { stationsSnapshotRef.current = stations }}
+        onDragStart={() => {
+          stationsSnapshotRef.current = stations
+        }}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
         <div className="mb-6 flex flex-col gap-4">
-          {stations.map(st => (
+          {stations.map((st) => (
             <ReviewStationCard
               key={st.stationConfigId}
               station={st}
@@ -1015,7 +1192,6 @@ export default function Step4_Review() {
             />
           ))}
         </div>
-
       </DndContext>
 
       {/* Citation section */}
@@ -1024,7 +1200,7 @@ export default function Step4_Review() {
 
         {/* Mode toggle */}
         <div className="mb-3 flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-          {(['random', 'collection', 'manual'] as const).map(mode => (
+          {(['random', 'collection', 'manual'] as const).map((mode) => (
             <button
               key={mode}
               onClick={() => setCitationMode(mode)}
@@ -1034,7 +1210,11 @@ export default function Step4_Review() {
                   : 'text-gray-500 active:text-gray-700 dark:text-gray-400'
               }`}
             >
-              {mode === 'random' ? 'ציטוט אקראי' : mode === 'collection' ? 'בחר מהאוסף' : 'ציטוט ידני'}
+              {mode === 'random'
+                ? 'ציטוט אקראי'
+                : mode === 'collection'
+                  ? 'בחר מהאוסף'
+                  : 'ציטוט ידני'}
             </button>
           ))}
         </div>
@@ -1048,7 +1228,9 @@ export default function Step4_Review() {
                   ״{selectedCitation.text}״
                 </p>
                 {selectedCitation.author && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">— {selectedCitation.author}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    — {selectedCitation.author}
+                  </p>
                 )}
                 <button
                   onClick={handleRerollCitation}
@@ -1072,7 +1254,9 @@ export default function Step4_Review() {
                   ״{selectedCitation.text}״
                 </p>
                 {selectedCitation.author && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">— {selectedCitation.author}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    — {selectedCitation.author}
+                  </p>
                 )}
                 <button
                   onClick={() => navigate('/citations', { state: { selectionMode: true } })}
@@ -1093,33 +1277,39 @@ export default function Step4_Review() {
         )}
 
         {/* Warrior link — shown when a DB citation with an author is selected (random or collection) */}
-        {(citationMode === 'random' || citationMode === 'collection') && selectedCitation?.author && groupMembers.length > 0 && (
-          <div className="mt-3">
-            <label className="mb-1 block text-xs text-gray-400 dark:text-gray-500">לוחם מקושר (אופציונלי)</label>
-            <select
-              value={citationLinkedMemberId}
-              onChange={e => {
-                const val = e.target.value
-                setCitationLinkedMemberId(val)
-                if (val) saveCitationAuthorLink(selectedCitation.author, val)
-                else clearCitationAuthorLink(selectedCitation.author)
-              }}
-              className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
-            >
-              <option value="">ללא שיוך</option>
-              {groupMembers.map(m => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
+        {(citationMode === 'random' || citationMode === 'collection') &&
+          selectedCitation?.author &&
+          groupMembers.length > 0 && (
+            <div className="mt-3">
+              <label className="mb-1 block text-xs text-gray-400 dark:text-gray-500">
+                לוחם מקושר (אופציונלי)
+              </label>
+              <select
+                value={citationLinkedMemberId}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCitationLinkedMemberId(val)
+                  if (val) saveCitationAuthorLink(selectedCitation.author, val)
+                  else clearCitationAuthorLink(selectedCitation.author)
+                }}
+                className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
+              >
+                <option value="">ללא שיוך</option>
+                {groupMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
         {/* Manual mode */}
         {citationMode === 'manual' && (
           <>
             <textarea
               value={quote}
-              onChange={e => setQuote(e.target.value)}
+              onChange={(e) => setQuote(e.target.value)}
               placeholder="הוסף ציטוט..."
               rows={2}
               className="w-full resize-none rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
@@ -1130,7 +1320,9 @@ export default function Step4_Review() {
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <label className="text-sm text-gray-500 dark:text-gray-400">מחבר הציטוט</label>
                     <div className="flex min-h-[44px] items-center gap-2">
-                      <span className="text-xs text-gray-400 dark:text-gray-500">עיצוב אוטומטי של שם</span>
+                      <span className="text-xs text-gray-400 dark:text-gray-500">
+                        עיצוב אוטומטי של שם
+                      </span>
                       <button
                         role="switch"
                         aria-checked={autoFormatAuthor}
@@ -1153,7 +1345,7 @@ export default function Step4_Review() {
                   </div>
                   <input
                     value={quoteAuthor}
-                    onChange={e => setQuoteAuthor(e.target.value)}
+                    onChange={(e) => setQuoteAuthor(e.target.value)}
                     onBlur={() => {
                       if (!autoFormatAuthor) return
                       const formatted = formatAuthorName(quoteAuthor)
@@ -1166,22 +1358,26 @@ export default function Step4_Review() {
                 </div>
                 {groupMembers.length > 0 && (
                   <div className="mt-3">
-                    <label className="mb-1 block text-xs text-gray-400 dark:text-gray-500">שייך ללוחם (אופציונלי)</label>
+                    <label className="mb-1 block text-xs text-gray-400 dark:text-gray-500">
+                      שייך ללוחם (אופציונלי)
+                    </label>
                     <select
                       value={manualLinkedMemberId}
-                      onChange={e => {
+                      onChange={(e) => {
                         const val = e.target.value
                         setManualLinkedMemberId(val)
                         if (val && !quoteAuthor.trim()) {
-                          const warrior = groupMembers.find(m => m.id === val)
+                          const warrior = groupMembers.find((m) => m.id === val)
                           if (warrior) setQuoteAuthor(formatAuthorName(warrior.name))
                         }
                       }}
                       className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
                     >
                       <option value="">ללא שיוך</option>
-                      {groupMembers.map(m => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
+                      {groupMembers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -1213,7 +1409,11 @@ export default function Step4_Review() {
         )}
       </div>
 
-      {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">{error}</p>}
+      {error && (
+        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       {/* Navigation */}
       <div className="flex gap-3">
@@ -1230,7 +1430,6 @@ export default function Step4_Review() {
           צור לוח שמירה ✓
         </button>
       </div>
-
     </div>
   )
 }

@@ -114,7 +114,7 @@ describe('Step3_Order — availability toggle (Base → Home in station)', () =>
 
     // Group in localStorage should be unchanged
     const savedGroup = getGroups()[0]
-    const alice = savedGroup.members.find(m => m.name === 'Alice')
+    const alice = savedGroup.members.find((m) => m.name === 'Alice')
     expect(alice?.availability).toBe('base')
   })
 })
@@ -122,12 +122,14 @@ describe('Step3_Order — availability toggle (Base → Home in station)', () =>
 describe('Step3_Order — availability toggle (Home → Base in לא משובצים)', () => {
   it('toggling Home → Base in לא משובצים keeps warrior in unassigned with updated status', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' },
-        { id: 'm2', name: 'Bob', availability: 'home' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' },
+          { id: 'm2', name: 'Bob', availability: 'home' },
+        ],
+      }),
+    )
     renderWizard()
     await navigateToStep3(user)
 
@@ -146,12 +148,14 @@ describe('Step3_Order — availability toggle (Home → Base in לא משובצ�
 
   it('does not modify the saved group when toggling in לא משובצים', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' },
-        { id: 'm2', name: 'Bob', availability: 'home' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' },
+          { id: 'm2', name: 'Bob', availability: 'home' },
+        ],
+      }),
+    )
     renderWizard()
     await navigateToStep3(user)
 
@@ -159,7 +163,7 @@ describe('Step3_Order — availability toggle (Home → Base in לא משובצ�
     await user.click(homeButton)
 
     const savedGroup = getGroups()[0]
-    const bob = savedGroup.members.find(m => m.name === 'Bob')
+    const bob = savedGroup.members.find((m) => m.name === 'Bob')
     expect(bob?.availability).toBe('home')
   })
 })
@@ -189,12 +193,14 @@ describe('Step3_Order — availability toggle (Base → Home in לא משובצ�
 describe('StandbyScreen — availability toggle (Base → Home)', () => {
   it('toggling Base → Home deselects and disables the warrior checkbox', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'base' },
-        { id: 'm2', name: 'Bob', availability: 'base' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'base' },
+          { id: 'm2', name: 'Bob', availability: 'base' },
+        ],
+      }),
+    )
     renderStandby()
 
     // Alice checkbox should be checked initially
@@ -215,12 +221,14 @@ describe('StandbyScreen — availability toggle (Base → Home)', () => {
 
   it('toggling Home → Base in StandbyScreen re-enables the checkbox unchecked', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'home' },
-        { id: 'm2', name: 'Bob', availability: 'base' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'home' },
+          { id: 'm2', name: 'Bob', availability: 'base' },
+        ],
+      }),
+    )
     renderStandby()
 
     // Alice starts as home — no checkbox
@@ -239,9 +247,11 @@ describe('StandbyScreen — availability toggle (Base → Home)', () => {
 
   it('does not modify the saved group in localStorage when toggling in StandbyScreen', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [{ id: 'm1', name: 'Alice', availability: 'base' }],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [{ id: 'm1', name: 'Alice', availability: 'base' }],
+      }),
+    )
     renderStandby()
 
     const baseButton = screen.getByText('בסיס')
@@ -249,7 +259,7 @@ describe('StandbyScreen — availability toggle (Base → Home)', () => {
 
     // localStorage group should be unchanged
     const savedGroup = getGroups()[0]
-    const alice = savedGroup.members.find(m => m.name === 'Alice')
+    const alice = savedGroup.members.find((m) => m.name === 'Alice')
     expect(alice?.availability).toBe('base')
   })
 })

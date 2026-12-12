@@ -6,7 +6,7 @@
 export function parseNames(raw: string): string[] {
   const seen = new Set<string>()
   const result: string[] = []
-  raw.split(/[\n,]/).forEach(part => {
+  raw.split(/[\n,]/).forEach((part) => {
     const name = part.trim()
     if (name && !seen.has(name.toLowerCase())) {
       seen.add(name.toLowerCase())

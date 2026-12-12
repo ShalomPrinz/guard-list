@@ -25,19 +25,26 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   const initSession = (s: WizardSession) => setSession(s)
 
   const updateStations = (stations: WizardSession['stations']) =>
-    setSession(prev => (prev ? { ...prev, stations } : prev))
+    setSession((prev) => (prev ? { ...prev, stations } : prev))
 
   const updateTimeConfig = (timeConfig: TimeConfig) =>
-    setSession(prev => (prev ? { ...prev, timeConfig } : prev))
+    setSession((prev) => (prev ? { ...prev, timeConfig } : prev))
 
   const updateSession = (patch: Partial<WizardSession>) =>
-    setSession(prev => (prev ? { ...prev, ...patch } : prev))
+    setSession((prev) => (prev ? { ...prev, ...patch } : prev))
 
   const resetSession = () => setSession(null)
 
   return (
     <WizardContext.Provider
-      value={{ session, initSession, updateStations, updateTimeConfig, updateSession, resetSession }}
+      value={{
+        session,
+        initSession,
+        updateStations,
+        updateTimeConfig,
+        updateSession,
+        resetSession,
+      }}
     >
       {children}
     </WizardContext.Provider>

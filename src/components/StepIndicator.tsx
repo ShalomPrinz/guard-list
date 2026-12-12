@@ -20,7 +20,9 @@ export default function StepIndicator({ current, total }: Props) {
           />
         ))}
       </div>
-      <span className="text-xs text-gray-500 dark:text-gray-400">שלב {current} מתוך {total}</span>
+      <span className="text-xs text-gray-500 dark:text-gray-400">
+        שלב {current} מתוך {total}
+      </span>
     </div>
   )
 }

@@ -29,26 +29,32 @@ export default function ContinueRoundScreen() {
 
   const schedule = scheduleId ? getScheduleById(scheduleId) : undefined
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   // ── Derive per-station end times ─────────────────────────────────────────
 
-  const endTimes = (schedule?.stations ?? []).map(s => stationActualEnd(s))
+  const endTimes = (schedule?.stations ?? []).map((s) => stationActualEnd(s))
 
   // Planned end = maximum actual end across all stations
   let plannedEndTime = ''
   let plannedEndDate = ''
   if (endTimes.length > 0) {
     let maxMins = -Infinity
-    endTimes.forEach(et => {
+    endTimes.forEach((et) => {
       if (!et) return
       const m = dateTimeToMins(et.date, et.time)
-      if (m > maxMins) { maxMins = m; plannedEndTime = et.time; plannedEndDate = et.date }
+      if (m > maxMins) {
+        maxMins = m
+        plannedEndTime = et.time
+        plannedEndDate = et.date
+      }
     })
   }
 
   // Do stations have different actual end times?
-  const uniqueEndKeys = new Set(endTimes.filter(Boolean).map(et => `${et!.date}T${et!.time}`))
+  const uniqueEndKeys = new Set(endTimes.filter(Boolean).map((et) => `${et!.date}T${et!.time}`))
   const stationsHaveDifferentEnds = uniqueEndKeys.size > 1
 
   // ── State ────────────────────────────────────────────────────────────────
@@ -60,7 +66,10 @@ export default function ContinueRoundScreen() {
     return (
       <div className="mx-auto max-w-lg px-4 py-6">
         <p className="text-gray-500 dark:text-gray-400">לוח שמירה לא נמצא.</p>
-        <button onClick={() => navigate('/')} className="mt-4 rounded-2xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 active:bg-gray-100 dark:active:bg-gray-800">
+        <button
+          onClick={() => navigate('/')}
+          className="mt-4 rounded-2xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 active:bg-gray-100 dark:active:bg-gray-800"
+        >
           ← חזרה לדף הבית
         </button>
       </div>
@@ -75,7 +84,7 @@ export default function ContinueRoundScreen() {
     const useActual = stationsHaveDifferentEnds && endTimeMode === 'actual'
 
     // Build wizard stations with pre-filled configs (empty participants — filled in Step3)
-    const wizardStations = schedule.stations.map(st => {
+    const wizardStations = schedule.stations.map((st) => {
       const end = stationActualEnd(st)
       const startTime = useActual ? (end?.time ?? plannedEndTime) : plannedEndTime
       const startDate = useActual ? (end?.date ?? plannedEndDate) : plannedEndDate
@@ -96,10 +105,14 @@ export default function ContinueRoundScreen() {
       let minMins = Infinity
       globalStartTime = plannedEndTime || DEFAULT_TIME_CONFIG.startTime
       newDate = plannedEndDate || schedule.date
-      endTimes.forEach(et => {
+      endTimes.forEach((et) => {
         if (!et) return
         const m = dateTimeToMins(et.date, et.time)
-        if (m < minMins) { minMins = m; globalStartTime = et.time; newDate = et.date }
+        if (m < minMins) {
+          minMins = m
+          globalStartTime = et.time
+          newDate = et.date
+        }
       })
     } else {
       globalStartTime = plannedEndTime || DEFAULT_TIME_CONFIG.startTime
@@ -128,7 +141,10 @@ export default function ContinueRoundScreen() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <button onClick={() => navigate(`/schedule/${schedule.id}/result`)} className="mb-4 min-h-[44px] text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200">
+      <button
+        onClick={() => navigate(`/schedule/${schedule.id}/result`)}
+        className="mb-4 min-h-[44px] text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200"
+      >
         ← חזרה
       </button>
 
@@ -139,7 +155,7 @@ export default function ContinueRoundScreen() {
         <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שם הסבב החדש</label>
         <input
           value={roundName}
-          onChange={e => setRoundName(e.target.value)}
+          onChange={(e) => setRoundName(e.target.value)}
           className="w-full rounded-xl bg-gray-100 dark:bg-gray-800 px-4 py-2.5 text-gray-900 dark:text-gray-100 outline-none ring-1 ring-gray-300 dark:ring-gray-600 focus:ring-blue-500"
         />
       </div>
@@ -158,8 +174,12 @@ export default function ContinueRoundScreen() {
                 className="mt-0.5"
               />
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">זמן סיום מתוכנן ({plannedEndTime})</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">כל העמדות מתחילות באותה שעה</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  זמן סיום מתוכנן ({plannedEndTime})
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  כל העמדות מתחילות באותה שעה
+                </p>
               </div>
             </label>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-100 dark:bg-gray-800 p-3">
@@ -171,8 +191,12 @@ export default function ContinueRoundScreen() {
                 className="mt-0.5"
               />
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">זמן סיום בפועל לכל עמדה</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">כל עמדה מתחילה מהשעה שבה סיימה בפועל</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  זמן סיום בפועל לכל עמדה
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  כל עמדה מתחילה מהשעה שבה סיימה בפועל
+                </p>
               </div>
             </label>
           </div>

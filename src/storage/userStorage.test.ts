@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createLocalStorageMock } from '../tests/localStorageMock'
-import { getUsername, setUsername, clearUsername, getOrCreateDeviceId, isValidUsername } from './userStorage'
+import {
+  getUsername,
+  setUsername,
+  clearUsername,
+  getOrCreateDeviceId,
+  isValidUsername,
+} from './userStorage'
 
 describe('userStorage', () => {
   beforeEach(() => {

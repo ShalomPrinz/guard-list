@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createLocalStorageMock } from '../tests/localStorageMock'
-import { getCitations, saveCitations, upsertCitation, deleteCitation, deleteCitationSilent, markCitationUsed } from './citations'
+import {
+  getCitations,
+  saveCitations,
+  upsertCitation,
+  deleteCitation,
+  deleteCitationSilent,
+  markCitationUsed,
+} from './citations'
 import type { Citation } from '../types'
 
 function makeCitation(id: string, overrides: Partial<Citation> = {}): Citation {
@@ -63,7 +70,10 @@ describe('deleteCitation', () => {
 
 describe('deleteCitation with sharing active', () => {
   it('appends to delete log when share:group is set in storage', () => {
-    storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }))
+    storage.setItem(
+      'share:group',
+      JSON.stringify({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }),
+    )
     upsertCitation(makeCitation('a'), storage)
     deleteCitation('a', storage)
     const log = JSON.parse(storage.getItem('share:deleteLog') ?? '[]') as string[]
@@ -81,7 +91,10 @@ describe('deleteCitationSilent', () => {
   it('removes the citation without touching delete log', () => {
     upsertCitation(makeCitation('a'), storage)
     upsertCitation(makeCitation('b'), storage)
-    storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }))
+    storage.setItem(
+      'share:group',
+      JSON.stringify({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }),
+    )
     deleteCitationSilent('a', storage)
     expect(getCitations(storage)).toHaveLength(1)
     expect(getCitations(storage)[0].id).toBe('b')

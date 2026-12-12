@@ -12,9 +12,7 @@ import { createLocalStorageMock } from '@/tests/localStorageMock'
 function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
     <BrowserRouter>
-      <ShortListWizardProvider>
-        {children}
-      </ShortListWizardProvider>
+      <ShortListWizardProvider>{children}</ShortListWizardProvider>
     </BrowserRouter>
   )
 }
@@ -53,9 +51,7 @@ describe('ShortListStep2', () => {
 
     const session: ShortListWizardSession = {
       groupId: 'group-123',
-      stations: [
-        { id: 'station-1', name: 'עמדה 1', type: 'time-based' },
-      ],
+      stations: [{ id: 'station-1', name: 'עמדה 1', type: 'time-based' }],
       startHour: 14,
       startMinute: 0,
       minutesPerWarrior: 60,

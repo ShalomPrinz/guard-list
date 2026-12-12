@@ -44,34 +44,38 @@ describe('uniteSchedules — midnight-crossing sort', () => {
     const parent = makeSchedule({
       id: 'parent1',
       name: 'Seder 1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [
-          makeParticipant('Alice', '22:00', '23:00', '2024-01-01'),
-          makeParticipant('Bob', '23:00', '00:00', '2024-01-01'),
-        ],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [
+            makeParticipant('Alice', '22:00', '23:00', '2024-01-01'),
+            makeParticipant('Bob', '23:00', '00:00', '2024-01-01'),
+          ],
+        },
+      ],
     })
 
     const child = makeSchedule({
       id: 'child1',
       name: 'Seder 2',
       parentScheduleId: 'parent1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [
-          makeParticipant('Charlie', '00:20', '01:20', '2024-01-02'),
-          makeParticipant('Dave', '01:20', '02:20', '2024-01-02'),
-        ],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [
+            makeParticipant('Charlie', '00:20', '01:20', '2024-01-02'),
+            makeParticipant('Dave', '01:20', '02:20', '2024-01-02'),
+          ],
+        },
+      ],
     })
 
     const unified = uniteSchedules(parent, child)
-    const names = unified.stations[0].participants.map(p => p.name)
+    const names = unified.stations[0].participants.map((p) => p.name)
 
     // Alice (22:00 day1) → Bob (23:00 day1) → Charlie (00:20 day2) → Dave (01:20 day2)
     expect(names).toEqual(['Alice', 'Bob', 'Charlie', 'Dave'])
@@ -81,33 +85,35 @@ describe('uniteSchedules — midnight-crossing sort', () => {
     const parent = makeSchedule({
       id: 'parent1',
       name: 'Seder 1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [
-          makeParticipant('Alice', '20:00', '21:00', '2024-01-01'),
-          makeParticipant('Bob', '21:00', '22:00', '2024-01-01'),
-        ],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [
+            makeParticipant('Alice', '20:00', '21:00', '2024-01-01'),
+            makeParticipant('Bob', '21:00', '22:00', '2024-01-01'),
+          ],
+        },
+      ],
     })
 
     const child = makeSchedule({
       id: 'child1',
       name: 'Seder 2',
       parentScheduleId: 'parent1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [
-          makeParticipant('Charlie', '22:00', '23:00', '2024-01-01'),
-        ],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [makeParticipant('Charlie', '22:00', '23:00', '2024-01-01')],
+        },
+      ],
     })
 
     const unified = uniteSchedules(parent, child)
-    const names = unified.stations[0].participants.map(p => p.name)
+    const names = unified.stations[0].participants.map((p) => p.name)
 
     expect(names).toEqual(['Alice', 'Bob', 'Charlie'])
   })
@@ -120,8 +126,19 @@ describe('uniteSchedules — midnight-crossing sort', () => {
   })
 
   it('uses parent quote and author, not child', () => {
-    const parent = makeSchedule({ id: 'p1', name: 'P', quote: 'Parent quote', quoteAuthor: 'Parent author' })
-    const child = makeSchedule({ id: 'c1', name: 'C', parentScheduleId: 'p1', quote: 'Child quote', quoteAuthor: 'Child author' })
+    const parent = makeSchedule({
+      id: 'p1',
+      name: 'P',
+      quote: 'Parent quote',
+      quoteAuthor: 'Parent author',
+    })
+    const child = makeSchedule({
+      id: 'c1',
+      name: 'C',
+      parentScheduleId: 'p1',
+      quote: 'Child quote',
+      quoteAuthor: 'Child author',
+    })
     const unified = uniteSchedules(parent, child)
     expect(unified.quote).toBe('Parent quote')
     expect(unified.quoteAuthor).toBe('Parent author')
@@ -131,62 +148,71 @@ describe('uniteSchedules — midnight-crossing sort', () => {
     const parent = makeSchedule({
       id: 'p1',
       name: 'P',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [makeParticipant('Alice', '20:00', '21:00', '2024-01-01')],
-      }, {
-        stationConfigId: 's2',
-        stationName: 'Beta',
-        stationType: 'time-based',
-        participants: [makeParticipant('Eve', '20:00', '21:00', '2024-01-01')],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [makeParticipant('Alice', '20:00', '21:00', '2024-01-01')],
+        },
+        {
+          stationConfigId: 's2',
+          stationName: 'Beta',
+          stationType: 'time-based',
+          participants: [makeParticipant('Eve', '20:00', '21:00', '2024-01-01')],
+        },
+      ],
     })
     const child = makeSchedule({
       id: 'c1',
       name: 'C',
       parentScheduleId: 'p1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [makeParticipant('Bob', '21:00', '22:00', '2024-01-01')],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [makeParticipant('Bob', '21:00', '22:00', '2024-01-01')],
+        },
+      ],
     })
     const unified = uniteSchedules(parent, child)
-    const stationNames = unified.stations.map(s => s.stationName)
+    const stationNames = unified.stations.map((s) => s.stationName)
     expect(stationNames).toContain('Alpha')
     expect(stationNames).toContain('Beta')
-    const beta = unified.stations.find(s => s.stationName === 'Beta')
-    expect(beta?.participants.map(p => p.name)).toEqual(['Eve'])
+    const beta = unified.stations.find((s) => s.stationName === 'Beta')
+    expect(beta?.participants.map((p) => p.name)).toEqual(['Eve'])
   })
 
   it('participant date is included in unified schedule', () => {
     const parent = makeSchedule({
       id: 'p1',
       name: 'P',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [makeParticipant('Alice', '23:00', '00:00', '2024-01-01')],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [makeParticipant('Alice', '23:00', '00:00', '2024-01-01')],
+        },
+      ],
     })
     const child = makeSchedule({
       id: 'c1',
       name: 'C',
       parentScheduleId: 'p1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [makeParticipant('Bob', '00:20', '01:20', '2024-01-02')],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [makeParticipant('Bob', '00:20', '01:20', '2024-01-02')],
+        },
+      ],
     })
     const unified = uniteSchedules(parent, child)
-    const alice = unified.stations[0].participants.find(p => p.name === 'Alice')
-    const bob = unified.stations[0].participants.find(p => p.name === 'Bob')
+    const alice = unified.stations[0].participants.find((p) => p.name === 'Alice')
+    const bob = unified.stations[0].participants.find((p) => p.name === 'Bob')
     expect(alice?.date).toBe('2024-01-01')
     expect(bob?.date).toBe('2024-01-02')
   })
@@ -198,17 +224,19 @@ describe('buildContinueRoundQueue — midnight-crossing sort', () => {
     // so without date-aware comparison the 23:00 participant would incorrectly sort last.
     const previousSchedule = makeSchedule({
       id: 'p1',
-      stations: [{
-        stationConfigId: 's1',
-        stationName: 'Alpha',
-        stationType: 'time-based',
-        participants: [
-          makeParticipant('Henry', '23:00', '00:20', '2024-01-01'),
-          makeParticipant('Sahar', '00:20', '01:40', '2024-01-02'),
-          makeParticipant('Shalom', '01:40', '03:00', '2024-01-02'),
-          makeParticipant('Dave', '03:00', '04:20', '2024-01-02'),
-        ],
-      }],
+      stations: [
+        {
+          stationConfigId: 's1',
+          stationName: 'Alpha',
+          stationType: 'time-based',
+          participants: [
+            makeParticipant('Henry', '23:00', '00:20', '2024-01-01'),
+            makeParticipant('Sahar', '00:20', '01:40', '2024-01-02'),
+            makeParticipant('Shalom', '01:40', '03:00', '2024-01-02'),
+            makeParticipant('Dave', '03:00', '04:20', '2024-01-02'),
+          ],
+        },
+      ],
     })
 
     const groupMembers = [

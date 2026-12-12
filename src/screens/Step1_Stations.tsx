@@ -22,8 +22,7 @@ function defaultStationForm(index: number, saved?: StationConfig): StationForm {
 }
 
 type NewStationTime =
-  | { type: 'custom'; time: string }
-  | { type: 'inherit'; stationConfigId: string }
+  { type: 'custom'; time: string } | { type: 'inherit'; stationConfigId: string }
 
 const FIXED_COUNTS = [1, 2, 3, 4] as const
 
@@ -42,11 +41,12 @@ export default function Step1_Stations() {
 
   const isContinueMode = session?.mode === 'continue'
   // IDs of stations that were pre-filled from the previous round (they already have startTime set)
-  const sessionStationIds = new Set(session?.stations.map(s => s.config.id) ?? [])
+  const sessionStationIds = new Set(session?.stations.map((s) => s.config.id) ?? [])
   // Previous round schedule — needed for inherit-end-time option
-  const parentSchedule = isContinueMode && session?.parentScheduleId
-    ? getScheduleById(session.parentScheduleId)
-    : undefined
+  const parentSchedule =
+    isContinueMode && session?.parentScheduleId
+      ? getScheduleById(session.parentScheduleId)
+      : undefined
 
   // ── Local form state ──────────────────────────────────────────────────────
 
@@ -66,20 +66,18 @@ export default function Step1_Stations() {
 
   const [stationForms, setStationForms] = useState<StationForm[]>(() => {
     if (isShortList && shortListSession?.stations.length) {
-      return shortListSession.stations.map(s => ({
+      return shortListSession.stations.map((s) => ({
         id: s.id,
         name: s.name,
       }))
     }
     if (!isShortList && session?.stations.length) {
-      return session.stations.map(s => ({
+      return session.stations.map((s) => ({
         id: s.config.id,
         name: s.config.name,
       }))
     }
-    return Array.from({ length: stationCount }, (_, i) =>
-      defaultStationForm(i, savedConfigs[i]),
-    )
+    return Array.from({ length: stationCount }, (_, i) => defaultStationForm(i, savedConfigs[i]))
   })
 
   // Per new-station (in continue mode) start time selection
@@ -107,7 +105,7 @@ export default function Step1_Stations() {
 
   // savedConfigs is stable (computed once at mount), so only stationCount needs to be a dependency
   useEffect(() => {
-    setStationForms(prev => {
+    setStationForms((prev) => {
       if (stationCount === prev.length) return prev
       if (stationCount < prev.length) return prev.slice(0, stationCount)
       const extra = Array.from({ length: stationCount - prev.length }, (_, i) => {
@@ -127,7 +125,10 @@ export default function Step1_Stations() {
 
   function handleCustomChange(val: string) {
     const n = parseInt(val, 10)
-    if (isNaN(n)) { setCustomStr(val); return }
+    if (isNaN(n)) {
+      setCustomStr(val)
+      return
+    }
     const clamped = Math.min(Math.max(n, 1), 10)
     setCustomStr(String(clamped))
     setStationCount(clamped)
@@ -136,13 +137,11 @@ export default function Step1_Stations() {
   // ── Field updaters ────────────────────────────────────────────────────────
 
   function updateStation(index: number, patch: Partial<StationForm>) {
-    setStationForms(prev =>
-      prev.map((s, i) => (i === index ? { ...s, ...patch } : s)),
-    )
+    setStationForms((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)))
   }
 
   function setNewStationTime(stationId: string, sel: NewStationTime) {
-    setNewStationTimes(prev => ({ ...prev, [stationId]: sel }))
+    setNewStationTimes((prev) => ({ ...prev, [stationId]: sel }))
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -152,10 +151,13 @@ export default function Step1_Stations() {
       setError('יש לבחור קבוצה')
       return
     }
-    const selectedGroup = groups.find(g => g.id === selectedGroupId)
-    if (!selectedGroup) { setError('קבוצה לא נמצאה'); return }
+    const selectedGroup = groups.find((g) => g.id === selectedGroupId)
+    if (!selectedGroup) {
+      setError('קבוצה לא נמצאה')
+      return
+    }
 
-    const baseCount = selectedGroup.members.filter(m => m.availability === 'base').length
+    const baseCount = selectedGroup.members.filter((m) => m.availability === 'base').length
     if (baseCount === 0) {
       setError('כל חברי הקבוצה מסומנים כ"בית". יש לסמן לפחות חבר אחד כ"בסיס".')
       return
@@ -164,16 +166,22 @@ export default function Step1_Stations() {
     // In continue mode, validate that all new stations have a valid start-time selection
     // (undefined sel means the default custom time is used — that's acceptable)
     if (isContinueMode) {
-      const newForms = stationForms.filter(f => !sessionStationIds.has(f.id))
+      const newForms = stationForms.filter((f) => !sessionStationIds.has(f.id))
       for (const f of newForms) {
         const sel = newStationTimes[f.id]
-        if (sel?.type === 'custom' && !sel.time) { setError('יש להזין שעת התחלה לעמדה החדשה'); return }
-        if (sel?.type === 'inherit' && !sel.stationConfigId) { setError('יש לבחור עמדה קיימת'); return }
+        if (sel?.type === 'custom' && !sel.time) {
+          setError('יש להזין שעת התחלה לעמדה החדשה')
+          return
+        }
+        if (sel?.type === 'inherit' && !sel.stationConfigId) {
+          setError('יש לבחור עמדה קיימת')
+          return
+        }
       }
     }
 
     // Build station configs for short-list, or wizard stations for regular wizard
-    const stationConfigs = stationForms.map(f => ({
+    const stationConfigs = stationForms.map((f) => ({
       id: f.id,
       name: f.name.trim() || `עמדה ${stationForms.indexOf(f) + 1}`,
       type: 'time-based' as const,
@@ -195,10 +203,10 @@ export default function Step1_Stations() {
     }
 
     // For regular wizard, build wizard stations (participants populated later in Step 3)
-    const stations: WizardStation[] = stationForms.map(f => {
+    const stations: WizardStation[] = stationForms.map((f) => {
       // Only look up the session station by exact ID (no fallback by index)
       const existingSessionStation = isContinueMode
-        ? session!.stations.find(s => s.config.id === f.id)
+        ? session!.stations.find((s) => s.config.id === f.id)
         : undefined
 
       const today = new Date().toISOString().split('T')[0]
@@ -215,7 +223,9 @@ export default function Step1_Stations() {
           startTime = sel?.time || session!.timeConfig.startTime
           startDate = session!.date
         } else if (sel.type === 'inherit' && parentSchedule) {
-          const prevSt = parentSchedule.stations.find(s => s.stationConfigId === sel.stationConfigId)
+          const prevSt = parentSchedule.stations.find(
+            (s) => s.stationConfigId === sel.stationConfigId,
+          )
           const lastP = prevSt?.participants[prevSt.participants.length - 1]
           startTime = lastP?.endTime ?? session!.timeConfig.startTime
           startDate = lastP?.date ?? session!.date
@@ -242,7 +252,7 @@ export default function Step1_Stations() {
     })
 
     // Persist station names for next session pre-fill
-    saveStationsConfig(stations.map(s => s.config))
+    saveStationsConfig(stations.map((s) => s.config))
 
     // Preserve timeConfig if same group, reset if group changed
     const preserveTime = session?.groupId === selectedGroupId && session?.timeConfig
@@ -268,7 +278,9 @@ export default function Step1_Stations() {
     return (
       <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
         <StepIndicator current={1} total={4} />
-        <p className="mb-4 text-gray-500 dark:text-gray-400">אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.</p>
+        <p className="mb-4 text-gray-500 dark:text-gray-400">
+          אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.
+        </p>
         <button
           onClick={() => navigate('/')}
           className="w-full rounded-2xl border border-gray-300 py-3 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
@@ -291,18 +303,21 @@ export default function Step1_Stations() {
           <div className="rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 dark:bg-gray-800 dark:text-gray-100">
             {groups[0].name}
             <span className="mr-2 text-xs text-gray-500 dark:text-gray-400">
-              ({groups[0].members.filter(m => m.availability === 'base').length} זמינים)
+              ({groups[0].members.filter((m) => m.availability === 'base').length} זמינים)
             </span>
           </div>
         ) : (
           <select
             value={selectedGroupId}
-            onChange={e => { setSelectedGroupId(e.target.value); setError('') }}
+            onChange={(e) => {
+              setSelectedGroupId(e.target.value)
+              setError('')
+            }}
             className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
           >
-            {groups.map(g => (
+            {groups.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.name} ({g.members.filter(m => m.availability === 'base').length} זמינים)
+                {g.name} ({g.members.filter((m) => m.availability === 'base').length} זמינים)
               </option>
             ))}
           </select>
@@ -313,7 +328,7 @@ export default function Step1_Stations() {
       <div className="mb-6">
         <label className="mb-2 block text-sm text-gray-500 dark:text-gray-400">מספר עמדות</label>
         <div className="flex gap-2">
-          {FIXED_COUNTS.map(n => (
+          {FIXED_COUNTS.map((n) => (
             <button
               key={n}
               onClick={() => handleFixedCount(n)}
@@ -343,7 +358,7 @@ export default function Step1_Stations() {
             min={5}
             max={10}
             value={customStr}
-            onChange={e => handleCustomChange(e.target.value)}
+            onChange={(e) => handleCustomChange(e.target.value)}
             placeholder="מספר עמדות"
             autoFocus
             className="mt-2 w-32 rounded-xl bg-gray-100 px-4 py-2 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
@@ -359,11 +374,13 @@ export default function Step1_Stations() {
 
           return (
             <div key={station.id} className="rounded-2xl bg-gray-100 p-4 dark:bg-gray-800">
-              <p className="mb-3 text-xs font-semibold text-gray-500 dark:text-gray-400">עמדה {i + 1}</p>
+              <p className="mb-3 text-xs font-semibold text-gray-500 dark:text-gray-400">
+                עמדה {i + 1}
+              </p>
               <input
                 type="text"
                 value={station.name}
-                onChange={e => updateStation(i, { name: e.target.value })}
+                onChange={(e) => updateStation(i, { name: e.target.value })}
                 placeholder={`עמדה ${i + 1}`}
                 className="w-full rounded-xl bg-gray-200 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
               />
@@ -381,19 +398,32 @@ export default function Step1_Stations() {
                         type="radio"
                         name={`new-station-type-${station.id}`}
                         checked={!sel || sel.type === 'custom'}
-                        onChange={() => setNewStationTime(station.id, {
-                          type: 'custom',
-                          time: sel?.type === 'custom' ? sel.time : (session?.timeConfig.startTime ?? '20:00'),
-                        })}
+                        onChange={() =>
+                          setNewStationTime(station.id, {
+                            type: 'custom',
+                            time:
+                              sel?.type === 'custom'
+                                ? sel.time
+                                : (session?.timeConfig.startTime ?? '20:00'),
+                          })
+                        }
                         className="shrink-0"
                       />
-                      <span className="text-sm text-gray-800 dark:text-gray-200">שעת התחלה מותאמת אישית</span>
+                      <span className="text-sm text-gray-800 dark:text-gray-200">
+                        שעת התחלה מותאמת אישית
+                      </span>
                     </label>
                     {(!sel || sel.type === 'custom') && (
                       <div className="mr-5">
                         <TimePicker
-                          value={sel?.type === 'custom' ? sel.time : (session?.timeConfig.startTime ?? '20:00')}
-                          onChange={t => setNewStationTime(station.id, { type: 'custom', time: t })}
+                          value={
+                            sel?.type === 'custom'
+                              ? sel.time
+                              : (session?.timeConfig.startTime ?? '20:00')
+                          }
+                          onChange={(t) =>
+                            setNewStationTime(station.id, { type: 'custom', time: t })
+                          }
                         />
                       </div>
                     )}
@@ -406,25 +436,35 @@ export default function Step1_Stations() {
                             type="radio"
                             name={`new-station-type-${station.id}`}
                             checked={sel?.type === 'inherit'}
-                            onChange={() => setNewStationTime(station.id, {
-                              type: 'inherit',
-                              stationConfigId: parentSchedule.stations[0].stationConfigId,
-                            })}
+                            onChange={() =>
+                              setNewStationTime(station.id, {
+                                type: 'inherit',
+                                stationConfigId: parentSchedule.stations[0].stationConfigId,
+                              })
+                            }
                             className="shrink-0"
                           />
-                          <span className="text-sm text-gray-800 dark:text-gray-200">התחל לפי עמדה קיימת</span>
+                          <span className="text-sm text-gray-800 dark:text-gray-200">
+                            התחל לפי עמדה קיימת
+                          </span>
                         </label>
                         {sel?.type === 'inherit' && (
                           <select
                             value={sel.stationConfigId}
-                            onChange={e => setNewStationTime(station.id, { type: 'inherit', stationConfigId: e.target.value })}
+                            onChange={(e) =>
+                              setNewStationTime(station.id, {
+                                type: 'inherit',
+                                stationConfigId: e.target.value,
+                              })
+                            }
                             className="mr-5 rounded-xl bg-gray-200 px-3 py-2 text-sm text-gray-900 outline-none dark:bg-gray-700 dark:text-gray-100"
                           >
-                            {parentSchedule.stations.map(st => {
+                            {parentSchedule.stations.map((st) => {
                               const lastP = st.participants[st.participants.length - 1]
                               return (
                                 <option key={st.stationConfigId} value={st.stationConfigId}>
-                                  {st.stationName}{lastP ? ` (${lastP.endTime})` : ''}
+                                  {st.stationName}
+                                  {lastP ? ` (${lastP.endTime})` : ''}
                                 </option>
                               )
                             })}
@@ -440,7 +480,11 @@ export default function Step1_Stations() {
         })}
       </div>
 
-      {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">{error}</p>}
+      {error && (
+        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       {/* Navigation */}
       <div className="flex gap-3">

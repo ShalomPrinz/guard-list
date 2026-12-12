@@ -49,8 +49,20 @@ function makeSchedule(overrides: Partial<Schedule> = {}): Schedule {
         stationName: 'עמדה 1',
         stationType: 'time-based',
         participants: [
-          { name: 'Alice', startTime: '20:00', endTime: '21:00', date: '2026-03-16', durationMinutes: 60 },
-          { name: 'Bob', startTime: '21:00', endTime: '22:00', date: '2026-03-16', durationMinutes: 60 },
+          {
+            name: 'Alice',
+            startTime: '20:00',
+            endTime: '21:00',
+            date: '2026-03-16',
+            durationMinutes: 60,
+          },
+          {
+            name: 'Bob',
+            startTime: '21:00',
+            endTime: '22:00',
+            date: '2026-03-16',
+            durationMinutes: 60,
+          },
         ],
       },
     ],
@@ -201,7 +213,7 @@ describe('Continue round — new station custom start time', () => {
 
     await waitFor(() => {
       const schedules = getSchedules()
-      const cont = schedules.find(s => s.parentScheduleId === 'sched1')
+      const cont = schedules.find((s) => s.parentScheduleId === 'sched1')
       expect(cont).toBeTruthy()
       // Two stations: the original and the new one
       expect(cont!.stations.length).toBe(2)

@@ -16,9 +16,7 @@ function makeCitation(id: string, overrides: Partial<Citation> = {}): Citation {
   }
 }
 
-const mockCitations: Citation[] = Array.from({ length: 50 }, (_, i) =>
-  makeCitation(`${i}`)
-)
+const mockCitations: Citation[] = Array.from({ length: 50 }, (_, i) => makeCitation(`${i}`))
 
 function renderCitations(initialPath = '/citations') {
   return render(
@@ -29,7 +27,7 @@ function renderCitations(initialPath = '/citations') {
         <Route path="/schedule/new/step4" element={<div>Step4</div>} />
         <Route path="/sharing-center" element={<div>Sharing Center</div>} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter>,
   )
 }
 
@@ -93,8 +91,8 @@ describe('Citations Infinite Scroll', () => {
     await user.type(searchInput, 'Author 0')
 
     // After search, only matching citations should be shown
-    const matchingCitations = mockCitations.filter(c =>
-      c.text.includes('Author 0') || c.author.includes('Author 0')
+    const matchingCitations = mockCitations.filter(
+      (c) => c.text.includes('Author 0') || c.author.includes('Author 0'),
     )
     expect(matchingCitations.length).toBeGreaterThan(0)
 
@@ -147,9 +145,9 @@ describe('Citations Infinite Scroll', () => {
     expect(citations).toHaveLength(50)
 
     // Verify that only 3 are rendered initially in sections mode
-    const citationButtons = screen.getAllByRole('button').filter(btn =>
-      btn.textContent?.includes('Quote text')
-    )
+    const citationButtons = screen
+      .getAllByRole('button')
+      .filter((btn) => btn.textContent?.includes('Quote text'))
     expect(citationButtons.length).toBeLessThanOrEqual(3)
 
     // Verify items beyond 3 exist in storage but are not rendered

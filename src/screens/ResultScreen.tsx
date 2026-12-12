@@ -19,13 +19,18 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
     mode: 'new',
     groupId: schedule.groupId,
     groupName: group?.name ?? schedule.name,
-    stations: schedule.stations.map(st => ({
+    stations: schedule.stations.map((st) => ({
       config: { id: st.stationConfigId, name: st.stationName, type: 'time-based' as const },
-      participants: st.participants.map(p => ({ name: p.name })),
+      participants: st.participants.map((p) => ({ name: p.name })),
       startTime: st.participants[0]?.startTime ?? startTime,
       startDate: st.participants[0]?.date ?? schedule.date,
     })),
-    timeConfig: { ...DEFAULT_TIME_CONFIG, startTime, fixedDurationMinutes, unevenMode: schedule.unevenDistributionMode },
+    timeConfig: {
+      ...DEFAULT_TIME_CONFIG,
+      startTime,
+      fixedDurationMinutes,
+      unevenMode: schedule.unevenDistributionMode,
+    },
     scheduleName: schedule.name,
     date: schedule.date,
     createdScheduleId: schedule.id,
@@ -38,10 +43,10 @@ function buildShortListSessionFromSchedule(schedule: Schedule): ShortListWizardS
   if (!schedule.createdFromShortList) return null
 
   // Reconstruct stations from schedule
-  const stationIds = schedule.stations.map(st => st.stationConfigId)
+  const stationIds = schedule.stations.map((st) => st.stationConfigId)
   const allConfigs = getStationsConfig()
   const stations: StationConfig[] = stationIds
-    .map(id => allConfigs.find(cfg => cfg.id === id))
+    .map((id) => allConfigs.find((cfg) => cfg.id === id))
     .filter((cfg): cfg is StationConfig => cfg !== undefined)
 
   if (stations.length === 0) return null
@@ -56,9 +61,8 @@ function buildShortListSessionFromSchedule(schedule: Schedule): ShortListWizardS
   const minutesPerWarrior = firstParticipant?.durationMinutes ?? 60
 
   // Reconstruct numberOfWarriors (per station)
-  const numberOfWarriors = schedule.stations.length > 0
-    ? Math.ceil(schedule.stations[0].participants.length)
-    : 1
+  const numberOfWarriors =
+    schedule.stations.length > 0 ? Math.ceil(schedule.stations[0].participants.length) : 1
 
   return {
     groupId: schedule.groupId,
@@ -78,7 +82,7 @@ export default function ResultScreen() {
   const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
 
   const [schedule, setSchedule] = useState<Schedule | undefined>(() =>
-    scheduleId ? getScheduleById(scheduleId) : undefined
+    scheduleId ? getScheduleById(scheduleId) : undefined,
   )
   const [name, setName] = useState(schedule?.name ?? '')
   const [editingName, setEditingName] = useState(false)
@@ -89,7 +93,9 @@ export default function ResultScreen() {
   const [showBackGuardModal, setShowBackGuardModal] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   function refresh() {
     if (scheduleId) setSchedule(getScheduleById(scheduleId))
@@ -188,15 +194,24 @@ export default function ResultScreen() {
           <input
             ref={nameInputRef}
             value={name}
-            onChange={e => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
             onBlur={commitName}
-            onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { setName(schedule.name); setEditingName(false) } }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitName()
+              if (e.key === 'Escape') {
+                setName(schedule.name)
+                setEditingName(false)
+              }
+            }}
             autoFocus
             className="w-full rounded-xl bg-gray-200 px-3 py-1.5 text-xl font-bold text-gray-900 outline-none ring-2 ring-blue-500 dark:bg-gray-700 dark:text-gray-100"
           />
         ) : (
           <button
-            onClick={() => { setEditingName(true); setTimeout(() => nameInputRef.current?.select(), 0) }}
+            onClick={() => {
+              setEditingName(true)
+              setTimeout(() => nameInputRef.current?.select(), 0)
+            }}
             className="text-right text-xl font-bold text-gray-900 underline-offset-2 hover:underline dark:text-gray-100"
             title="לחץ לשינוי שם"
           >
@@ -208,11 +223,16 @@ export default function ResultScreen() {
 
       {/* WhatsApp preview */}
       <div className="mb-4">
-        <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">תצוגה מקדימה - כך זה ייראה בווטסאפ</p>
+        <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+          תצוגה מקדימה - כך זה ייראה בווטסאפ
+        </p>
         <div className="relative">
           {!isEditing && (
             <button
-              onClick={() => { setEditDraft(displayedText); setIsEditing(true) }}
+              onClick={() => {
+                setEditDraft(displayedText)
+                setIsEditing(true)
+              }}
               aria-label="ערוך טקסט"
               className="absolute top-2 left-2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-gray-200/80 text-lg active:bg-gray-300 dark:bg-gray-700/80 dark:active:bg-gray-600"
             >
@@ -222,12 +242,15 @@ export default function ResultScreen() {
           {isEditing ? (
             <textarea
               value={editDraft}
-              onChange={e => setEditDraft(e.target.value)}
+              onChange={(e) => setEditDraft(e.target.value)}
               dir="rtl"
               className="w-full whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200 min-h-[200px] outline-none ring-2 ring-blue-500 resize-none"
             />
           ) : (
-            <pre className="whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200" dir="rtl">
+            <pre
+              className="whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200"
+              dir="rtl"
+            >
               {displayedText}
             </pre>
           )}
@@ -267,7 +290,9 @@ export default function ResultScreen() {
         <button
           onClick={handleCopy}
           className={`flex-1 rounded-2xl py-3 text-sm font-semibold transition-colors ${
-            copied ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-900 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:active:bg-gray-600'
+            copied
+              ? 'bg-green-700 text-white'
+              : 'bg-gray-200 text-gray-900 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:active:bg-gray-600'
           }`}
         >
           {copied ? '✓ הועתק!' : '📋 העתק לוואצאפ'}
@@ -297,30 +322,30 @@ export default function ResultScreen() {
       {/* Modal — continued round union target selection */}
       {showUniteModal && (
         <Modal onClose={() => setShowUniteModal(false)} title="בחר רשימה לאיחוד">
-            <button
-              onClick={() => {
-                setShowUniteModal(false)
-                navigate(`/schedule/${schedule.id}/unite/${schedule.parentScheduleId}`)
-              }}
-              className="mb-2 min-h-[44px] w-full rounded-2xl bg-purple-600 py-3 text-sm font-semibold text-white active:bg-purple-700"
-            >
-              איחוד עם הרשימה הקודמת
-            </button>
-            <button
-              onClick={() => {
-                setShowUniteModal(false)
-                navigate(`/schedule/${schedule.id}/unite-picker`)
-              }}
-              className="mb-2 min-h-[44px] w-full rounded-2xl border border-purple-400 py-3 text-sm font-semibold text-purple-700 active:bg-purple-50 dark:border-purple-500 dark:text-purple-400 dark:active:bg-purple-900/20"
-            >
-              איחוד עם רשימה אחרת
-            </button>
-            <button
-              onClick={() => setShowUniteModal(false)}
-              className="min-h-[44px] w-full rounded-2xl py-3 text-sm text-gray-500 dark:text-gray-400"
-            >
-              ביטול
-            </button>
+          <button
+            onClick={() => {
+              setShowUniteModal(false)
+              navigate(`/schedule/${schedule.id}/unite/${schedule.parentScheduleId}`)
+            }}
+            className="mb-2 min-h-[44px] w-full rounded-2xl bg-purple-600 py-3 text-sm font-semibold text-white active:bg-purple-700"
+          >
+            איחוד עם הרשימה הקודמת
+          </button>
+          <button
+            onClick={() => {
+              setShowUniteModal(false)
+              navigate(`/schedule/${schedule.id}/unite-picker`)
+            }}
+            className="mb-2 min-h-[44px] w-full rounded-2xl border border-purple-400 py-3 text-sm font-semibold text-purple-700 active:bg-purple-50 dark:border-purple-500 dark:text-purple-400 dark:active:bg-purple-900/20"
+          >
+            איחוד עם רשימה אחרת
+          </button>
+          <button
+            onClick={() => setShowUniteModal(false)}
+            className="min-h-[44px] w-full rounded-2xl py-3 text-sm text-gray-500 dark:text-gray-400"
+          >
+            ביטול
+          </button>
         </Modal>
       )}
 

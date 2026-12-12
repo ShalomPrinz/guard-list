@@ -1,8 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { getCitations, upsertCitation, deleteCitation, deleteCitationSilent } from '../storage/citations'
-import { getCitationAuthorLinks, saveCitationAuthorLink, clearCitationAuthorLink } from '../storage/citationAuthorLinks'
+import {
+  getCitations,
+  upsertCitation,
+  deleteCitation,
+  deleteCitationSilent,
+} from '../storage/citations'
+import {
+  getCitationAuthorLinks,
+  saveCitationAuthorLink,
+  clearCitationAuthorLink,
+} from '../storage/citationAuthorLinks'
 import { getUsername } from '../storage/userStorage'
 import { getGroups } from '../storage/groups'
 import { getLocalGroup } from '../storage/citationShare'
@@ -25,7 +34,8 @@ interface EditState {
 export default function CitationsScreen() {
   const navigate = useNavigate()
   const location = useLocation()
-  const selectionMode = (location.state as { selectionMode?: boolean } | null)?.selectionMode ?? false
+  const selectionMode =
+    (location.state as { selectionMode?: boolean } | null)?.selectionMode ?? false
 
   const currentUsername = getUsername()
   const ME_KEY = currentUsername ?? '__me__'
@@ -40,7 +50,9 @@ export default function CitationsScreen() {
   const [sectionLoadMoreClicked, setSectionLoadMoreClicked] = useState<Record<string, boolean>>({})
   const sentinelRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   // Sync group members' citations on mount
   useEffect(() => {
@@ -49,16 +61,16 @@ export default function CitationsScreen() {
       if (!group) return
       setLoading(true)
       const currentUser = getUsername()
-      const others = group.members.filter(m => m !== currentUser)
+      const others = group.members.filter((m) => m !== currentUser)
       try {
         for (const member of others) {
           const result = await kvCrossReadGroupMember(member)
           if (result === null) continue
-          const localIds = new Set(getCitations().map(c => c.id))
+          const localIds = new Set(getCitations().map((c) => c.id))
           for (const citation of result.citations) {
             if (!localIds.has(citation.id)) upsertCitation(citation)
           }
-          const updatedIds = new Set(getCitations().map(c => c.id))
+          const updatedIds = new Set(getCitations().map((c) => c.id))
           for (const deletedId of result.deleteLog) {
             if (updatedIds.has(deletedId)) deleteCitationSilent(deletedId)
           }
@@ -77,24 +89,24 @@ export default function CitationsScreen() {
     setSectionLoadMoreClicked({})
   }, [search])
 
-  const allMembers: Member[] = getGroups().flatMap(g => g.members)
+  const allMembers: Member[] = getGroups().flatMap((g) => g.members)
   const [authorLinks, setAuthorLinks] = useState(() => getCitationAuthorLinks())
 
   // --- Section computation ---
   const myCitations = citations.filter(
-    c => !c.createdByUsername || c.createdByUsername === currentUsername
+    (c) => !c.createdByUsername || c.createdByUsername === currentUsername,
   )
-  const otherUsernames = [...new Set(
-    citations
-      .filter(c => c.createdByUsername && c.createdByUsername !== currentUsername)
-      .map(c => c.createdByUsername!)
-  )]
+  const otherUsernames = [
+    ...new Set(
+      citations
+        .filter((c) => c.createdByUsername && c.createdByUsername !== currentUsername)
+        .map((c) => c.createdByUsername!),
+    ),
+  ]
 
   function getSectionItems(key: string): Citation[] {
-    const base = key === ME_KEY
-      ? myCitations
-      : citations.filter(c => c.createdByUsername === key)
-    return base.filter(c => !search || c.text.includes(search) || c.author.includes(search))
+    const base = key === ME_KEY ? myCitations : citations.filter((c) => c.createdByUsername === key)
+    return base.filter((c) => !search || c.text.includes(search) || c.author.includes(search))
   }
 
   function getSectionVisible(key: string): number {
@@ -107,19 +119,25 @@ export default function CitationsScreen() {
     sentinelRefs.current.forEach((el, key) => {
       if (!el || !sectionLoadMoreClicked[key]) return
       const sectionItems = getSectionItems(key)
-      const observer = new IntersectionObserver(entries => {
-        if (entries[0].isIntersecting && getSectionVisible(key) < sectionItems.length) {
-          setSectionVisible(prev => ({
-            ...prev,
-            [key]: Math.min((prev[key] ?? SECTION_INITIAL) + SECTION_LOAD_MORE, sectionItems.length),
-          }))
-        }
-      }, { threshold: 0.1 })
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting && getSectionVisible(key) < sectionItems.length) {
+            setSectionVisible((prev) => ({
+              ...prev,
+              [key]: Math.min(
+                (prev[key] ?? SECTION_INITIAL) + SECTION_LOAD_MORE,
+                sectionItems.length,
+              ),
+            }))
+          }
+        },
+        { threshold: 0.1 },
+      )
       observer.observe(el)
       observers.push(observer)
     })
-    return () => observers.forEach(o => o.disconnect())
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: sentinelRefs is a stable ref container; its .current mutations must not re-trigger the IntersectionObserver setup
+    return () => observers.forEach((o) => o.disconnect())
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: sentinelRefs is a stable ref container; its .current mutations must not re-trigger the IntersectionObserver setup
   }, [sectionVisible, sectionLoadMoreClicked, citations.length, search])
 
   function resolveLinkedMemberId(author: string): string {
@@ -157,9 +175,15 @@ export default function CitationsScreen() {
     const author = formatAuthorName(editing.author.trim())
 
     if (editing.id === null) {
-      upsertCitation({ id: crypto.randomUUID(), text, author, usedInListIds: [], createdByUsername: currentUsername ?? undefined })
+      upsertCitation({
+        id: crypto.randomUUID(),
+        text,
+        author,
+        usedInListIds: [],
+        createdByUsername: currentUsername ?? undefined,
+      })
     } else {
-      const existing = citations.find(c => c.id === editing.id)
+      const existing = citations.find((c) => c.id === editing.id)
       if (existing) {
         upsertCitation({ ...existing, text, author })
       }
@@ -194,10 +218,13 @@ export default function CitationsScreen() {
     if (!editing) return
     const formatted = formatAuthorName(editing.author)
     // Carry over the link for the new formatted author when it changed
-    const newLinkedMemberId = formatted !== editing.author
-      ? resolveLinkedMemberId(formatted) || editing.linkedMemberId
-      : editing.linkedMemberId
-    setEditing(prev => prev ? { ...prev, author: formatted, linkedMemberId: newLinkedMemberId } : prev)
+    const newLinkedMemberId =
+      formatted !== editing.author
+        ? resolveLinkedMemberId(formatted) || editing.linkedMemberId
+        : editing.linkedMemberId
+    setEditing((prev) =>
+      prev ? { ...prev, author: formatted, linkedMemberId: newLinkedMemberId } : prev,
+    )
   }
 
   const formattedPreview = editing ? formatAuthorName(editing.author) : ''
@@ -205,17 +232,21 @@ export default function CitationsScreen() {
 
   function renderCitationCard(citation: Citation) {
     const currentLinkedMemberId = resolveLinkedMemberId(citation.author)
-    const canEditDelete = !citation.createdByUsername || citation.createdByUsername === currentUsername
+    const canEditDelete =
+      !citation.createdByUsername || citation.createdByUsername === currentUsername
     return (
-      <li
-        key={citation.id}
-        className="rounded-2xl bg-white dark:bg-gray-800"
-      >
+      <li key={citation.id} className="rounded-2xl bg-white dark:bg-gray-800">
         <div
           role="button"
           onClick={() => {
-            if (selectionMode) { handleSelect(citation); return }
-            if (canEditDelete) { openEdit(citation); return }
+            if (selectionMode) {
+              handleSelect(citation)
+              return
+            }
+            if (canEditDelete) {
+              openEdit(citation)
+              return
+            }
             toast.error('לא ניתן לערוך ציטוט שנוצר על ידי משתמש אחר')
           }}
           className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${selectionMode || canEditDelete ? 'cursor-pointer active:bg-gray-50 dark:active:bg-gray-700' : 'cursor-default'}`}
@@ -235,15 +266,17 @@ export default function CitationsScreen() {
           )}
         </div>
         {citation.author && allMembers.length > 0 && (
-          <div className="px-4 pb-3" onClick={e => e.stopPropagation()}>
+          <div className="px-4 pb-3" onClick={(e) => e.stopPropagation()}>
             <select
               value={currentLinkedMemberId}
-              onChange={e => handleInlineWarriorChange(citation, e.target.value)}
+              onChange={(e) => handleInlineWarriorChange(citation, e.target.value)}
               className="w-full rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-700 outline-none dark:bg-gray-700 dark:text-gray-300"
             >
               <option value="">ללא לוחם מקושר</option>
-              {allMembers.map(m => (
-                <option key={m.id} value={m.id}>{m.name}</option>
+              {allMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
               ))}
             </select>
           </div>
@@ -281,7 +314,7 @@ export default function CitationsScreen() {
       <div className="mb-4">
         <input
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={(e) => setSearch(e.target.value)}
           placeholder="חיפוש לפי טקסט או מחבר..."
           className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
         />
@@ -324,17 +357,22 @@ export default function CitationsScreen() {
                   {label}
                 </h2>
                 <ul className="mb-2 flex flex-col gap-2">
-                  {sectionItems.slice(0, visCount).map(citation => renderCitationCard(citation))}
+                  {sectionItems.slice(0, visCount).map((citation) => renderCitationCard(citation))}
                   <div
-                    ref={el => { sentinelRefs.current.set(sectionKey, el) }}
+                    ref={(el) => {
+                      sentinelRefs.current.set(sectionKey, el)
+                    }}
                     className="h-4"
                   />
                 </ul>
                 {sectionItems.length > visCount && (
                   <button
                     onClick={() => {
-                      setSectionVisible(prev => ({ ...prev, [sectionKey]: (prev[sectionKey] ?? SECTION_INITIAL) + SECTION_LOAD_MORE }))
-                      setSectionLoadMoreClicked(prev => ({ ...prev, [sectionKey]: true }))
+                      setSectionVisible((prev) => ({
+                        ...prev,
+                        [sectionKey]: (prev[sectionKey] ?? SECTION_INITIAL) + SECTION_LOAD_MORE,
+                      }))
+                      setSectionLoadMoreClicked((prev) => ({ ...prev, [sectionKey]: true }))
                     }}
                     className="mb-4 min-h-[44px] w-full rounded-2xl border border-gray-300 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400"
                   >
@@ -359,71 +397,86 @@ export default function CitationsScreen() {
 
       {/* Edit / Add modal */}
       {editing !== null && (
-        <Modal onClose={() => setEditing(null)} title={editing.id === null ? 'ציטוט חדש' : 'עריכת ציטוט'}>
-            {/* Text */}
-            <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">טקסט הציטוט</label>
-            <textarea
-              value={editing.text}
-              onChange={e => setEditing(prev => prev ? { ...prev, text: e.target.value } : prev)}
-              placeholder="הכנס טקסט ציטוט..."
-              rows={3}
-              className="mb-4 w-full resize-none rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
-            />
+        <Modal
+          onClose={() => setEditing(null)}
+          title={editing.id === null ? 'ציטוט חדש' : 'עריכת ציטוט'}
+        >
+          {/* Text */}
+          <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">טקסט הציטוט</label>
+          <textarea
+            value={editing.text}
+            onChange={(e) =>
+              setEditing((prev) => (prev ? { ...prev, text: e.target.value } : prev))
+            }
+            placeholder="הכנס טקסט ציטוט..."
+            rows={3}
+            className="mb-4 w-full resize-none rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+          />
 
-            {/* Author */}
-            <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">מחבר</label>
-            <input
-              value={editing.author}
-              onChange={e => setEditing(prev => prev ? { ...prev, author: e.target.value } : prev)}
-              onBlur={handleAuthorBlur}
-              placeholder="שם המחבר..."
-              className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
-            />
-            {showPreview && (
-              <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">יוצג כ: {formattedPreview}</p>
-            )}
+          {/* Author */}
+          <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">מחבר</label>
+          <input
+            value={editing.author}
+            onChange={(e) =>
+              setEditing((prev) => (prev ? { ...prev, author: e.target.value } : prev))
+            }
+            onBlur={handleAuthorBlur}
+            placeholder="שם המחבר..."
+            className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+          />
+          {showPreview && (
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+              יוצג כ: {formattedPreview}
+            </p>
+          )}
 
-            {/* Warrior link */}
-            {allMembers.length > 0 && (
-              <div className="mt-4">
-                <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">לוחם מקושר (אופציונלי)</label>
-                <select
-                  value={editing.linkedMemberId}
-                  onChange={e => setEditing(prev => prev ? { ...prev, linkedMemberId: e.target.value } : prev)}
-                  className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
-                >
-                  <option value="">ללא שיוך</option>
-                  {allMembers.map(m => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="mt-6 flex gap-3">
-              {editing.id !== null && (
-                <button
-                  onClick={() => setConfirmDeleteId(editing.id)}
-                  className="min-h-[44px] rounded-2xl border border-red-300 px-4 text-sm font-medium text-red-600 active:bg-red-50 dark:border-red-800 dark:text-red-400 dark:active:bg-red-900/20"
-                >
-                  מחיקה
-                </button>
-              )}
-              <button
-                onClick={() => setEditing(null)}
-                className="min-h-[44px] flex-1 rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
+          {/* Warrior link */}
+          {allMembers.length > 0 && (
+            <div className="mt-4">
+              <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">
+                לוחם מקושר (אופציונלי)
+              </label>
+              <select
+                value={editing.linkedMemberId}
+                onChange={(e) =>
+                  setEditing((prev) => (prev ? { ...prev, linkedMemberId: e.target.value } : prev))
+                }
+                className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
               >
-                ביטול
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={!editing.text.trim()}
-                className="min-h-[44px] flex-1 rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700 disabled:opacity-50"
-              >
-                שמור
-              </button>
+                <option value="">ללא שיוך</option>
+                {allMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          )}
+
+          {/* Actions */}
+          <div className="mt-6 flex gap-3">
+            {editing.id !== null && (
+              <button
+                onClick={() => setConfirmDeleteId(editing.id)}
+                className="min-h-[44px] rounded-2xl border border-red-300 px-4 text-sm font-medium text-red-600 active:bg-red-50 dark:border-red-800 dark:text-red-400 dark:active:bg-red-900/20"
+              >
+                מחיקה
+              </button>
+            )}
+            <button
+              onClick={() => setEditing(null)}
+              className="min-h-[44px] flex-1 rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
+            >
+              ביטול
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={!editing.text.trim()}
+              className="min-h-[44px] flex-1 rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700 disabled:opacity-50"
+            >
+              שמור
+            </button>
+          </div>
         </Modal>
       )}
 
@@ -435,7 +488,6 @@ export default function CitationsScreen() {
           onCancel={() => setConfirmDeleteId(null)}
         />
       )}
-
     </div>
   )
 }

@@ -5,6 +5,7 @@ Location: Test files co-located next to the logic they cover (`src/logic/*.test.
 Tool: Vitest
 
 Requirements:
+
 - Test all scheduling calculations (duration from time range, all three rounding algorithms).
 - Test schedule generation determinism: same inputs must always produce identical output.
 - Test midnight crossover: participants whose shift crosses 00:00 must have their date incremented.
@@ -21,12 +22,14 @@ Location: `/tests/subfolder/`
 Tool: Vitest + `@testing-library/react` + `localStorageMock`
 
 Approach:
+
 - Mount the full wizard component tree with a mocked localStorage.
 - Drive each step (Stations → Time → Order → Review → Create) programmatically via user-event.
 - Assert the correct `Schedule` object is written to localStorage after "Create Schedule".
 - Assert statistics are updated correctly after schedule creation.
 
 Verify:
+
 - Ensure "Create Schedule" is blocked when all participants are marked "Home".
 - Ensure duration ≤ 0 blocks progression from Step 2.
 - Ensure a continue-round schedule correctly inherits station structure and roster from the parent round.

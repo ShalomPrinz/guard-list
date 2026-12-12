@@ -13,12 +13,22 @@ import {
   loadSharingCenterUpdates,
 } from '../storage/citationShare'
 import { getUsername } from '../storage/userStorage'
-import { kvListGuestCitationsLatest, kvDeleteGuestCitation, kvInvitationCancel } from '../storage/cloudStorage'
+import {
+  kvListGuestCitationsLatest,
+  kvDeleteGuestCitation,
+  kvInvitationCancel,
+} from '../storage/cloudStorage'
 import { getGroups } from '../storage/groups'
 import { upsertCitation } from '../storage/citations'
 import { saveCitationAuthorLink } from '../storage/citationAuthorLinks'
 import { formatDate } from '../logic/formatting'
-import type { SharingGroup, GroupInvitation, GuestCitationSubmission, Member, Citation } from '../types'
+import type {
+  SharingGroup,
+  GroupInvitation,
+  GuestCitationSubmission,
+  Member,
+  Citation,
+} from '../types'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Modal from '../components/Modal'
 import Spinner from '../components/Spinner'
@@ -28,14 +38,19 @@ export default function SharingCenterScreen() {
   const currentUser = getUsername() ?? ''
 
   const [loading, setLoading] = useState(true)
-  const [notification, setNotification] = useState<{ acceptedBy?: string; rejectedBy?: string } | null>(null)
+  const [notification, setNotification] = useState<{
+    acceptedBy?: string
+    rejectedBy?: string
+  } | null>(null)
   const [group, setGroup] = useState<SharingGroup | null>(null)
   const [invitation, setInvitation] = useState<GroupInvitation | null>(null)
   const [outgoing, setOutgoing] = useState<{ toUsername: string } | null>(null)
   const [showInviteInput, setShowInviteInput] = useState(false)
   const [inviteTarget, setInviteTarget] = useState('')
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
-  const [loadingAction, setLoadingAction] = useState<'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null>(null)
+  const [loadingAction, setLoadingAction] = useState<
+    'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null
+  >(null)
   const [inviteCancelledBy, setInviteCancelledBy] = useState<string | null>(null)
   const [autoLeftMsg, setAutoLeftMsg] = useState(false)
 
@@ -49,7 +64,7 @@ export default function SharingCenterScreen() {
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
   const [acceptMemberIds, setAcceptMemberIds] = useState<Record<string, string>>({})
 
-  const allMembers: Member[] = getGroups().flatMap(g => g.members)
+  const allMembers: Member[] = getGroups().flatMap((g) => g.members)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -105,7 +120,7 @@ export default function SharingCenterScreen() {
 
   function handleReject(submissionId: string) {
     kvDeleteGuestCitation(submissionId)
-    setPendingGuest(prev => prev ? prev.filter(s => s.id !== submissionId) : prev)
+    setPendingGuest((prev) => (prev ? prev.filter((s) => s.id !== submissionId) : prev))
     if (acceptingId === submissionId) setAcceptingId(null)
   }
 
@@ -120,7 +135,7 @@ export default function SharingCenterScreen() {
     upsertCitation(newCitation)
     if (memberId) saveCitationAuthorLink(submission.author, memberId)
     kvDeleteGuestCitation(submission.id)
-    setPendingGuest(prev => prev ? prev.filter(s => s.id !== submission.id) : prev)
+    setPendingGuest((prev) => (prev ? prev.filter((s) => s.id !== submission.id) : prev))
     setAcceptingId(null)
   }
 
@@ -272,7 +287,9 @@ export default function SharingCenterScreen() {
 
       {/* Guest link section */}
       <div className="mb-4 rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-        <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">קישור לטופס הוספת ציטוטים לאוסף שלך -</h2>
+        <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
+          קישור לטופס הוספת ציטוטים לאוסף שלך -
+        </h2>
         <div className="flex gap-2">
           <button
             onClick={handleCopyGuestLink}
@@ -313,7 +330,8 @@ export default function SharingCenterScreen() {
       {invitation !== null && (
         <div className="mb-4 rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
           <p className="mb-4 text-sm text-gray-800 dark:text-gray-200">
-            קיבלת הזמנה לקבוצת שיתוף מאת <span className="font-semibold">{invitation.fromUsername}</span>
+            קיבלת הזמנה לקבוצת שיתוף מאת{' '}
+            <span className="font-semibold">{invitation.fromUsername}</span>
           </p>
           <div className="flex gap-3">
             <button
@@ -321,14 +339,26 @@ export default function SharingCenterScreen() {
               disabled={loadingAction !== null}
               className="min-h-[44px] flex-1 rounded-2xl bg-green-600 text-sm font-semibold text-white active:bg-green-700 disabled:opacity-50 dark:bg-green-700 dark:active:bg-green-800"
             >
-              {loadingAction === 'accept' ? <div className="flex justify-center"><Spinner /></div> : 'אשר'}
+              {loadingAction === 'accept' ? (
+                <div className="flex justify-center">
+                  <Spinner />
+                </div>
+              ) : (
+                'אשר'
+              )}
             </button>
             <button
               onClick={handleDecline}
               disabled={loadingAction !== null}
               className="min-h-[44px] flex-1 rounded-2xl bg-red-600 text-sm font-semibold text-white active:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:active:bg-red-800"
             >
-              {loadingAction === 'decline' ? <div className="flex justify-center"><Spinner /></div> : 'דחה'}
+              {loadingAction === 'decline' ? (
+                <div className="flex justify-center">
+                  <Spinner />
+                </div>
+              ) : (
+                'דחה'
+              )}
             </button>
           </div>
         </div>
@@ -348,10 +378,15 @@ export default function SharingCenterScreen() {
       {group !== null && invitation === null && (
         <div className="mb-4 flex flex-col gap-3">
           <div className="rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-            <h2 className="mb-3 text-base font-semibold text-gray-900 dark:text-gray-100">קבוצת שיתוף ציטוטים</h2>
+            <h2 className="mb-3 text-base font-semibold text-gray-900 dark:text-gray-100">
+              קבוצת שיתוף ציטוטים
+            </h2>
             <ul className="mb-3 flex flex-col gap-1">
-              {group.members.map(member => (
-                <li key={member} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+              {group.members.map((member) => (
+                <li
+                  key={member}
+                  className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"
+                >
                   <span>{member}</span>
                   {member === currentUser && (
                     <span className="text-xs text-gray-400 dark:text-gray-500">(אתה)</span>
@@ -376,7 +411,7 @@ export default function SharingCenterScreen() {
             )}
 
             <button
-              onClick={() => setShowInviteInput(v => !v)}
+              onClick={() => setShowInviteInput((v) => !v)}
               className="min-h-[44px] w-full rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-700"
             >
               הזמן משתמש
@@ -387,7 +422,7 @@ export default function SharingCenterScreen() {
                 <input
                   dir="rtl"
                   value={inviteTarget}
-                  onChange={e => setInviteTarget(e.target.value)}
+                  onChange={(e) => setInviteTarget(e.target.value)}
                   placeholder="שם משתמש..."
                   className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
                 />
@@ -396,7 +431,13 @@ export default function SharingCenterScreen() {
                   disabled={loadingAction !== null || !inviteTarget.trim()}
                   className="min-h-[44px] w-full rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700 disabled:opacity-50"
                 >
-                  {loadingAction === 'sendInvite' ? <div className="flex justify-center"><Spinner /></div> : 'שלח הזמנה'}
+                  {loadingAction === 'sendInvite' ? (
+                    <div className="flex justify-center">
+                      <Spinner />
+                    </div>
+                  ) : (
+                    'שלח הזמנה'
+                  )}
                 </button>
               </div>
             )}
@@ -407,7 +448,13 @@ export default function SharingCenterScreen() {
             disabled={loadingAction !== null}
             className="min-h-[44px] w-full rounded-2xl border border-red-300 text-sm font-medium text-red-600 active:bg-red-50 disabled:opacity-50 dark:border-red-700 dark:text-red-400 dark:active:bg-red-900/20"
           >
-            {loadingAction === 'leave' ? <div className="flex justify-center"><Spinner /></div> : 'עזוב קבוצה'}
+            {loadingAction === 'leave' ? (
+              <div className="flex justify-center">
+                <Spinner />
+              </div>
+            ) : (
+              'עזוב קבוצה'
+            )}
           </button>
         </div>
       )}
@@ -415,10 +462,12 @@ export default function SharingCenterScreen() {
       {/* Not in any group, no invitation */}
       {group === null && invitation === null && (
         <div className="rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-          <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">אינך חלק מקבוצת שיתוף ציטוטים</p>
+          <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+            אינך חלק מקבוצת שיתוף ציטוטים
+          </p>
 
           <button
-            onClick={() => setShowInviteInput(v => !v)}
+            onClick={() => setShowInviteInput((v) => !v)}
             className="min-h-[44px] w-full rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700"
           >
             הזמן חבר לשיתוף אוסף ציטוטים
@@ -429,7 +478,7 @@ export default function SharingCenterScreen() {
               <input
                 dir="rtl"
                 value={inviteTarget}
-                onChange={e => setInviteTarget(e.target.value)}
+                onChange={(e) => setInviteTarget(e.target.value)}
                 placeholder="שם משתמש..."
                 className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
               />
@@ -438,7 +487,13 @@ export default function SharingCenterScreen() {
                 disabled={loadingAction !== null || !inviteTarget.trim()}
                 className="min-h-[44px] w-full rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700 disabled:opacity-50"
               >
-                {loadingAction === 'sendInvite' ? <div className="flex justify-center"><Spinner /></div> : 'שלח הזמנה'}
+                {loadingAction === 'sendInvite' ? (
+                  <div className="flex justify-center">
+                    <Spinner />
+                  </div>
+                ) : (
+                  'שלח הזמנה'
+                )}
               </button>
             </div>
           )}
@@ -460,7 +515,9 @@ export default function SharingCenterScreen() {
           {inboxLoading ? (
             <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">טוען...</p>
           ) : pendingGuest === null || pendingGuest.length === 0 ? (
-            <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">אין ציטוטים ממתינים</p>
+            <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+              אין ציטוטים ממתינים
+            </p>
           ) : (
             <div className="flex flex-col gap-3">
               {pendingGuest.length > 1 && (
@@ -471,8 +528,11 @@ export default function SharingCenterScreen() {
                   קבל הכל
                 </button>
               )}
-              {pendingGuest.map(submission => (
-                <div key={submission.id} className="rounded-2xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50">
+              {pendingGuest.map((submission) => (
+                <div
+                  key={submission.id}
+                  className="rounded-2xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50"
+                >
                   <p className="mb-1 text-sm text-gray-900 dark:text-gray-100">{submission.text}</p>
                   <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">
                     {submission.author ? `— ${submission.author}` : ''}
@@ -486,12 +546,19 @@ export default function SharingCenterScreen() {
                       {allMembers.length > 0 && (
                         <select
                           value={acceptMemberIds[submission.id] ?? ''}
-                          onChange={e => setAcceptMemberIds(prev => ({ ...prev, [submission.id]: e.target.value }))}
+                          onChange={(e) =>
+                            setAcceptMemberIds((prev) => ({
+                              ...prev,
+                              [submission.id]: e.target.value,
+                            }))
+                          }
                           className="w-full rounded-xl bg-white px-3 py-2 text-sm text-gray-900 outline-none ring-1 ring-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:ring-gray-600"
                         >
                           <option value="">ללא שיוך</option>
-                          {allMembers.map(m => (
-                            <option key={m.id} value={m.id}>{m.name}</option>
+                          {allMembers.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
                           ))}
                         </select>
                       )}
@@ -503,7 +570,9 @@ export default function SharingCenterScreen() {
                           ביטול
                         </button>
                         <button
-                          onClick={() => handleAcceptOne(submission, acceptMemberIds[submission.id] ?? '')}
+                          onClick={() =>
+                            handleAcceptOne(submission, acceptMemberIds[submission.id] ?? '')
+                          }
                           className="min-h-[44px] flex-1 rounded-2xl bg-green-600 text-sm font-semibold text-white active:bg-green-700"
                         >
                           אשר
