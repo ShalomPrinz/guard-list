@@ -232,18 +232,24 @@ const dragCollisionDetection: CollisionDetection = (args) => {
 
 export default function Step3_Order() {
   const navigate = useNavigate()
-  const { session, updateStations } = useWizard()
+  const { session } = useWizard()
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- intentional: hook is called unconditionally before the session guard; ESLint static analysis incorrectly flags the early return that follows
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- intentional: hook is called unconditionally before the session guard; ESLint static analysis incorrectly flags the early return that follows
   useEffect(() => {
     if (!session) navigate('/fallback')
   }, [session, navigate])
   if (!session) return null
+
+  return <Step3OrderBoard session={session} />
+}
+
+// The board lives in its own component so its hooks never run after the guard's early return.
+function Step3OrderBoard({ session }: { session: WizardSession }) {
+  const navigate = useNavigate()
+  const { updateStations } = useWizard()
 
   const group = getGroupById(session.groupId)
   const allMembers = group?.members ?? []
@@ -386,7 +392,10 @@ export default function Step3_Order() {
 
     if (!over) {
       // Released over nothing — restore to pre-drag state
-      if (snapshot) (setSnapshot(null), setOrderState(snapshot))
+      if (snapshot) {
+        setSnapshot(null)
+        setOrderState(snapshot)
+      }
       return
     }
     if (active.id === over.id) return
@@ -507,7 +516,6 @@ export default function Step3_Order() {
   // ── Next ──────────────────────────────────────────────────────────────────
 
   function handleNext() {
-    if (!session) return
     const updated: WizardStation[] = session.stations.map((ws, si) => {
       const s = orderState.stations[si]
       return {
