@@ -15,7 +15,11 @@ export class KvStore {
   }
 
   async put(key: string, value: unknown): Promise<void> {
-    await this.request.put(`${KV}/__store`, { params: { key }, data: value })
+    await this.request.put(`${KV}/__store`, {
+      params: { key },
+      headers: { 'content-type': 'application/json' },
+      data: JSON.stringify(value),
+    })
   }
 }
 
