@@ -36,7 +36,7 @@ export function generateShortListSchedule(
   if (!group) return null
 
   // Filter to only base-available members
-  const availableMembers = group.members.filter(m => m.availability === 'base')
+  const availableMembers = group.members.filter((m) => m.availability === 'base')
 
   // numberOfWarriors is per-station; calculate total
   const totalWarriors = numberOfWarriors * stations.length
@@ -52,7 +52,7 @@ export function generateShortListSchedule(
 
   // Distribute warriors across stations (round-robin)
   const stationParticipants: Map<string, Member[]> = new Map()
-  stations.forEach(s => stationParticipants.set(s.id, []))
+  stations.forEach((s) => stationParticipants.set(s.id, []))
 
   selectedWarriors.forEach((warrior, idx) => {
     const stationIdx = idx % stations.length
@@ -64,10 +64,10 @@ export function generateShortListSchedule(
   const today = new Date().toISOString().split('T')[0]
   const startTimeStr = startTime
 
-  const scheduleStations = stations.map(station => {
+  const scheduleStations = stations.map((station) => {
     const warriors = stationParticipants.get(station.id) ?? []
     const participants = buildStationSchedule(
-      warriors.map(w => ({
+      warriors.map((w) => ({
         name: w.name,
         durationMinutes: minutesPerWarrior,
       })),

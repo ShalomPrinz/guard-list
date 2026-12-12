@@ -22,7 +22,7 @@
 import type { Citation, GuestCitationSubmission } from '../types'
 import { getUsername } from './userStorage'
 
-export const isKvAvailable: boolean = true;
+export const isKvAvailable: boolean = true
 
 const KV_TIMEOUT_MS = 30_000
 
@@ -36,9 +36,9 @@ async function callKv(body: unknown): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), KV_TIMEOUT_MS)
   try {
-    const res = await fetch("/api/kv", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const res = await fetch('/api/kv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
     })
@@ -53,9 +53,9 @@ async function callKvRaw(body: unknown): Promise<Response> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), KV_TIMEOUT_MS)
   try {
-    return await fetch("/api/kv", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    return await fetch('/api/kv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
     })
@@ -68,16 +68,16 @@ export async function kvGet<T>(key: string): Promise<T | null> {
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
-    console.warn("[kv] get skipped: no username set")
+    console.warn('[kv] get skipped: no username set')
     return null
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
-    const data = (await callKv({ action: "get", key: prefixed, username })) as { value: T | null };
-    return data.value;
+    const data = (await callKv({ action: 'get', key: prefixed, username })) as { value: T | null }
+    return data.value
   } catch (e) {
-    console.error("[kv] get failed:", e);
-    return null;
+    console.error('[kv] get failed:', e)
+    return null
   }
 }
 
@@ -86,14 +86,14 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
-    console.warn("[kv] set skipped: no username set")
+    console.warn('[kv] set skipped: no username set')
     return
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
-    await callKv({ action: "set", key: prefixed, value, username });
+    await callKv({ action: 'set', key: prefixed, value, username })
   } catch (e) {
-    console.error("[kv] set failed:", e);
+    console.error('[kv] set failed:', e)
   }
 }
 
@@ -101,14 +101,14 @@ export async function kvDel(key: string): Promise<void> {
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
-    console.warn("[kv] del skipped: no username set")
+    console.warn('[kv] del skipped: no username set')
     return
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
-    await callKv({ action: "del", key: prefixed, username });
+    await callKv({ action: 'del', key: prefixed, username })
   } catch (e) {
-    console.error("[kv] del failed:", e);
+    console.error('[kv] del failed:', e)
   }
 }
 
@@ -118,10 +118,10 @@ export async function kvDel(key: string): Promise<void> {
 export async function kvGetRaw<T>(key: string): Promise<T | null> {
   try {
     // SECURITY: Use rawGet action which applies a strict key pattern check on the server.
-    const data = (await callKv({ action: "rawGet", key })) as { value: T | null }
+    const data = (await callKv({ action: 'rawGet', key })) as { value: T | null }
     return data.value
   } catch (e) {
-    console.error("[kv] raw get failed:", e)
+    console.error('[kv] raw get failed:', e)
     return null
   }
 }
@@ -132,9 +132,9 @@ export async function kvGetRaw<T>(key: string): Promise<T | null> {
 export async function kvSetRaw(key: string, value: unknown): Promise<void> {
   try {
     // SECURITY: Use rawSet action which applies a strict key pattern check on the server.
-    await callKv({ action: "rawSet", key, value })
+    await callKv({ action: 'rawSet', key, value })
   } catch (e) {
-    console.error("[kv] raw set failed:", e)
+    console.error('[kv] raw set failed:', e)
   }
 }
 
@@ -143,20 +143,20 @@ export async function kvList(prefix: string): Promise<string[]> {
   const username = getUsername()
   const prefixed = scopedKey(prefix)
   if (!prefixed || !username) {
-    console.warn("[kv] list skipped: no username set")
+    console.warn('[kv] list skipped: no username set')
     return []
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
-    const data = (await callKv({ action: "list", prefix: prefixed, username })) as {
-      keys: string[];
-    };
+    const data = (await callKv({ action: 'list', prefix: prefixed, username })) as {
+      keys: string[]
+    }
     // Strip the username prefix from returned keys so callers see the original key format
     const userPrefix = `${username}:`
-    return data.keys.map(k => k.startsWith(userPrefix) ? k.slice(userPrefix.length) : k);
+    return data.keys.map((k) => (k.startsWith(userPrefix) ? k.slice(userPrefix.length) : k))
   } catch (e) {
-    console.error("[kv] list failed:", e);
-    return [];
+    console.error('[kv] list failed:', e)
+    return []
   }
 }
 
@@ -202,8 +202,8 @@ export async function kvCrossReadGroupMember(
   if (!username) return null
   try {
     const data = (await callKv({ action: 'crossRead', username, partnerUsername })) as {
-      citations: Citation[];
-      deleteLog: string[];
+      citations: Citation[]
+      deleteLog: string[]
     }
     return data
   } catch {
@@ -260,7 +260,9 @@ export async function kvGroupGetMembers(groupId: string): Promise<string[] | nul
   const username = getUsername()
   if (!username) return null
   try {
-    const data = (await callKv({ action: 'groupGetMembers', username, groupId })) as { members: string[] }
+    const data = (await callKv({ action: 'groupGetMembers', username, groupId })) as {
+      members: string[]
+    }
     return data.members
   } catch {
     return null
@@ -276,9 +278,11 @@ export async function kvGroupGetMembers(groupId: string): Promise<string[] | nul
 export async function kvMGet<T>(keys: string[]): Promise<(T | null)[]> {
   const username = getUsername()
   if (!username || keys.length === 0) return keys.map(() => null)
-  const prefixed = keys.map(k => `${username}:${k}`)
+  const prefixed = keys.map((k) => `${username}:${k}`)
   try {
-    const data = (await callKv({ action: 'mget', keys: prefixed, username })) as { values: (T | null)[] }
+    const data = (await callKv({ action: 'mget', keys: prefixed, username })) as {
+      values: (T | null)[]
+    }
     return data.values
   } catch (e) {
     console.error('[kv] mget failed:', e)
@@ -291,11 +295,15 @@ export async function kvMGet<T>(keys: string[]): Promise<(T | null)[]> {
  * Server-side sorting by submittedAt descending (newest first) and limiting.
  * Returns [] on error or when no username is set.
  */
-export async function kvListGuestCitationsLatest(limit: number = 5): Promise<GuestCitationSubmission[]> {
+export async function kvListGuestCitationsLatest(
+  limit: number = 5,
+): Promise<GuestCitationSubmission[]> {
   const username = getUsername()
   if (!username) return []
   try {
-    const data = (await callKv({ action: 'listGuestCitations', username, limit })) as { citations: GuestCitationSubmission[] }
+    const data = (await callKv({ action: 'listGuestCitations', username, limit })) as {
+      citations: GuestCitationSubmission[]
+    }
     return data.citations ?? []
   } catch (e) {
     console.error('[kv] listGuestCitations failed:', e)

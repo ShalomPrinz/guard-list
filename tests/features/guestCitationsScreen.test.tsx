@@ -91,7 +91,9 @@ describe('GuestCitationsScreen validation', () => {
 describe('GuestCitationsScreen happy path', () => {
   it('submits correct payload to /api/kv', async () => {
     const user = userEvent.setup()
-    mockFetch.mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }))
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }),
+    )
     renderGuest('alice')
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), 'ציטוט יפה')
@@ -116,7 +118,9 @@ describe('GuestCitationsScreen happy path', () => {
 
   it('shows success message and resets form after successful submission', async () => {
     const user = userEvent.setup()
-    mockFetch.mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }))
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }),
+    )
     renderGuest()
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), 'ציטוט')
@@ -128,13 +132,17 @@ describe('GuestCitationsScreen happy path', () => {
     })
 
     // Form should be cleared
-    expect((screen.getByPlaceholderText('כתוב את הציטוט כאן...') as HTMLTextAreaElement).value).toBe('')
+    expect(
+      (screen.getByPlaceholderText('כתוב את הציטוט כאן...') as HTMLTextAreaElement).value,
+    ).toBe('')
     expect((screen.getByPlaceholderText('שם המחבר...') as HTMLInputElement).value).toBe('')
   })
 
   it('trims whitespace from text and author before submitting', async () => {
     const user = userEvent.setup()
-    mockFetch.mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }))
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, id: 'abc' }), { status: 200 }),
+    )
     renderGuest('alice')
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), '  ציטוט  ')
@@ -154,7 +162,9 @@ describe('GuestCitationsScreen happy path', () => {
 describe('GuestCitationsScreen error states', () => {
   it('shows rate limit message on HTTP 429', async () => {
     const user = userEvent.setup()
-    mockFetch.mockResolvedValue(new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429 }))
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429 }),
+    )
     renderGuest()
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), 'ציטוט')
@@ -168,7 +178,9 @@ describe('GuestCitationsScreen error states', () => {
 
   it('shows generic error message on non-ok response', async () => {
     const user = userEvent.setup()
-    mockFetch.mockResolvedValue(new Response(JSON.stringify({ error: 'Server error' }), { status: 500 }))
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Server error' }), { status: 500 }),
+    )
     renderGuest()
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), 'ציטוט')
@@ -201,7 +213,11 @@ describe('GuestCitationsScreen submitting state', () => {
   it('disables submit button while submitting', async () => {
     const user = userEvent.setup()
     let resolve!: (v: Response) => void
-    mockFetch.mockReturnValue(new Promise(r => { resolve = r }))
+    mockFetch.mockReturnValue(
+      new Promise((r) => {
+        resolve = r
+      }),
+    )
     renderGuest()
 
     await user.type(screen.getByPlaceholderText('כתוב את הציטוט כאן...'), 'ציטוט')

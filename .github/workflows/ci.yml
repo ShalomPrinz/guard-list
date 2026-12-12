@@ -37,6 +37,6 @@ jobs:
           KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
 
       - name: Notify Vercel
-        uses: "vercel/repository-dispatch/actions/status@v1"
+        uses: 'vercel/repository-dispatch/actions/status@v1'
         with:
-          name: "Notify Vercel to Publish App"
+          name: 'Notify Vercel to Publish App'

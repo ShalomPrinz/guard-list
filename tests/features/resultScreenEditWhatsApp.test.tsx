@@ -33,7 +33,6 @@ function makeParticipant(name: string, startTime: string, endTime: string) {
     endTime,
     date: '2024-01-01',
     durationMinutes: 60,
-    
   }
 }
 
@@ -97,7 +96,10 @@ function renderUniteScreen(scheduleId: string, targetId: string) {
       <MemoryRouter initialEntries={[`/schedule/${scheduleId}/unite/${targetId}`]}>
         <Routes>
           <Route path="/schedule/:scheduleId/unite/:targetScheduleId" element={<UniteScreen />} />
-          <Route path="/schedule/:scheduleId/result" element={<div data-testid="result-screen">ResultScreen</div>} />
+          <Route
+            path="/schedule/:scheduleId/result"
+            element={<div data-testid="result-screen">ResultScreen</div>}
+          />
         </Routes>
       </MemoryRouter>
     </WizardProvider>,

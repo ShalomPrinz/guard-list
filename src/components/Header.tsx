@@ -5,16 +5,20 @@ import { useShortListWizard } from '../context/ShortListWizardContext'
 import { getUsername } from '../storage/userStorage'
 import Modal from './Modal'
 import ConfirmDialog from './ConfirmDialog'
-import { kvClearUserData, kvDel, kvGetBackupSuspension, kvSetBackupSuspension, kvClearBackupSuspension } from '../storage/cloudStorage'
+import {
+  kvClearUserData,
+  kvDel,
+  kvGetBackupSuspension,
+  kvSetBackupSuspension,
+  kvClearBackupSuspension,
+} from '../storage/cloudStorage'
 import { syncFromCloud, pushLocalToCloud } from '../storage/syncFromCloud'
 
 export default function Header() {
   const navigate = useNavigate()
   const { resetSession } = useWizard()
   const { clearSession: clearShortListSession } = useShortListWizard()
-  const [isDark, setIsDark] = useState(() =>
-    document.documentElement.classList.contains('dark'),
-  )
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
   const [showBackup, setShowBackup] = useState(false)
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false)
   const [showReenableConfirm, setShowReenableConfirm] = useState(false)
@@ -109,7 +113,9 @@ export default function Header() {
               alt=""
               className="h-8 w-8 rounded-xl object-cover dark:brightness-0 dark:invert"
             />
-            <span className="text-base font-bold text-gray-900 dark:text-gray-100">רשימת שמירה</span>
+            <span className="text-base font-bold text-gray-900 dark:text-gray-100">
+              רשימת שמירה
+            </span>
           </button>
           {getUsername() && (
             <span className="mx-2 text-xs text-gray-400 dark:text-gray-500">
@@ -137,17 +143,17 @@ export default function Header() {
         <Modal onClose={() => setShowBackup(false)} title="גיבוי נתונים" maxWidth="max-w-sm">
           <div className="flex flex-col gap-3">
             {statusMsg && (
-              <p className={`text-sm font-medium ${
-                statusMsg.includes('מושהה')
-                  ? 'text-orange-600 dark:text-orange-400'
-                  : 'text-green-600 dark:text-green-400'
-              }`}>
+              <p
+                className={`text-sm font-medium ${
+                  statusMsg.includes('מושהה')
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-green-600 dark:text-green-400'
+                }`}
+              >
                 {statusMsg}
               </p>
             )}
-            {loading && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">טוען...</p>
-            )}
+            {loading && <p className="text-sm text-gray-500 dark:text-gray-400">טוען...</p>}
 
             {noBackup && (
               <>
@@ -160,7 +166,8 @@ export default function Header() {
                 </button>
                 {suspendedUntil !== null && (
                   <p className="text-xs text-orange-600 dark:text-orange-400">
-                    גיבוי מושהה — ניתן להפעיל מחדש בעוד {Math.ceil((suspendedUntil - Date.now()) / (1000 * 60 * 60))} שעות
+                    גיבוי מושהה — ניתן להפעיל מחדש בעוד{' '}
+                    {Math.ceil((suspendedUntil - Date.now()) / (1000 * 60 * 60))} שעות
                   </p>
                 )}
               </>

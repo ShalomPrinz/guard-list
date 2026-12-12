@@ -7,7 +7,8 @@ Decisions already made in this codebase. Do not re-decide these. Apply them cons
 ## Code Quality
 
 ### ESLint
-Always fix the underlying issue first. Only suppress a rule if fixing is genuinely wrong — then add an inline explanation of *why* (e.g. `// eslint-disable-line react-hooks/exhaustive-deps -- intentional: effect must only run on mount, adding deps would cause infinite loop`). Never write a bare `eslint-disable` comment without justification.
+
+Always fix the underlying issue first. Only suppress a rule if fixing is genuinely wrong — then add an inline explanation of _why_ (e.g. `// eslint-disable-line react-hooks/exhaustive-deps -- intentional: effect must only run on mount, adding deps would cause infinite loop`). Never write a bare `eslint-disable` comment without justification.
 
 ---
 
@@ -113,11 +114,14 @@ Always fix the underlying issue first. Only suppress a rule if fixing is genuine
 
 - All drag and drop uses `@dnd-kit/core` and `@dnd-kit/sortable`.
 - All sensor configs must use exactly:
+
 ```ts
-  useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 5 } })
-  useSensor(PointerSensor, { activationConstraint: { delay: 300, tolerance: 5 } })
+useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 5 } })
+useSensor(PointerSensor, { activationConstraint: { delay: 300, tolerance: 5 } })
 ```
-  Never use a different activation constraint anywhere in the app.
+
+Never use a different activation constraint anywhere in the app.
+
 - All drag handles use the shared `DragHandle` component (`src/components/DragHandle.tsx`). Never an ad-hoc icon. `DragHandle` always carries: `select-none touch-none cursor-grab active:cursor-grabbing p-3`.
 - `DragOverlay` is always mounted at the root layout level in `Layout.tsx`. Never inside a scrollable container, station card, or any element with `overflow: hidden`.
 - All `DndContext` instances use `measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}`.

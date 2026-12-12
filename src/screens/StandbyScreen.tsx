@@ -33,7 +33,9 @@ export default function StandbyScreen() {
   const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set())
   const [selectedCommanderId, setSelectedCommanderId] = useState<string | null>(null)
   // Session-only availability overrides — does NOT modify saved group in localStorage
-  const [localAvailabilityById, setLocalAvailabilityById] = useState<Record<string, 'base' | 'home'>>({})
+  const [localAvailabilityById, setLocalAvailabilityById] = useState<
+    Record<string, 'base' | 'home'>
+  >({})
   const [copied, setCopied] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
@@ -45,31 +47,31 @@ export default function StandbyScreen() {
   const [noteTime, setNoteTime] = useState('22:00')
   const [noteText, setNoteText] = useState('')
 
-  const group = groups.find(g => g.id === selectedGroupId)
+  const group = groups.find((g) => g.id === selectedGroupId)
 
   function getMemberAvailability(member: Member): 'base' | 'home' {
     return localAvailabilityById[member.id] ?? member.availability
   }
 
   const allMembers: Member[] = [...(group?.members ?? [])]
-  const commanders = allMembers.filter(m => (m.role ?? 'warrior') === 'commander')
-  const warriors = allMembers.filter(m => (m.role ?? 'warrior') === 'warrior')
-  const baseWarriors = warriors.filter(m => getMemberAvailability(m) === 'base')
+  const commanders = allMembers.filter((m) => (m.role ?? 'warrior') === 'commander')
+  const warriors = allMembers.filter((m) => (m.role ?? 'warrior') === 'warrior')
+  const baseWarriors = warriors.filter((m) => getMemberAvailability(m) === 'base')
 
   // Initialize selected names and reset overrides when group changes
   // groups is immutable after init, so only selectedGroupId is reactive
   useEffect(() => {
     setLocalAvailabilityById({})
     setSelectedCommanderId(null)
-    const currentGroup = groups.find(g => g.id === selectedGroupId)
+    const currentGroup = groups.find((g) => g.id === selectedGroupId)
     const baseWarriorNames = (currentGroup?.members ?? [])
-      .filter(m => (m.role ?? 'warrior') === 'warrior' && m.availability === 'base')
-      .map(m => m.name)
+      .filter((m) => (m.role ?? 'warrior') === 'warrior' && m.availability === 'base')
+      .map((m) => m.name)
     setSelectedNames(new Set(baseWarriorNames))
   }, [selectedGroupId]) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: effect resets selection only when group changes; getGroupById is a stable import, not a reactive value
 
   function toggleMember(name: string) {
-    setSelectedNames(prev => {
+    setSelectedNames((prev) => {
       const next = new Set(prev)
       if (next.has(name)) next.delete(name)
       else next.add(name)
@@ -78,7 +80,7 @@ export default function StandbyScreen() {
   }
 
   function selectAll() {
-    setSelectedNames(new Set(baseWarriors.map(m => m.name)))
+    setSelectedNames(new Set(baseWarriors.map((m) => m.name)))
   }
 
   function deselectAll() {
@@ -86,12 +88,12 @@ export default function StandbyScreen() {
   }
 
   function handleLocalAvailabilityToggle(memberId: string, newStatus: 'base' | 'home') {
-    setLocalAvailabilityById(prev => ({ ...prev, [memberId]: newStatus }))
-    const member = allMembers.find(m => m.id === memberId)
+    setLocalAvailabilityById((prev) => ({ ...prev, [memberId]: newStatus }))
+    const member = allMembers.find((m) => m.id === memberId)
     if (!member) return
     if (newStatus === 'home') {
       // Deselect warrior checkbox
-      setSelectedNames(prev => {
+      setSelectedNames((prev) => {
         const next = new Set(prev)
         next.delete(member.name)
         return next
@@ -103,21 +105,33 @@ export default function StandbyScreen() {
     }
   }
 
-  const allWarriorsSelected = baseWarriors.length > 0 && baseWarriors.every(m => selectedNames.has(m.name))
+  const allWarriorsSelected =
+    baseWarriors.length > 0 && baseWarriors.every((m) => selectedNames.has(m.name))
 
   // Ordered list of selected warriors (group member order)
   const orderedSelectedWarriors = allMembers
-    .filter(m => (m.role ?? 'warrior') === 'warrior' && getMemberAvailability(m) === 'base' && selectedNames.has(m.name))
-    .map(m => m.name)
+    .filter(
+      (m) =>
+        (m.role ?? 'warrior') === 'warrior' &&
+        getMemberAvailability(m) === 'base' &&
+        selectedNames.has(m.name),
+    )
+    .map((m) => m.name)
 
   const commanderName = selectedCommanderId
-    ? allMembers.find(m => m.id === selectedCommanderId)?.name
+    ? allMembers.find((m) => m.id === selectedCommanderId)?.name
     : undefined
 
   const timeNote = noteEnabled && noteMode === 'time' ? `החל מהשעה ${noteTime}` : undefined
   const freetextBody = noteEnabled && noteMode === 'freetext' && noteText ? noteText : undefined
 
-  const whatsappText = formatStandbyText(title, orderedSelectedWarriors, commanderName, timeNote, freetextBody)
+  const whatsappText = formatStandbyText(
+    title,
+    orderedSelectedWarriors,
+    commanderName,
+    timeNote,
+    freetextBody,
+  )
   const hasOutput = orderedSelectedWarriors.length > 0 || !!commanderName
   const displayedText = customText ?? whatsappText
 
@@ -145,10 +159,10 @@ export default function StandbyScreen() {
           </label>
           <select
             value={selectedGroupId}
-            onChange={e => setSelectedGroupId(e.target.value)}
+            onChange={(e) => setSelectedGroupId(e.target.value)}
             className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            {groups.map(g => (
+            {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
@@ -170,7 +184,7 @@ export default function StandbyScreen() {
         <input
           type="text"
           value={title}
-          onChange={e => setTitle(e.target.value)}
+          onChange={(e) => setTitle(e.target.value)}
           className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
         />
       </div>
@@ -182,7 +196,7 @@ export default function StandbyScreen() {
           <input
             type="checkbox"
             checked={noteEnabled}
-            onChange={e => setNoteEnabled(e.target.checked)}
+            onChange={(e) => setNoteEnabled(e.target.checked)}
             className="h-5 w-5 rounded accent-blue-600"
           />
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">הוסף הערה</span>
@@ -215,16 +229,14 @@ export default function StandbyScreen() {
             </div>
 
             {/* Time picker */}
-            {noteMode === 'time' && (
-              <TimePicker value={noteTime} onChange={setNoteTime} />
-            )}
+            {noteMode === 'time' && <TimePicker value={noteTime} onChange={setNoteTime} />}
 
             {/* Free text input */}
             {noteMode === 'freetext' && (
               <input
                 type="text"
                 value={noteText}
-                onChange={e => setNoteText(e.target.value)}
+                onChange={(e) => setNoteText(e.target.value)}
                 placeholder="הזן טקסט חופשי..."
                 className="min-h-[44px] w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
@@ -238,7 +250,7 @@ export default function StandbyScreen() {
         <div className="mb-4">
           <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">מפקד</h3>
           <div className="flex flex-col gap-2">
-            {commanders.map(member => {
+            {commanders.map((member) => {
               const effectiveAvailability = getMemberAvailability(member)
               const isBase = effectiveAvailability === 'base'
               return (
@@ -257,7 +269,9 @@ export default function StandbyScreen() {
                     className="h-5 w-5 accent-blue-600"
                     aria-label={member.name}
                   />
-                  <span className={`flex-1 text-sm ${isBase ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}>
+                  <span
+                    className={`flex-1 text-sm ${isBase ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}
+                  >
                     {member.name}
                   </span>
                   <AvailabilityToggle
@@ -290,16 +304,14 @@ export default function StandbyScreen() {
         )}
 
         <div className="flex flex-col gap-2">
-          {warriors.map(member => {
+          {warriors.map((member) => {
             const effectiveAvailability = getMemberAvailability(member)
             const isBase = effectiveAvailability === 'base'
             return (
               <div
                 key={member.id}
                 className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${
-                  isBase
-                    ? 'bg-white dark:bg-gray-800'
-                    : 'bg-gray-50 opacity-50 dark:bg-gray-850'
+                  isBase ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 opacity-50 dark:bg-gray-850'
                 }`}
               >
                 {isBase ? (
@@ -315,9 +327,7 @@ export default function StandbyScreen() {
                 )}
                 <span
                   className={`flex-1 text-sm ${
-                    isBase
-                      ? 'text-gray-900 dark:text-gray-100'
-                      : 'text-gray-400 dark:text-gray-500'
+                    isBase ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'
                   }`}
                 >
                   {member.name}
@@ -341,11 +351,16 @@ export default function StandbyScreen() {
       {/* WhatsApp preview */}
       {hasOutput && (
         <div className="mb-4">
-          <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">תצוגה מקדימה - כך זה ייראה בווטסאפ</p>
+          <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+            תצוגה מקדימה - כך זה ייראה בווטסאפ
+          </p>
           <div className="relative">
             {!isEditing && (
               <button
-                onClick={() => { setEditDraft(displayedText); setIsEditing(true) }}
+                onClick={() => {
+                  setEditDraft(displayedText)
+                  setIsEditing(true)
+                }}
                 aria-label="ערוך טקסט"
                 className="absolute top-2 left-2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-gray-200/80 text-lg active:bg-gray-300 dark:bg-gray-700/80 dark:active:bg-gray-600"
               >
@@ -355,12 +370,15 @@ export default function StandbyScreen() {
             {isEditing ? (
               <textarea
                 value={editDraft}
-                onChange={e => setEditDraft(e.target.value)}
+                onChange={(e) => setEditDraft(e.target.value)}
                 dir="rtl"
                 className="w-full whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200 min-h-[200px] outline-none ring-2 ring-blue-500 resize-none"
               />
             ) : (
-              <pre dir="rtl" className="whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 font-sans text-sm text-gray-800 dark:bg-gray-800/80 dark:text-gray-200">
+              <pre
+                dir="rtl"
+                className="whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 font-sans text-sm text-gray-800 dark:bg-gray-800/80 dark:text-gray-200"
+              >
                 {displayedText}
               </pre>
             )}
@@ -370,7 +388,10 @@ export default function StandbyScreen() {
           {isEditing && (
             <div className="mt-2 flex gap-2">
               <button
-                onClick={() => { setCustomText(editDraft); setIsEditing(false) }}
+                onClick={() => {
+                  setCustomText(editDraft)
+                  setIsEditing(false)
+                }}
                 className="flex-1 min-h-[44px] rounded-2xl bg-green-600 py-2.5 text-sm font-semibold text-white active:bg-green-700"
               >
                 אשר

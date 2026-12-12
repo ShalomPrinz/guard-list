@@ -92,7 +92,11 @@ describe('Cloud Backup Modal', () => {
     await screen.findByRole('dialog')
     await user.click(screen.getByText('הסר גיבוי'))
     // ConfirmDialog appears with updated message
-    expect(screen.getByText('למחוק את כל הנתונים מהענן? הנתונים יישארו במכשיר זה בלבד, והגיבוי יהיה מושהה למשך 24 שעות.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'למחוק את כל הנתונים מהענן? הנתונים יישארו במכשיר זה בלבד, והגיבוי יהיה מושהה למשך 24 שעות.',
+      ),
+    ).toBeTruthy()
     await user.click(screen.getByText('מחיקה'))
     await waitFor(() => {
       expect(vi.mocked(cloudStorage.kvClearUserData)).toHaveBeenCalledOnce()

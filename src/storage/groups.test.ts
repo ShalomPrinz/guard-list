@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createLocalStorageMock } from '../tests/localStorageMock'
-import {
-  getGroups,
-  saveGroups,
-  getGroupById,
-  upsertGroup,
-  deleteGroup,
-} from './groups'
+import { getGroups, saveGroups, getGroupById, upsertGroup, deleteGroup } from './groups'
 import type { Group } from '../types'
 
 function makeGroup(overrides: Partial<Group> = {}): Group {

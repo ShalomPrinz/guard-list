@@ -80,12 +80,22 @@ describe('StatisticsScreen — display', () => {
   it('shows all participants with their shift counts', () => {
     // Seed statistics directly
     recordShift('Alice', {
-      scheduleId: 's1', scheduleName: 'שמירה', stationName: 'עמדה 1',
-      date: '2026-03-16', startTime: '20:00', endTime: '21:00', durationMinutes: 60,
+      scheduleId: 's1',
+      scheduleName: 'שמירה',
+      stationName: 'עמדה 1',
+      date: '2026-03-16',
+      startTime: '20:00',
+      endTime: '21:00',
+      durationMinutes: 60,
     })
     recordShift('Bob', {
-      scheduleId: 's1', scheduleName: 'שמירה', stationName: 'עמדה 1',
-      date: '2026-03-16', startTime: '21:00', endTime: '22:00', durationMinutes: 60,
+      scheduleId: 's1',
+      scheduleName: 'שמירה',
+      stationName: 'עמדה 1',
+      date: '2026-03-16',
+      startTime: '21:00',
+      endTime: '22:00',
+      durationMinutes: 60,
     })
 
     render(
@@ -106,8 +116,13 @@ describe('StatisticsScreen — display', () => {
 
   it('shows total duration correctly for a participant', () => {
     recordShift('Alice', {
-      scheduleId: 's1', scheduleName: 'שמירה', stationName: 'עמדה 1',
-      date: '2026-03-16', startTime: '20:00', endTime: '21:00', durationMinutes: 60,
+      scheduleId: 's1',
+      scheduleName: 'שמירה',
+      stationName: 'עמדה 1',
+      date: '2026-03-16',
+      startTime: '20:00',
+      endTime: '21:00',
+      durationMinutes: 60,
     })
 
     render(
@@ -141,8 +156,13 @@ describe('StatisticsScreen — history drill-down', () => {
   it('navigates to participant history screen on "היסטוריה" click', async () => {
     const user = userEvent.setup()
     recordShift('Alice', {
-      scheduleId: 's1', scheduleName: 'שמירה ראשונה', stationName: 'עמדה 1',
-      date: '2026-03-16', startTime: '20:00', endTime: '21:00', durationMinutes: 60,
+      scheduleId: 's1',
+      scheduleName: 'שמירה ראשונה',
+      stationName: 'עמדה 1',
+      date: '2026-03-16',
+      startTime: '20:00',
+      endTime: '21:00',
+      durationMinutes: 60,
     })
 
     render(
@@ -165,8 +185,13 @@ describe('StatisticsScreen — reset', () => {
   it('reset button clears all statistics', async () => {
     const user = userEvent.setup()
     recordShift('Alice', {
-      scheduleId: 's1', scheduleName: 'שמירה', stationName: 'עמדה 1',
-      date: '2026-03-16', startTime: '20:00', endTime: '21:00', durationMinutes: 60,
+      scheduleId: 's1',
+      scheduleName: 'שמירה',
+      stationName: 'עמדה 1',
+      date: '2026-03-16',
+      startTime: '20:00',
+      endTime: '21:00',
+      durationMinutes: 60,
     })
 
     render(

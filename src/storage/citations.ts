@@ -21,7 +21,7 @@ export function saveCitations(citations: Citation[], storage: Storage = window.l
 
 export function upsertCitation(citation: Citation, storage: Storage = window.localStorage): void {
   const citations = getCitations(storage)
-  const idx = citations.findIndex(c => c.id === citation.id)
+  const idx = citations.findIndex((c) => c.id === citation.id)
   if (idx >= 0) {
     citations[idx] = citation
   } else {
@@ -32,26 +32,39 @@ export function upsertCitation(citation: Citation, storage: Storage = window.loc
 }
 
 export function deleteCitation(id: string, storage: Storage = window.localStorage): void {
-  const citation = getCitations(storage).find(c => c.id === id)
+  const citation = getCitations(storage).find((c) => c.id === id)
   if (citation?.createdByUsername && citation.createdByUsername !== getUsername()) {
     return
   }
   if (getLocalGroup(storage) !== null) {
     appendToDeleteLog(id, storage)
   }
-  saveCitations(getCitations(storage).filter(c => c.id !== id), storage)
+  saveCitations(
+    getCitations(storage).filter((c) => c.id !== id),
+    storage,
+  )
   void kvDel('citations:' + id)
 }
 
 export function deleteCitationSilent(id: string, storage: Storage = window.localStorage): void {
-  saveCitations(getCitations(storage).filter(c => c.id !== id), storage)
+  saveCitations(
+    getCitations(storage).filter((c) => c.id !== id),
+    storage,
+  )
 }
 
-export function markCitationUsed(id: string, scheduleId: string, storage: Storage = window.localStorage): void {
+export function markCitationUsed(
+  id: string,
+  scheduleId: string,
+  storage: Storage = window.localStorage,
+): void {
   const citations = getCitations(storage)
-  const idx = citations.findIndex(c => c.id === id)
+  const idx = citations.findIndex((c) => c.id === id)
   if (idx >= 0 && !citations[idx].usedInListIds.includes(scheduleId)) {
-    citations[idx] = { ...citations[idx], usedInListIds: [...citations[idx].usedInListIds, scheduleId] }
+    citations[idx] = {
+      ...citations[idx],
+      usedInListIds: [...citations[idx].usedInListIds, scheduleId],
+    }
     saveCitations(citations, storage)
     void kvSet('citations:' + id, citations[idx])
   }

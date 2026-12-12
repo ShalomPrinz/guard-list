@@ -8,16 +8,16 @@ export default function UniteListPickerScreen() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   const allSchedules = getSchedules()
   const others = allSchedules
-    .filter(s => s.id !== scheduleId)
+    .filter((s) => s.id !== scheduleId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
-  const filtered = search.trim()
-    ? others.filter(s => s.name.includes(search.trim()))
-    : others
+  const filtered = search.trim() ? others.filter((s) => s.name.includes(search.trim())) : others
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
@@ -34,7 +34,7 @@ export default function UniteListPickerScreen() {
         type="text"
         placeholder="חיפוש לפי שם סבב..."
         value={search}
-        onChange={e => setSearch(e.target.value)}
+        onChange={(e) => setSearch(e.target.value)}
         className="mb-4 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
 
@@ -42,7 +42,7 @@ export default function UniteListPickerScreen() {
         <p className="text-sm text-gray-400 dark:text-gray-500">לא נמצאו רשימות.</p>
       ) : (
         <div className="flex flex-col gap-2">
-          {filtered.map(s => (
+          {filtered.map((s) => (
             <button
               key={s.id}
               onClick={() => navigate(`/schedule/${scheduleId}/unite/${s.id}`)}

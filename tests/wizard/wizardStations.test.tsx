@@ -77,12 +77,14 @@ describe('Step1_Stations — with groups', () => {
 
   it('shows error when group has all-home members', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      members: [
-        { id: 'm1', name: 'Alice', availability: 'home' },
-        { id: 'm2', name: 'Bob', availability: 'home' },
-      ],
-    }))
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'm1', name: 'Alice', availability: 'home' },
+          { id: 'm2', name: 'Bob', availability: 'home' },
+        ],
+      }),
+    )
     renderApp()
 
     await user.click(screen.getByText('הבא →'))

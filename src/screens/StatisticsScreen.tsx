@@ -31,7 +31,7 @@ export default function StatisticsScreen() {
 
   const allCitations = getCitations()
   const authorLinks = getCitationAuthorLinks()
-  const allMembers = getGroups().flatMap(g => g.members)
+  const allMembers = getGroups().flatMap((g) => g.members)
 
   // Build per-member citation counts using links first, name-match fallback
   const memberCitationMap = new Map<string, { name: string; inDB: number; used: number }>()
@@ -44,12 +44,12 @@ export default function StatisticsScreen() {
       memberId = linked
     } else if (!linked) {
       // Fallback: format warrior names and compare
-      const match = allMembers.find(m => formatAuthorName(m.name) === citation.author)
+      const match = allMembers.find((m) => formatAuthorName(m.name) === citation.author)
       if (match) memberId = match.id
     }
 
     if (!memberId) continue
-    const member = allMembers.find(m => m.id === memberId)
+    const member = allMembers.find((m) => m.id === memberId)
     if (!member) continue
 
     const entry = memberCitationMap.get(memberId) ?? { name: member.name, inDB: 0, used: 0 }
@@ -106,7 +106,9 @@ export default function StatisticsScreen() {
       {activeTab === 'guard-time' && (
         <>
           {guardRows.length === 0 ? (
-            <p className="text-center text-sm text-gray-500">אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.</p>
+            <p className="text-center text-sm text-gray-500">
+              אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.
+            </p>
           ) : (
             <div className="mb-6 overflow-hidden rounded-2xl bg-white dark:bg-gray-800">
               <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 border-b border-gray-200 dark:border-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
@@ -119,12 +121,20 @@ export default function StatisticsScreen() {
                 <div
                   key={row.name}
                   className={`grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 px-4 py-3 text-sm ${
-                    i < guardRows.length - 1 ? 'border-b border-gray-100 dark:border-gray-700/50' : ''
+                    i < guardRows.length - 1
+                      ? 'border-b border-gray-100 dark:border-gray-700/50'
+                      : ''
                   }`}
                 >
-                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">{row.name}</span>
-                  <span className="w-10 text-center tabular-nums text-gray-700 dark:text-gray-300">{row.totalShifts}</span>
-                  <span className="w-16 text-center tabular-nums text-gray-700 dark:text-gray-300">{formatDuration(row.totalMinutes)}</span>
+                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">
+                    {row.name}
+                  </span>
+                  <span className="w-10 text-center tabular-nums text-gray-700 dark:text-gray-300">
+                    {row.totalShifts}
+                  </span>
+                  <span className="w-16 text-center tabular-nums text-gray-700 dark:text-gray-300">
+                    {formatDuration(row.totalMinutes)}
+                  </span>
                   <button
                     onClick={() => navigate(`/statistics/${encodeURIComponent(row.name)}`)}
                     className="rounded-lg bg-gray-100 dark:bg-gray-700 px-2.5 py-1 text-xs text-gray-700 dark:text-gray-300 active:bg-gray-200 dark:active:bg-gray-600"
@@ -149,7 +159,8 @@ export default function StatisticsScreen() {
         <>
           {citationRows.length === 0 ? (
             <p className="text-center text-sm text-gray-500 dark:text-gray-400">
-              אין ציטוטים משויכים עדיין. לאחר שימוש בציטוט מהאוסף, תישאל לשייך אותו ללוחם — ואז הנתונים יופיעו כאן.
+              אין ציטוטים משויכים עדיין. לאחר שימוש בציטוט מהאוסף, תישאל לשייך אותו ללוחם — ואז
+              הנתונים יופיעו כאן.
             </p>
           ) : (
             <div className="overflow-hidden rounded-2xl bg-white dark:bg-gray-800">
@@ -162,12 +173,20 @@ export default function StatisticsScreen() {
                 <div
                   key={row.name}
                   className={`grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-4 py-3 text-sm ${
-                    i < citationRows.length - 1 ? 'border-b border-gray-100 dark:border-gray-700/50' : ''
+                    i < citationRows.length - 1
+                      ? 'border-b border-gray-100 dark:border-gray-700/50'
+                      : ''
                   }`}
                 >
-                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">{row.name}</span>
-                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">{row.inDB}</span>
-                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">{row.used}</span>
+                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">
+                    {row.name}
+                  </span>
+                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">
+                    {row.inDB}
+                  </span>
+                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">
+                    {row.used}
+                  </span>
                 </div>
               ))}
             </div>

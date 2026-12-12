@@ -17,7 +17,16 @@ vi.mock('./cloudStorage', () => ({
   isKvAvailable: true,
 }))
 
-import { kvGet, kvList, kvMGet, kvSet, kvCrossReadGroupMember, kvGroupGetMembers, kvGetRaw, kvSetRaw } from './cloudStorage'
+import {
+  kvGet,
+  kvList,
+  kvMGet,
+  kvSet,
+  kvCrossReadGroupMember,
+  kvGroupGetMembers,
+  kvGetRaw,
+  kvSetRaw,
+} from './cloudStorage'
 import { syncFromCloud, pushLocalToCloud } from './syncFromCloud'
 
 const mockedKvList = vi.mocked(kvList)
@@ -181,7 +190,9 @@ describe('syncFromCloud', () => {
 
     await syncFromCloud()
 
-    const stored = JSON.parse(storage.getItem('statistics') ?? '{"participants":{}}') as { participants: Record<string, ParticipantStats> }
+    const stored = JSON.parse(storage.getItem('statistics') ?? '{"participants":{}}') as {
+      participants: Record<string, ParticipantStats>
+    }
     expect(stored.participants['Alice']).toEqual(participantStats)
   })
 
@@ -249,9 +260,20 @@ describe('syncFromCloud', () => {
 
   describe('share sync — group citation pull', () => {
     it('adds citations from group members not in local storage', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }))
-      const partnerCitation: Citation = { id: 'pc1', text: 'partner text', author: 'B. Bob', usedInListIds: [] }
-      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [partnerCitation], deleteLog: [] })
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+      )
+      const partnerCitation: Citation = {
+        id: 'pc1',
+        text: 'partner text',
+        author: 'B. Bob',
+        usedInListIds: [],
+      }
+      mockedKvCrossReadGroupMember.mockResolvedValue({
+        citations: [partnerCitation],
+        deleteLog: [],
+      })
 
       await syncFromCloud()
 
@@ -260,7 +282,10 @@ describe('syncFromCloud', () => {
     })
 
     it('does not duplicate local citations from group member', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }))
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+      )
       const localCitation: Citation = { id: 'c1', text: 'mine', author: 'A', usedInListIds: [] }
       storage.setItem('citations', JSON.stringify([localCitation]))
       mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [localCitation], deleteLog: [] })
@@ -268,23 +293,34 @@ describe('syncFromCloud', () => {
       await syncFromCloud()
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.filter(c => c.id === 'c1')).toHaveLength(1)
+      expect(stored.filter((c) => c.id === 'c1')).toHaveLength(1)
     })
 
     it('applies group member delete log to local citations', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }))
-      const localCitation: Citation = { id: 'c1', text: 'to delete', author: 'A', usedInListIds: [] }
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+      )
+      const localCitation: Citation = {
+        id: 'c1',
+        text: 'to delete',
+        author: 'A',
+        usedInListIds: [],
+      }
       storage.setItem('citations', JSON.stringify([localCitation]))
       mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [], deleteLog: ['c1'] })
 
       await syncFromCloud()
 
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find(c => c.id === 'c1')).toBeUndefined()
+      expect(stored.find((c) => c.id === 'c1')).toBeUndefined()
     })
 
     it('iterates all group members except self', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob', 'carol'], joinedAt: 1000 }))
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob', 'carol'], joinedAt: 1000 }),
+      )
       mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [], deleteLog: [] })
 
       await syncFromCloud()
@@ -296,7 +332,10 @@ describe('syncFromCloud', () => {
     })
 
     it('skips null cross-read results silently', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }))
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+      )
       mockedKvCrossReadGroupMember.mockResolvedValue(null)
 
       await expect(syncFromCloud()).resolves.not.toThrow()
@@ -359,13 +398,19 @@ describe('syncFromCloud', () => {
 
       await syncFromCloud()
 
-      const stored = JSON.parse(storage.getItem('share:group') ?? 'null') as { groupId: string; members: string[] } | null
+      const stored = JSON.parse(storage.getItem('share:group') ?? 'null') as {
+        groupId: string
+        members: string[]
+      } | null
       expect(stored?.groupId).toBe('grp_restored')
       expect(stored?.members).toEqual(['testuser', 'bob'])
     })
 
     it('does not overwrite existing local group when one is already set', async () => {
-      storage.setItem('share:group', JSON.stringify({ groupId: 'grp_local', members: ['testuser'], joinedAt: 1000 }))
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_local', members: ['testuser'], joinedAt: 1000 }),
+      )
       mockedKvGet.mockImplementation(async (key: string) => {
         if (key === 'share:groupId') return 'grp_other'
         return null
@@ -374,7 +419,9 @@ describe('syncFromCloud', () => {
 
       await syncFromCloud()
 
-      const stored = JSON.parse(storage.getItem('share:group') ?? 'null') as { groupId: string } | null
+      const stored = JSON.parse(storage.getItem('share:group') ?? 'null') as {
+        groupId: string
+      } | null
       expect(stored?.groupId).toBe('grp_local')
     })
 

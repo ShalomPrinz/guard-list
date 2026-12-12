@@ -4,7 +4,25 @@ import { createLocalStorageMock } from '../tests/localStorageMock'
 // Un-mock cloudStorage so we test the real implementation.
 vi.unmock('./cloudStorage')
 
-import { kvGet, kvSet, kvDel, kvList, kvGetRaw, kvSetRaw, isKvAvailable, kvCrossSet, kvCrossReadGroupMember, kvListGuestCitationsLatest, kvDeleteGuestCitation, kvMGet, kvGroupCreate, kvGroupJoin, kvGroupLeave, kvGroupGetMembers, kvGetBackupSuspension } from './cloudStorage'
+import {
+  kvGet,
+  kvSet,
+  kvDel,
+  kvList,
+  kvGetRaw,
+  kvSetRaw,
+  isKvAvailable,
+  kvCrossSet,
+  kvCrossReadGroupMember,
+  kvListGuestCitationsLatest,
+  kvDeleteGuestCitation,
+  kvMGet,
+  kvGroupCreate,
+  kvGroupJoin,
+  kvGroupLeave,
+  kvGroupGetMembers,
+  kvGetBackupSuspension,
+} from './cloudStorage'
 
 function mockFetch(responseBody: unknown, ok = true) {
   vi.stubGlobal(
@@ -33,7 +51,9 @@ describe('cloudStorage', () => {
 
   describe('username prefixing', () => {
     it('kvGet sends key prefixed with username and includes username field', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ value: null }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ value: null }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvGet('groups:g1')
@@ -65,7 +85,9 @@ describe('cloudStorage', () => {
     })
 
     it('kvList sends prefix prefixed with username', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ keys: [] }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ keys: [] }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvList('groups:')
@@ -164,7 +186,9 @@ describe('cloudStorage', () => {
 
   describe('kvSet', () => {
     it('posts the correct action and key/value (with username prefix)', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvSet('groups:g1', { id: 'g1' })
@@ -173,7 +197,12 @@ describe('cloudStorage', () => {
         '/api/kv',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ action: 'set', key: 'testuser:groups:g1', value: { id: 'g1' }, username: 'testuser' }),
+          body: JSON.stringify({
+            action: 'set',
+            key: 'testuser:groups:g1',
+            value: { id: 'g1' },
+            username: 'testuser',
+          }),
         }),
       )
     })
@@ -193,7 +222,9 @@ describe('cloudStorage', () => {
 
   describe('kvDel', () => {
     it('posts the correct action and key (with username prefix)', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvDel('groups:g1')
@@ -217,7 +248,9 @@ describe('cloudStorage', () => {
       // Without this fix, share:rejectionNotification was never deleted from KV,
       // causing the rejection notification to reappear on every SharingCenterScreen mount.
       localStorage.setItem('noBackup', '1')
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvDel('share:rejectionNotification')
@@ -231,7 +264,9 @@ describe('cloudStorage', () => {
 
   describe('kvGetRaw / kvSetRaw', () => {
     it('kvGetRaw sends rawGet action and the key without any prefix', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ value: 'device-token-123' }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ value: 'device-token-123' }) })
       vi.stubGlobal('fetch', fetchMock)
 
       const result = await kvGetRaw<string>('device:shalom')
@@ -316,7 +351,9 @@ describe('cloudStorage', () => {
     it('sends prefixed keys and returns values array', async () => {
       const val1 = { id: 'c1', text: 'quote1', author: 'א. ב', submittedAt: 1000 }
       const val2 = { id: 'c2', text: 'quote2', author: 'ג. ד', submittedAt: 2000 }
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ values: [val1, val2] }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ values: [val1, val2] }) })
       vi.stubGlobal('fetch', fetchMock)
 
       const result = await kvMGet<typeof val1>(['guestCitations:c1', 'guestCitations:c2'])
@@ -373,16 +410,31 @@ describe('cloudStorage', () => {
 
   describe('kvCrossSet', () => {
     it('returns ok on success', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) }))
-      const result = await kvCrossSet('otheruser', 'share:groupInvitation', { groupId: 'grp_1', fromUsername: 'testuser', sentAt: 1 })
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) }),
+      )
+      const result = await kvCrossSet('otheruser', 'share:groupInvitation', {
+        groupId: 'grp_1',
+        fromUsername: 'testuser',
+        sentAt: 1,
+      })
       expect(result).toBe('ok')
     })
 
     it('sends correct action, username, targetUsername, key, and value', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) })
       vi.stubGlobal('fetch', fetchMock)
 
-      await kvCrossSet('otheruser', 'share:acceptNotification', { byUsername: 'testuser', groupId: 'grp_1', at: 123 })
+      await kvCrossSet('otheruser', 'share:acceptNotification', {
+        byUsername: 'testuser',
+        groupId: 'grp_1',
+        at: 123,
+      })
 
       const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
       expect(body.action).toBe('crossSet')
@@ -393,22 +445,38 @@ describe('cloudStorage', () => {
     })
 
     it('returns already_pending on HTTP 409', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 409, json: () => Promise.resolve({ error: 'Target already has a pending invitation' }) }))
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue({
+            ok: false,
+            status: 409,
+            json: () => Promise.resolve({ error: 'Target already has a pending invitation' }),
+          }),
+      )
       const result = await kvCrossSet('otheruser', 'share:groupInvitation', {})
       expect(result).toBe('already_pending')
     })
 
     it('returns error on other HTTP error and logs console.error with status and body', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-        ok: false,
-        status: 403,
-        text: () => Promise.resolve('{"error":"Key not allowed"}'),
-        json: () => Promise.resolve({ error: 'Key not allowed' }),
-      }))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 403,
+          text: () => Promise.resolve('{"error":"Key not allowed"}'),
+          json: () => Promise.resolve({ error: 'Key not allowed' }),
+        }),
+      )
       const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const result = await kvCrossSet('otheruser', 'share:groupInvitation', {})
       expect(result).toBe('error')
-      expect(spy).toHaveBeenCalledWith('[kv] crossSet failed: HTTP', 403, '{"error":"Key not allowed"}')
+      expect(spy).toHaveBeenCalledWith(
+        '[kv] crossSet failed: HTTP',
+        403,
+        '{"error":"Key not allowed"}',
+      )
     })
 
     it('returns error on network failure', async () => {
@@ -442,7 +510,12 @@ describe('cloudStorage', () => {
     })
 
     it('sends correct action, username, and partnerUsername', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ citations: [], deleteLog: [] }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({
+          ok: true,
+          json: () => Promise.resolve({ citations: [], deleteLog: [] }),
+        })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvCrossReadGroupMember('partneruser')
@@ -486,7 +559,9 @@ describe('cloudStorage', () => {
     })
 
     it('sends correct action and username', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ groupId: 'grp_1' }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ groupId: 'grp_1' }) })
       vi.stubGlobal('fetch', fetchMock)
       await kvGroupCreate()
       const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
@@ -658,7 +733,9 @@ describe('cloudStorage', () => {
 
   describe('kvGetBackupSuspension', () => {
     it('uses checkBackupSuspension action, not get', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ suspended: false }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ suspended: false }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvGetBackupSuspension()
@@ -724,7 +801,9 @@ describe('cloudStorage', () => {
 
   describe('kvDeleteGuestCitation', () => {
     it('calls kvDel with the correct guest citations key', async () => {
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
       vi.stubGlobal('fetch', fetchMock)
 
       await kvDeleteGuestCitation('abc-123')

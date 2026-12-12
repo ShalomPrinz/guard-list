@@ -154,7 +154,11 @@ describe('StandbyScreen — checkbox interaction', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -181,7 +185,9 @@ describe('StandbyScreen — select all / deselect all', () => {
 
     // First deselect Alice manually
     await user.click(screen.getByRole('checkbox', { name: 'Alice' }))
-    expect((screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement).checked).toBe(
+      false,
+    )
 
     // Now click "בחר הכל"
     await user.click(screen.getByText('בחר הכל'))
@@ -196,7 +202,9 @@ describe('StandbyScreen — select all / deselect all', () => {
 
     // Initially all selected → button reads "בטל הכל"
     await user.click(screen.getByText('בטל הכל'))
-    expect((screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement).checked).toBe(
+      false,
+    )
     expect((screen.getByRole('checkbox', { name: 'Bob' }) as HTMLInputElement).checked).toBe(false)
   })
 
@@ -224,7 +232,11 @@ describe('StandbyScreen — WhatsApp output format', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -240,7 +252,11 @@ describe('StandbyScreen — WhatsApp output format', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -329,7 +345,11 @@ describe('StandbyScreen — note section', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -349,7 +369,11 @@ describe('StandbyScreen — note section', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -365,7 +389,11 @@ describe('StandbyScreen — note section', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -389,7 +417,11 @@ describe('StandbyScreen — note section', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -448,7 +480,11 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()
@@ -510,7 +546,11 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     let clipboardText = ''
     vi.stubGlobal('navigator', {
       ...navigator,
-      clipboard: { writeText: async (t: string) => { clipboardText = t } },
+      clipboard: {
+        writeText: async (t: string) => {
+          clipboardText = t
+        },
+      },
     })
 
     renderStandby()

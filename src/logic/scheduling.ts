@@ -82,7 +82,7 @@ export function calcStationDurations(params: {
   // ── Fixed duration mode ──
   if (fixedDurationMinutes !== undefined && fixedDurationMinutes > 0) {
     const rounded = applyRounding(fixedDurationMinutes, roundingAlgorithm)
-    return stationParticipantCounts.map(count => ({
+    return stationParticipantCounts.map((count) => ({
       participantCount: count,
       rawDurationMinutes: fixedDurationMinutes,
       roundedDurationMinutes: rounded,
@@ -91,7 +91,7 @@ export function calcStationDurations(params: {
 
   // ── End-time mode ──
   if (!endTime) {
-    return stationParticipantCounts.map(count => ({
+    return stationParticipantCounts.map((count) => ({
       participantCount: count,
       rawDurationMinutes: 0,
       roundedDurationMinutes: 0,
@@ -108,14 +108,14 @@ export function calcStationDurations(params: {
     const maxCount = Math.max(...stationParticipantCounts)
     const rawDuration = totalMinutes / maxCount
     const rounded = applyRounding(rawDuration, roundingAlgorithm)
-    return stationParticipantCounts.map(count => ({
+    return stationParticipantCounts.map((count) => ({
       participantCount: count,
       rawDurationMinutes: rawDuration,
       roundedDurationMinutes: rounded,
     }))
   } else {
     // equal-endtime: each station calculates duration independently
-    return stationParticipantCounts.map(count => {
+    return stationParticipantCounts.map((count) => {
       const raw = count > 0 ? totalMinutes / count : 0
       return {
         participantCount: count,
@@ -150,7 +150,7 @@ export function recalculateStation(
   const rawDuration = totalMinutes / participants.length
   const durationMinutes = applyRounding(rawDuration, roundingAlgorithm)
 
-  const withDuration = participants.map(p => ({ ...p, durationMinutes }))
+  const withDuration = participants.map((p) => ({ ...p, durationMinutes }))
   return buildStationSchedule(withDuration, startTime, startDate)
 }
 
@@ -180,8 +180,9 @@ export function recalculateStationWithMode(
   }
 
   // mode === 'constantDuration'
-  const durationMinutes = typeof endTimeOrDuration === 'number' ? endTimeOrDuration : Number(endTimeOrDuration)
-  const withDuration = participants.map(p => ({ ...p, durationMinutes }))
+  const durationMinutes =
+    typeof endTimeOrDuration === 'number' ? endTimeOrDuration : Number(endTimeOrDuration)
+  const withDuration = participants.map((p) => ({ ...p, durationMinutes }))
   return buildStationSchedule(withDuration, startTime, startDate)
 }
 

@@ -45,10 +45,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-async function handleGuestSubmit(
-  body: Record<string, unknown>,
-  ip: string
-): Promise<Response> {
+async function handleGuestSubmit(body: Record<string, unknown>, ip: string): Promise<Response> {
   const { success: guestOk } = await guestRatelimit.limit(ip);
   if (!guestOk) return json({ error: "Too many requests" }, 429);
 
@@ -63,7 +60,12 @@ async function handleGuestSubmit(
   if (!author || author.length > 120) return json({ error: "Invalid author" }, 400);
 
   const id = crypto.randomUUID();
-  await kv.set(`${targetUsername}:guestCitations:${id}`, { id, text, author, submittedAt: Date.now() });
+  await kv.set(`${targetUsername}:guestCitations:${id}`, {
+    id,
+    text,
+    author,
+    submittedAt: Date.now(),
+  });
   return json({ ok: true, id });
 }
 
@@ -89,7 +91,7 @@ async function handleGet(
   body: Record<string, unknown>,
   ip: string,
   username: string,
-  expectedPrefix: string
+  expectedPrefix: string,
 ): Promise<Response> {
   const key = body.key as string;
   // SECURITY: Reject any key that escapes the caller's declared username namespace.
@@ -105,7 +107,7 @@ async function handleSet(
   body: Record<string, unknown>,
   ip: string,
   username: string,
-  expectedPrefix: string
+  expectedPrefix: string,
 ): Promise<Response> {
   const key = body.key as string;
   // SECURITY: Reject any key that escapes the caller's declared username namespace.
@@ -121,7 +123,7 @@ async function handleDel(
   body: Record<string, unknown>,
   ip: string,
   username: string,
-  expectedPrefix: string
+  expectedPrefix: string,
 ): Promise<Response> {
   const key = body.key as string;
   // SECURITY: Reject any key that escapes the caller's declared username namespace.
@@ -137,7 +139,7 @@ async function handleList(
   body: Record<string, unknown>,
   ip: string,
   username: string,
-  expectedPrefix: string
+  expectedPrefix: string,
 ): Promise<Response> {
   const prefix = body.prefix as string;
   // SECURITY: Reject any prefix that escapes the caller's declared username namespace.
@@ -158,7 +160,7 @@ async function handleMget(
   body: Record<string, unknown>,
   ip: string,
   username: string,
-  expectedPrefix: string
+  expectedPrefix: string,
 ): Promise<Response> {
   const keys = body.keys;
   if (!Array.isArray(keys) || keys.length < 1 || keys.length > 100) {
@@ -174,10 +176,7 @@ async function handleMget(
   return json({ values });
 }
 
-async function handleCrossSet(
-  body: Record<string, unknown>,
-  username: string
-): Promise<Response> {
+async function handleCrossSet(body: Record<string, unknown>, username: string): Promise<Response> {
   const targetUsername =
     typeof body.targetUsername === "string" ? body.targetUsername.trim().toLowerCase() : "";
   if (!isValidUsername(targetUsername)) {
@@ -188,7 +187,11 @@ async function handleCrossSet(
   }
   const key = body.key as string;
   // SECURITY: Strict allowlist — only these sub-keys may be written cross-namespace.
-  const ALLOWED_CROSS_KEYS = ["share:groupInvitation", "share:acceptNotification", "share:rejectionNotification"] as const;
+  const ALLOWED_CROSS_KEYS = [
+    "share:groupInvitation",
+    "share:acceptNotification",
+    "share:rejectionNotification",
+  ] as const;
   if (!ALLOWED_CROSS_KEYS.includes(key as (typeof ALLOWED_CROSS_KEYS)[number])) {
     return json({ error: "Key not allowed for cross-write" }, 403);
   }
@@ -215,10 +218,7 @@ async function handleCrossSet(
   return json({ ok: true });
 }
 
-async function handleCrossRead(
-  body: Record<string, unknown>,
-  username: string
-): Promise<Response> {
+async function handleCrossRead(body: Record<string, unknown>, username: string): Promise<Response> {
   const partnerUsername =
     typeof body.partnerUsername === "string" ? body.partnerUsername.trim().toLowerCase() : "";
   if (!isValidUsername(partnerUsername)) {
@@ -251,10 +251,7 @@ async function handleGroupCreate(username: string): Promise<Response> {
   return json({ groupId });
 }
 
-async function handleGroupJoin(
-  body: Record<string, unknown>,
-  username: string
-): Promise<Response> {
+async function handleGroupJoin(body: Record<string, unknown>, username: string): Promise<Response> {
   const groupId = typeof body.groupId === "string" ? body.groupId : "";
   if (!groupId) return json({ error: "Missing groupId" }, 400);
   const existing = await kv.get(`${username}:share:groupId`);
@@ -272,7 +269,7 @@ async function handleGroupJoin(
 
 async function handleGroupLeave(
   body: Record<string, unknown>,
-  username: string
+  username: string,
 ): Promise<Response> {
   const groupId = typeof body.groupId === "string" ? body.groupId : "";
   if (!groupId) return json({ error: "Missing groupId" }, 400);
@@ -282,7 +279,7 @@ async function handleGroupLeave(
   }
   const membersRaw = await kv.get(`group:${groupId}:members`);
   if (membersRaw !== null) {
-    const updated = (membersRaw as string[]).filter(m => m !== username);
+    const updated = (membersRaw as string[]).filter((m) => m !== username);
     await kv.set(`group:${groupId}:members`, updated);
   }
   await kv.del(`${username}:share:groupId`);
@@ -290,18 +287,18 @@ async function handleGroupLeave(
 }
 
 async function handleCheckBackupSuspension(username: string): Promise<Response> {
-  const val = await kv.get(`${username}:backupSuspendedUntil`)
-  if (val === null || typeof val !== 'number' || val <= Date.now()) {
-    return json({ suspended: false })
+  const val = await kv.get(`${username}:backupSuspendedUntil`);
+  if (val === null || typeof val !== "number" || val <= Date.now()) {
+    return json({ suspended: false });
   }
-  return json({ suspended: true, suspendedUntil: val })
+  return json({ suspended: true, suspendedUntil: val });
 }
 
 async function handleClearUserData(username: string): Promise<Response> {
   // Delete all user-namespaced keys in bulk
   const allKeys = await kv.keys(`${username}:*`);
   if (allKeys.length > 0) {
-    await Promise.all(allKeys.map(k => kv.del(k)));
+    await Promise.all(allKeys.map((k) => kv.del(k)));
   }
   // Write opt-out preference back so it survives a localStorage wipe
   await kv.set(`${username}:prefs:noBackup`, true);
@@ -310,34 +307,34 @@ async function handleClearUserData(username: string): Promise<Response> {
 
 async function handleInvitationCancel(
   body: Record<string, unknown>,
-  username: string
+  username: string,
 ): Promise<Response> {
   const targetUsername =
-    typeof body.targetUsername === 'string' ? body.targetUsername.trim().toLowerCase() : ''
-  if (!isValidUsername(targetUsername)) return json({ error: 'Invalid targetUsername' }, 400)
-  if (username === targetUsername) return json({ error: 'Cannot cancel own invitation' }, 400)
+    typeof body.targetUsername === "string" ? body.targetUsername.trim().toLowerCase() : "";
+  if (!isValidUsername(targetUsername)) return json({ error: "Invalid targetUsername" }, 400);
+  if (username === targetUsername) return json({ error: "Cannot cancel own invitation" }, 400);
 
-  const existing = await kv.get(`${targetUsername}:share:groupInvitation`)
-  if (existing === null) return json({ ok: true }) // already gone — idempotent
+  const existing = await kv.get(`${targetUsername}:share:groupInvitation`);
+  if (existing === null) return json({ ok: true }); // already gone — idempotent
 
-  const inv = existing as { fromUsername?: string }
-  if (inv.fromUsername !== username) return json({ error: 'Not authorized' }, 403)
+  const inv = existing as { fromUsername?: string };
+  if (inv.fromUsername !== username) return json({ error: "Not authorized" }, 403);
 
-  await kv.del(`${targetUsername}:share:groupInvitation`)
-  return json({ ok: true })
+  await kv.del(`${targetUsername}:share:groupInvitation`);
+  return json({ ok: true });
 }
 
 async function handleInvitationDecline(
   body: Record<string, unknown>,
-  username: string
+  username: string,
 ): Promise<Response> {
   // Invitee rejects their own pending invitation by deleting it.
   // Idempotent — if key is already gone, still returns ok: true.
-  const existing = await kv.get(`${username}:share:groupInvitation`)
-  if (existing === null) return json({ ok: true })
+  const existing = await kv.get(`${username}:share:groupInvitation`);
+  if (existing === null) return json({ ok: true });
 
-  await kv.del(`${username}:share:groupInvitation`)
-  return json({ ok: true })
+  await kv.del(`${username}:share:groupInvitation`);
+  return json({ ok: true });
 }
 
 async function handleListGuestCitations(
@@ -346,42 +343,49 @@ async function handleListGuestCitations(
   username: string,
   expectedPrefix: string,
 ): Promise<Response> {
-  const limit = typeof body.limit === 'number' ? Math.max(1, Math.min(body.limit, 100)) : 5
-  const prefix = `${expectedPrefix}guestCitations:`
+  const limit = typeof body.limit === "number" ? Math.max(1, Math.min(body.limit, 100)) : 5;
+  const prefix = `${expectedPrefix}guestCitations:`;
 
   try {
     // Fetch all guest citation keys
-    const allKeys = await kv.keys(`${prefix}*`)
-    if (allKeys.length === 0) return json({ citations: [] })
+    const allKeys = await kv.keys(`${prefix}*`);
+    if (allKeys.length === 0) return json({ citations: [] });
 
     // Fetch all values via pipeline — a single HTTP request to Upstash.
     // We avoid kv.mget(...allKeys) spread because the SDK's mget signature requires a
     // non-empty tuple [string, ...string[]] and spreading a plain string[] from kv.keys()
     // is unreliable in Upstash SDK v1.x on Edge Runtime when the array is computed at runtime.
-    const pipeline = kv.pipeline()
+    const pipeline = kv.pipeline();
     for (const key of allKeys) {
-      pipeline.get<{ id: string; text: string; author: string; submittedAt: number }>(key)
+      pipeline.get<{ id: string; text: string; author: string; submittedAt: number }>(key);
     }
-    const values = (await pipeline.exec()) as ({ id: string; text: string; author: string; submittedAt: number } | null)[]
+    const values = (await pipeline.exec()) as ({
+      id: string;
+      text: string;
+      author: string;
+      submittedAt: number;
+    } | null)[];
 
     // Filter out nulls and sort by submittedAt descending (newest first)
     const citations = values
-      .filter((v): v is { id: string; text: string; author: string; submittedAt: number } => v !== null)
+      .filter(
+        (v): v is { id: string; text: string; author: string; submittedAt: number } => v !== null,
+      )
       .sort((a, b) => b.submittedAt - a.submittedAt)
-      .slice(0, limit)
+      .slice(0, limit);
 
-    return json({ citations })
+    return json({ citations });
   } catch (e) {
     // Root cause fix: log server-side errors so KV failures surface in Vercel logs
     // instead of being silently swallowed (causing kvListGuestCitationsLatest to return []).
-    console.error('[kv] handleListGuestCitations error:', e)
-    return json({ error: 'Internal server error' }, 500)
+    console.error("[kv] handleListGuestCitations error:", e);
+    return json({ error: "Internal server error" }, 500);
   }
 }
 
 async function handleGroupGetMembers(
   body: Record<string, unknown>,
-  username: string
+  username: string,
 ): Promise<Response> {
   const groupId = typeof body.groupId === "string" ? body.groupId : "";
   if (!groupId) return json({ error: "Missing groupId" }, 400);
@@ -426,10 +430,11 @@ export default async function handler(req: Request): Promise<Response> {
   // SECURITY: Origin check — reject requests from origins other than known app domains.
   // Accepts ALLOWED_ORIGIN (custom domain), VERCEL_PROJECT_PRODUCTION_URL (stable alias),
   // and VERCEL_URL (deployment-specific URL). If none are set, no restriction is applied (local dev).
-  const allowedOrigins = new Set<string>()
-  if (process.env.ALLOWED_ORIGIN) allowedOrigins.add(process.env.ALLOWED_ORIGIN)
-  if (process.env.VERCEL_URL) allowedOrigins.add(`https://${process.env.VERCEL_URL}`)
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+  const allowedOrigins = new Set<string>();
+  if (process.env.ALLOWED_ORIGIN) allowedOrigins.add(process.env.ALLOWED_ORIGIN);
+  if (process.env.VERCEL_URL) allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
+    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   const origin = req.headers.get("Origin");
   if (allowedOrigins.size > 0 && (!origin || !allowedOrigins.has(origin))) {
     return json({ error: "Forbidden" }, 403);
@@ -460,7 +465,8 @@ export default async function handler(req: Request): Promise<Response> {
     if (action === "del") return handleDel(body, ip, username, expectedPrefix);
     if (action === "list") return handleList(body, ip, username, expectedPrefix);
     if (action === "mget") return handleMget(body, ip, username, expectedPrefix);
-    if (action === "listGuestCitations") return handleListGuestCitations(body, ip, username, expectedPrefix);
+    if (action === "listGuestCitations")
+      return handleListGuestCitations(body, ip, username, expectedPrefix);
     if (action === "crossSet") return handleCrossSet(body, username);
     if (action === "crossRead") return handleCrossRead(body, username);
     if (action === "groupCreate") return handleGroupCreate(username);

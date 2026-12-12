@@ -35,7 +35,16 @@ export function ShortListWizardProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ShortListWizardContext.Provider value={{ session, setSession, clearSession, setStartTime, setMinutesPerWarrior, setNumberOfWarriors }}>
+    <ShortListWizardContext.Provider
+      value={{
+        session,
+        setSession,
+        clearSession,
+        setStartTime,
+        setMinutesPerWarrior,
+        setNumberOfWarriors,
+      }}
+    >
       {children}
     </ShortListWizardContext.Provider>
   )

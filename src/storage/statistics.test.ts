@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createLocalStorageMock } from '../tests/localStorageMock'
-import {
-  getStatistics,
-  saveStatistics,
-  resetStatistics,
-  recordShift,
-} from './statistics'
+import { getStatistics, saveStatistics, resetStatistics, recordShift } from './statistics'
 import type { ShiftRecord } from '../types'
 
 function makeShiftRecord(overrides: Partial<ShiftRecord> = {}): ShiftRecord {
@@ -69,7 +64,11 @@ describe('recordShift', () => {
   it('increments shifts and minutes for subsequent shifts', () => {
     const storage = createLocalStorageMock()
     recordShift('Alice', makeShiftRecord({ durationMinutes: 90 }), storage)
-    recordShift('Alice', makeShiftRecord({ durationMinutes: 60, startTime: '00:00', endTime: '01:00' }), storage)
+    recordShift(
+      'Alice',
+      makeShiftRecord({ durationMinutes: 60, startTime: '00:00', endTime: '01:00' }),
+      storage,
+    )
     const stats = getStatistics(storage)
     expect(stats.participants['Alice'].totalShifts).toBe(2)
     expect(stats.participants['Alice'].totalMinutes).toBe(150)

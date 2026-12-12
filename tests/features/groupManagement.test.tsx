@@ -118,23 +118,25 @@ describe('GroupEditScreen — member availability toggle', () => {
     await user.click(aliceBasePill)
 
     await waitFor(() => {
-      const member = getGroupById('g1')?.members.find(m => m.name === 'Alice')
+      const member = getGroupById('g1')?.members.find((m) => m.name === 'Alice')
       expect(member?.availability).toBe('home')
     })
   })
 
   it('toggles a member from home to base and autosaves', async () => {
     const user = userEvent.setup()
-    upsertGroup(makeGroup({
-      id: 'g1',
-      members: [{ id: 'm1', name: 'Alice', availability: 'home' }],
-    }))
+    upsertGroup(
+      makeGroup({
+        id: 'g1',
+        members: [{ id: 'm1', name: 'Alice', availability: 'home' }],
+      }),
+    )
     renderApp('/group/g1/edit')
 
     await user.click(screen.getByText('בית'))
 
     await waitFor(() => {
-      const member = getGroupById('g1')?.members.find(m => m.name === 'Alice')
+      const member = getGroupById('g1')?.members.find((m) => m.name === 'Alice')
       expect(member?.availability).toBe('base')
     })
   })
@@ -156,7 +158,7 @@ describe('GroupEditScreen — rename member', () => {
     await user.keyboard('{Enter}')
 
     await waitFor(() => {
-      const member = getGroupById('g1')?.members.find(m => m.id === 'm1')
+      const member = getGroupById('g1')?.members.find((m) => m.id === 'm1')
       expect(member?.name).toBe('Alicia')
     })
   })
@@ -174,7 +176,7 @@ describe('GroupEditScreen — add member', () => {
     await waitFor(() => {
       const group = getGroupById('g1')
       expect(group?.members).toHaveLength(3)
-      const charlie = group?.members.find(m => m.name === 'Charlie')
+      const charlie = group?.members.find((m) => m.name === 'Charlie')
       expect(charlie?.availability).toBe('base')
     })
   })
@@ -248,9 +250,9 @@ describe('GroupEditScreen — bulk add members', () => {
     await waitFor(() => {
       const group = getGroupById('g1')
       expect(group?.members).toHaveLength(5)
-      expect(group?.members.map(m => m.name)).toContain('Charlie')
-      expect(group?.members.map(m => m.name)).toContain('David')
-      expect(group?.members.map(m => m.name)).toContain('Eve')
+      expect(group?.members.map((m) => m.name)).toContain('Charlie')
+      expect(group?.members.map((m) => m.name)).toContain('David')
+      expect(group?.members.map((m) => m.name)).toContain('Eve')
     })
   })
 
@@ -270,7 +272,7 @@ describe('GroupEditScreen — bulk add members', () => {
     await waitFor(() => {
       const group = getGroupById('g1')
       expect(group?.members).toHaveLength(5)
-      expect(group?.members.map(m => m.name)).toEqual(['Alice', 'Bob', 'Frank', 'Grace', 'Henry'])
+      expect(group?.members.map((m) => m.name)).toEqual(['Alice', 'Bob', 'Frank', 'Grace', 'Henry'])
     })
   })
 
@@ -309,7 +311,7 @@ describe('GroupEditScreen — bulk add members', () => {
     await waitFor(() => {
       const group = getGroupById('g1')
       expect(group?.members).toHaveLength(3)
-      expect(group?.members.map(m => m.name)).toEqual(['Alice', 'Bob', 'charlie'])
+      expect(group?.members.map((m) => m.name)).toEqual(['Alice', 'Bob', 'charlie'])
     })
   })
 
@@ -330,7 +332,7 @@ describe('GroupEditScreen — bulk add members', () => {
       // After adding, the member should be saved
       const group = getGroupById('g1')
       expect(group?.members).toHaveLength(3)
-      expect(group?.members.map(m => m.name)).toContain('Charlie')
+      expect(group?.members.map((m) => m.name)).toContain('Charlie')
       // After adding and closing, should be back to 2 textboxes (group name + add input)
       expect(screen.getAllByRole('textbox')).toHaveLength(2)
     })
@@ -351,8 +353,8 @@ describe('GroupEditScreen — bulk add members', () => {
 
     await waitFor(() => {
       const group = getGroupById('g1')
-      const charlie = group?.members.find(m => m.name === 'Charlie')
-      const david = group?.members.find(m => m.name === 'David')
+      const charlie = group?.members.find((m) => m.name === 'Charlie')
+      const david = group?.members.find((m) => m.name === 'David')
       expect(charlie?.availability).toBe('base')
       expect(charlie?.role).toBe('warrior')
       expect(david?.availability).toBe('base')

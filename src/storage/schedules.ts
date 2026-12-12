@@ -17,8 +17,11 @@ export function saveSchedules(schedules: Schedule[], storage: Storage = window.l
   storage.setItem(KEY, JSON.stringify(schedules))
 }
 
-export function getScheduleById(id: string, storage: Storage = window.localStorage): Schedule | undefined {
-  return getSchedules(storage).find(s => s.id === id)
+export function getScheduleById(
+  id: string,
+  storage: Storage = window.localStorage,
+): Schedule | undefined {
+  return getSchedules(storage).find((s) => s.id === id)
 }
 
 export function addSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {
@@ -30,18 +33,32 @@ export function addSchedule(schedule: Schedule, storage: Storage = window.localS
 
 export function deleteSchedule(id: string, storage: Storage = window.localStorage): void {
   const schedule = getScheduleById(id, storage)
-  saveSchedules(getSchedules(storage).filter(s => s.id !== id), storage)
+  saveSchedules(
+    getSchedules(storage).filter((s) => s.id !== id),
+    storage,
+  )
   if (schedule) void kvDel('schedules:' + schedule.groupId + ':' + id)
 }
 
-export function updateScheduleName(id: string, name: string, storage: Storage = window.localStorage): void {
-  saveSchedules(getSchedules(storage).map(s => s.id === id ? { ...s, name } : s), storage)
+export function updateScheduleName(
+  id: string,
+  name: string,
+  storage: Storage = window.localStorage,
+): void {
+  saveSchedules(
+    getSchedules(storage).map((s) => (s.id === id ? { ...s, name } : s)),
+    storage,
+  )
   const updated = getScheduleById(id, storage)
   if (updated) void kvSet('schedules:' + updated.groupId + ':' + id, updated)
 }
 
-export function updateScheduleCustomText(id: string, text: string | undefined, storage: Storage = window.localStorage): void {
-  const schedules = getSchedules(storage).map(s => {
+export function updateScheduleCustomText(
+  id: string,
+  text: string | undefined,
+  storage: Storage = window.localStorage,
+): void {
+  const schedules = getSchedules(storage).map((s) => {
     if (s.id !== id) return s
     const updated = { ...s }
     if (text === undefined) {
@@ -58,7 +75,7 @@ export function updateScheduleCustomText(id: string, text: string | undefined, s
 
 export function upsertSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {
   const schedules = getSchedules(storage)
-  const idx = schedules.findIndex(s => s.id === schedule.id)
+  const idx = schedules.findIndex((s) => s.id === schedule.id)
   if (idx >= 0) {
     schedules[idx] = schedule
   } else {

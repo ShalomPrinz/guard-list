@@ -56,8 +56,14 @@ function AuthenticatedApp() {
               <Route path="/schedule/new/step4" element={<Step4_Review />} />
               <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
               <Route path="/schedule/:scheduleId/continue" element={<ContinueRoundScreen />} />
-              <Route path="/schedule/:scheduleId/unite-picker" element={<UniteListPickerScreen />} />
-              <Route path="/schedule/:scheduleId/unite/:targetScheduleId" element={<UniteScreen />} />
+              <Route
+                path="/schedule/:scheduleId/unite-picker"
+                element={<UniteListPickerScreen />}
+              />
+              <Route
+                path="/schedule/:scheduleId/unite/:targetScheduleId"
+                element={<UniteScreen />}
+              />
               <Route path="/statistics" element={<StatisticsScreen />} />
               <Route path="/statistics/:participantName" element={<ParticipantHistoryScreen />} />
               <Route path="/standby" element={<StandbyScreen />} />

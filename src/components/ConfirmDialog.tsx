@@ -8,7 +8,13 @@ interface Props {
   onCancel: () => void
 }
 
-export default function ConfirmDialog({ message, confirmLabel = 'מחיקה', confirmVariant = 'danger', onConfirm, onCancel }: Props) {
+export default function ConfirmDialog({
+  message,
+  confirmLabel = 'מחיקה',
+  confirmVariant = 'danger',
+  onConfirm,
+  onCancel,
+}: Props) {
   const confirmClass =
     confirmVariant === 'primary'
       ? 'bg-blue-600 active:bg-blue-700 dark:bg-blue-500 dark:active:bg-blue-600'

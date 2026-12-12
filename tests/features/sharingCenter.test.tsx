@@ -38,7 +38,8 @@ const mockKvGet = vi.fn()
 const mockKvDel = vi.fn()
 const mockKvGroupGetMembers = vi.fn()
 const mockKvGroupJoin = vi.fn()
-const mockKvListGuestCitationsLatest = vi.fn<(limit?: number) => Promise<GuestCitationSubmission[]>>()
+const mockKvListGuestCitationsLatest =
+  vi.fn<(limit?: number) => Promise<GuestCitationSubmission[]>>()
 const mockKvDeleteGuestCitation = vi.fn<(id: string) => Promise<void>>()
 const mockKvInvitationCancel = vi.fn<(targetUsername: string) => Promise<void>>()
 
@@ -50,7 +51,8 @@ vi.mock('@/storage/cloudStorage', async (importOriginal) => {
     kvDel: (...args: unknown[]) => mockKvDel(...args),
     kvGroupGetMembers: (...args: unknown[]) => mockKvGroupGetMembers(...args),
     kvGroupJoin: (...args: unknown[]) => mockKvGroupJoin(...args),
-    kvListGuestCitationsLatest: (...args: unknown[]) => mockKvListGuestCitationsLatest(...(args as [number | undefined])),
+    kvListGuestCitationsLatest: (...args: unknown[]) =>
+      mockKvListGuestCitationsLatest(...(args as [number | undefined])),
     kvDeleteGuestCitation: (...args: unknown[]) => mockKvDeleteGuestCitation(...(args as [string])),
     kvInvitationCancel: (...args: unknown[]) => mockKvInvitationCancel(...(args as [string])),
     kvGroupLeave: vi.fn().mockResolvedValue('ok'),
@@ -192,7 +194,8 @@ describe('SharingCenterScreen — in a group', () => {
 describe('SharingCenterScreen — notifications', () => {
   it('shows accept notification banner when someone joined', async () => {
     mockKvGet.mockImplementation((key: string) => {
-      if (key === 'share:acceptNotification') return Promise.resolve({ byUsername: 'david', groupId: 'group-1', at: Date.now() })
+      if (key === 'share:acceptNotification')
+        return Promise.resolve({ byUsername: 'david', groupId: 'group-1', at: Date.now() })
       return Promise.resolve(null)
     })
     mockKvGroupGetMembers.mockResolvedValue(['currentuser', 'david'])
@@ -207,7 +210,8 @@ describe('SharingCenterScreen — notifications', () => {
 
   it('shows rejection notification banner when invitation was declined', async () => {
     mockKvGet.mockImplementation((key: string) => {
-      if (key === 'share:rejectionNotification') return Promise.resolve({ byUsername: 'eve', groupId: 'group-1', at: Date.now() })
+      if (key === 'share:rejectionNotification')
+        return Promise.resolve({ byUsername: 'eve', groupId: 'group-1', at: Date.now() })
       return Promise.resolve(null)
     })
 
@@ -220,7 +224,8 @@ describe('SharingCenterScreen — notifications', () => {
 
   it('dismisses notification banner on ✕ click', async () => {
     mockKvGet.mockImplementation((key: string) => {
-      if (key === 'share:rejectionNotification') return Promise.resolve({ byUsername: 'eve', groupId: 'group-1', at: Date.now() })
+      if (key === 'share:rejectionNotification')
+        return Promise.resolve({ byUsername: 'eve', groupId: 'group-1', at: Date.now() })
       return Promise.resolve(null)
     })
 
@@ -275,7 +280,8 @@ describe('loadSharingCenterUpdates', () => {
 
   it('returns acceptedBy and clears outgoing invitation when accept notification found', async () => {
     mockKvGet.mockImplementation((key: string) => {
-      if (key === 'share:acceptNotification') return Promise.resolve({ byUsername: 'frank', groupId: 'g1', at: Date.now() })
+      if (key === 'share:acceptNotification')
+        return Promise.resolve({ byUsername: 'frank', groupId: 'g1', at: Date.now() })
       return Promise.resolve(null)
     })
     mockKvGroupGetMembers.mockResolvedValue(['currentuser', 'frank'])
@@ -292,7 +298,8 @@ describe('loadSharingCenterUpdates', () => {
 
   it('returns rejectedBy and clears outgoing invitation when rejection notification found', async () => {
     mockKvGet.mockImplementation((key: string) => {
-      if (key === 'share:rejectionNotification') return Promise.resolve({ byUsername: 'grace', groupId: 'g1', at: Date.now() })
+      if (key === 'share:rejectionNotification')
+        return Promise.resolve({ byUsername: 'grace', groupId: 'g1', at: Date.now() })
       return Promise.resolve(null)
     })
     setOutgoingInvitation({ toUsername: 'grace', groupId: 'g1', sentAt: Date.now() })
@@ -462,8 +469,17 @@ describe('SharingCenterScreen — decline invitation immediately updates UI', ()
 
 // ─── Guest link section ───────────────────────────────────────────────────────
 
-function makeSubmission(id: string, overrides: Partial<GuestCitationSubmission> = {}): GuestCitationSubmission {
-  return { id, text: `submission-text-${id}`, author: `מחבר-${id}`, submittedAt: 1700000000000, ...overrides }
+function makeSubmission(
+  id: string,
+  overrides: Partial<GuestCitationSubmission> = {},
+): GuestCitationSubmission {
+  return {
+    id,
+    text: `submission-text-${id}`,
+    author: `מחבר-${id}`,
+    submittedAt: 1700000000000,
+    ...overrides,
+  }
 }
 
 describe('SharingCenterScreen — guest link section', () => {
@@ -485,9 +501,7 @@ describe('SharingCenterScreen — guest link section', () => {
     await user.click(screen.getByRole('button', { name: '📋 העתק קישור' }))
 
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(
-        expect.stringContaining('/guest/currentuser'),
-      )
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/guest/currentuser'))
     })
   })
 
@@ -506,15 +520,18 @@ describe('SharingCenterScreen — guest link section', () => {
 
     await waitFor(() => {
       const url: string = writeText.mock.calls[0][0] as string
-      expect(url).toContain('%20')          // space must be percent-encoded
-      expect(url).not.toMatch(/ /)          // no literal space in URL
+      expect(url).toContain('%20') // space must be percent-encoded
+      expect(url).not.toMatch(/ /) // no literal space in URL
       expect(url).toContain(encodeURIComponent('יהונתן כהן'))
     })
   })
 
   it('"העתק קישור" shows "הועתק!" after clipboard write', async () => {
     const user = userEvent.setup()
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    })
     renderSharingCenter()
 
     await waitFor(() => screen.getByRole('button', { name: '📋 העתק קישור' }))
@@ -540,7 +557,11 @@ describe('SharingCenterScreen — guest inbox', () => {
     const user = userEvent.setup()
     let resolve!: (v: GuestCitationSubmission[]) => void
     // openInbox call stays pending to observe loading state
-    mockKvListGuestCitationsLatest.mockReturnValueOnce(new Promise(r => { resolve = r }))
+    mockKvListGuestCitationsLatest.mockReturnValueOnce(
+      new Promise((r) => {
+        resolve = r
+      }),
+    )
     renderSharingCenter()
 
     await waitFor(() => screen.getByText('לבחירת ציטוטים שהתקבלו מהטופס'))
@@ -580,10 +601,7 @@ describe('SharingCenterScreen — guest inbox', () => {
 
   it('shows "קבל הכל" only when more than one submission', async () => {
     const user = userEvent.setup()
-    mockKvListGuestCitationsLatest.mockResolvedValue([
-      makeSubmission('s1'),
-      makeSubmission('s2'),
-    ])
+    mockKvListGuestCitationsLatest.mockResolvedValue([makeSubmission('s1'), makeSubmission('s2')])
     renderSharingCenter()
 
     await waitFor(() => screen.getByText('לבחירת ציטוטים שהתקבלו מהטופס'))
@@ -688,7 +706,9 @@ describe('SharingCenterScreen — guest inbox', () => {
   it('אשר with member link saves author link', async () => {
     const user = userEvent.setup()
     upsertGroup({
-      id: 'g1', name: 'מחלקה', createdAt: new Date().toISOString(),
+      id: 'g1',
+      name: 'מחלקה',
+      createdAt: new Date().toISOString(),
       members: [{ id: 'm1', name: 'יוסי ישראלי', availability: 'base' }],
     })
     mockKvListGuestCitationsLatest.mockResolvedValue([
@@ -984,7 +1004,7 @@ describe('SharingCenterScreen — guest citation createdByUsername attribution',
     await waitFor(() => {
       const saved = getCitations()
       expect(saved).toHaveLength(2)
-      expect(saved.every(c => c.createdByUsername === 'currentuser')).toBe(true)
+      expect(saved.every((c) => c.createdByUsername === 'currentuser')).toBe(true)
     })
   })
 })
@@ -1020,7 +1040,11 @@ describe('sendGroupInvitation — group rollback on invite failure', () => {
 
   it('does not roll back pre-existing group when invite fails', async () => {
     const { kvCrossSet, kvGroupLeave } = await import('@/storage/cloudStorage')
-    setLocalGroup({ groupId: 'grp-existing', members: ['currentuser', 'bob'], joinedAt: Date.now() })
+    setLocalGroup({
+      groupId: 'grp-existing',
+      members: ['currentuser', 'bob'],
+      joinedAt: Date.now(),
+    })
     vi.mocked(kvCrossSet).mockResolvedValue('target_not_found')
 
     const result = await sendGroupInvitation('ghost')

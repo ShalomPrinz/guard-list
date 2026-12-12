@@ -141,4 +141,3 @@ describe('Two time-based stations', () => {
     })
   })
 })
-

@@ -152,7 +152,6 @@ describe('Step4_Review — schedule creation', () => {
       expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
     })
   })
-
 })
 
 describe('Step4_Review — back button ordering persistence', () => {

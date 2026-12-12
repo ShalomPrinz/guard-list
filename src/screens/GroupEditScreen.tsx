@@ -24,9 +24,15 @@ export default function GroupEditScreen() {
   const isFirstMount = useRef(true)
 
   useEffect(() => {
-    if (!groupId) { setNotFound(true); return }
+    if (!groupId) {
+      setNotFound(true)
+      return
+    }
     const found = getGroupById(groupId)
-    if (!found) { setNotFound(true); return }
+    if (!found) {
+      setNotFound(true)
+      return
+    }
     setGroup(found)
   }, [groupId])
 
@@ -39,24 +45,27 @@ export default function GroupEditScreen() {
 
   useEffect(() => {
     if (!group) return
-    if (isFirstMount.current) { isFirstMount.current = false; return }
+    if (isFirstMount.current) {
+      isFirstMount.current = false
+      return
+    }
     upsertGroup(group)
     showSaved()
   }, [group, showSaved])
 
   function updateGroupName(name: string) {
-    setGroup(prev => prev ? { ...prev, name } : prev)
+    setGroup((prev) => (prev ? { ...prev, name } : prev))
   }
 
   function toggleAvailability(memberId: string) {
-    setGroup(prev => {
+    setGroup((prev) => {
       if (!prev) return prev
       return {
         ...prev,
-        members: prev.members.map(m =>
+        members: prev.members.map((m) =>
           m.id === memberId
             ? { ...m, availability: m.availability === 'base' ? 'home' : 'base' }
-            : m
+            : m,
         ),
       }
     })
@@ -70,23 +79,24 @@ export default function GroupEditScreen() {
 
   function commitRename(memberId: string) {
     const trimmed = editingValue.trim()
-    if (!trimmed) { setEditingMemberId(null); return }
-    setGroup(prev => {
+    if (!trimmed) {
+      setEditingMemberId(null)
+      return
+    }
+    setGroup((prev) => {
       if (!prev) return prev
       return {
         ...prev,
-        members: prev.members.map(m =>
-          m.id === memberId ? { ...m, name: trimmed } : m
-        ),
+        members: prev.members.map((m) => (m.id === memberId ? { ...m, name: trimmed } : m)),
       }
     })
     setEditingMemberId(null)
   }
 
   function deleteMember(memberId: string) {
-    setGroup(prev => {
+    setGroup((prev) => {
       if (!prev) return prev
-      return { ...prev, members: prev.members.filter(m => m.id !== memberId) }
+      return { ...prev, members: prev.members.filter((m) => m.id !== memberId) }
     })
     setConfirmDeleteMember(null)
   }
@@ -94,20 +104,23 @@ export default function GroupEditScreen() {
   function addMember() {
     const name = newMemberName.trim()
     if (!name) return
-    const exists = group?.members.some(m => m.name.toLowerCase() === name.toLowerCase())
-    if (exists) { setNewMemberName(''); return }
+    const exists = group?.members.some((m) => m.name.toLowerCase() === name.toLowerCase())
+    if (exists) {
+      setNewMemberName('')
+      return
+    }
     const member: Member = { id: crypto.randomUUID(), name, availability: 'base', role: 'warrior' }
-    setGroup(prev => prev ? { ...prev, members: [...prev.members, member] } : prev)
+    setGroup((prev) => (prev ? { ...prev, members: [...prev.members, member] } : prev))
     setNewMemberName('')
   }
 
   function handleBulkAdd() {
     const parsed = parseNames(bulkText)
-    const existingNames = group?.members.map(m => m.name.toLowerCase()) ?? []
+    const existingNames = group?.members.map((m) => m.name.toLowerCase()) ?? []
 
     const newMembers = parsed
-      .filter(name => !existingNames.includes(name.toLowerCase()))
-      .map(name => ({
+      .filter((name) => !existingNames.includes(name.toLowerCase()))
+      .map((name) => ({
         id: crypto.randomUUID(),
         name,
         availability: 'base' as const,
@@ -115,7 +128,7 @@ export default function GroupEditScreen() {
       }))
 
     if (newMembers.length > 0) {
-      setGroup(prev => prev ? { ...prev, members: [...prev.members, ...newMembers] } : prev)
+      setGroup((prev) => (prev ? { ...prev, members: [...prev.members, ...newMembers] } : prev))
     }
     setBulkText('')
     setShowBulk(false)
@@ -125,21 +138,26 @@ export default function GroupEditScreen() {
     return (
       <div className="mx-auto max-w-lg px-4 py-6">
         <p className="text-gray-500 dark:text-gray-400">קבוצה לא נמצאה.</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-blue-600 dark:text-blue-400">חזרה</button>
+        <button onClick={() => navigate('/')} className="mt-4 text-blue-600 dark:text-blue-400">
+          חזרה
+        </button>
       </div>
     )
   }
 
   if (!group) return null
 
-  const baseCount = group.members.filter(m => m.availability === 'base').length
+  const baseCount = group.members.filter((m) => m.availability === 'base').length
   const homeCount = group.members.length - baseCount
-  const commanders = group.members.filter(m => (m.role ?? 'warrior') === 'commander')
-  const warriors = group.members.filter(m => (m.role ?? 'warrior') === 'warrior')
+  const commanders = group.members.filter((m) => (m.role ?? 'warrior') === 'commander')
+  const warriors = group.members.filter((m) => (m.role ?? 'warrior') === 'warrior')
 
   function renderMemberRow(member: Member) {
     return (
-      <li key={member.id} className="flex items-center gap-2 rounded-2xl bg-gray-50 px-4 py-2.5 dark:bg-gray-800">
+      <li
+        key={member.id}
+        className="flex items-center gap-2 rounded-2xl bg-gray-50 px-4 py-2.5 dark:bg-gray-800"
+      >
         {/* Availability toggle */}
         <AvailabilityToggle
           status={member.availability}
@@ -151,9 +169,9 @@ export default function GroupEditScreen() {
           <input
             ref={editInputRef}
             value={editingValue}
-            onChange={e => setEditingValue(e.target.value)}
+            onChange={(e) => setEditingValue(e.target.value)}
             onBlur={() => commitRename(member.id)}
-            onKeyDown={e => {
+            onKeyDown={(e) => {
               if (e.key === 'Enter') commitRename(member.id)
               if (e.key === 'Escape') setEditingMemberId(null)
             }}
@@ -207,7 +225,7 @@ export default function GroupEditScreen() {
       <input
         type="text"
         value={group.name}
-        onChange={e => updateGroupName(e.target.value)}
+        onChange={(e) => updateGroupName(e.target.value)}
         className="mb-6 w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
       />
 
@@ -228,24 +246,26 @@ export default function GroupEditScreen() {
 
       {/* Commanders section */}
       <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">מפקדים</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          מפקדים
+        </h3>
         {commanders.length === 0 ? (
           <p className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-400 dark:bg-gray-800 dark:text-gray-500">
             לא נבחרו מפקדים
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {commanders.map(member => renderMemberRow(member))}
+            {commanders.map((member) => renderMemberRow(member))}
           </ul>
         )}
       </div>
 
       {/* Warriors section */}
       <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">לוחמים</h3>
-        <ul className="flex flex-col gap-2">
-          {warriors.map(member => renderMemberRow(member))}
-        </ul>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          לוחמים
+        </h3>
+        <ul className="flex flex-col gap-2">{warriors.map((member) => renderMemberRow(member))}</ul>
       </div>
 
       {/* Add member */}
@@ -253,8 +273,10 @@ export default function GroupEditScreen() {
         <input
           type="text"
           value={newMemberName}
-          onChange={e => setNewMemberName(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') addMember() }}
+          onChange={(e) => setNewMemberName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') addMember()
+          }}
           placeholder="הוסף חבר…"
           className="min-w-0 flex-1 rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
         />
@@ -280,7 +302,7 @@ export default function GroupEditScreen() {
         <div className="mb-4">
           <textarea
             value={bulkText}
-            onChange={e => setBulkText(e.target.value)}
+            onChange={(e) => setBulkText(e.target.value)}
             placeholder="שם, שם, שם\nאו שורה לכל חבר"
             rows={5}
             className="mb-2 w-full resize-none rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
@@ -304,7 +326,6 @@ export default function GroupEditScreen() {
           onCancel={() => setConfirmDeleteMember(null)}
         />
       )}
-
     </div>
   )
 }

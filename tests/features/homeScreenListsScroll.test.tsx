@@ -42,9 +42,7 @@ function createTestGroup(): Group {
   return {
     id: 'test-group',
     name: 'Test Group',
-    members: [
-      { id: 'member-1', name: 'Alice', availability: 'base', role: 'warrior' },
-    ],
+    members: [{ id: 'member-1', name: 'Alice', availability: 'base', role: 'warrior' }],
     createdAt: new Date().toISOString(),
   }
 }
@@ -53,7 +51,7 @@ function renderHomeScreen() {
   return render(
     <BrowserRouter>
       <HomeScreen />
-    </BrowserRouter>
+    </BrowserRouter>,
   )
 }
 

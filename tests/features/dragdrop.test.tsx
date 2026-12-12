@@ -56,11 +56,11 @@ function renderApp() {
     <WizardProvider>
       <MemoryRouter initialEntries={['/schedule/new/step1']}>
         <Routes>
-          <Route path='/schedule/new/step1' element={<Step1_Stations />} />
-          <Route path='/schedule/new/step2' element={<Step2_Time />} />
-          <Route path='/schedule/new/step3' element={<Step3_Order />} />
-          <Route path='/schedule/new/step4' element={<Step4_Review />} />
-          <Route path='/schedule/:scheduleId/result' element={<div>תוצאה</div>} />
+          <Route path="/schedule/new/step1" element={<Step1_Stations />} />
+          <Route path="/schedule/new/step2" element={<Step2_Time />} />
+          <Route path="/schedule/new/step3" element={<Step3_Order />} />
+          <Route path="/schedule/new/step4" element={<Step4_Review />} />
+          <Route path="/schedule/:scheduleId/result" element={<div>תוצאה</div>} />
         </Routes>
       </MemoryRouter>
     </WizardProvider>,
@@ -281,7 +281,7 @@ describe('Drag order — keyboard drag produces correct final order', () => {
     await navigateToStep3(user)
 
     // Record initial names in order
-    const initialNames = screen.getAllByLabelText('גרור').map(h => {
+    const initialNames = screen.getAllByLabelText('גרור').map((h) => {
       const row = h.closest('div') as HTMLElement
       return row.textContent ?? ''
     })
@@ -293,7 +293,7 @@ describe('Drag order — keyboard drag produces correct final order', () => {
     await user.keyboard('{Escape}') // Escape: cancel drag
 
     // Names should remain in the same order after cancel
-    const namesAfterCancel = screen.getAllByLabelText('גרור').map(h => {
+    const namesAfterCancel = screen.getAllByLabelText('גרור').map((h) => {
       const row = h.closest('div') as HTMLElement
       return row.textContent ?? ''
     })
@@ -358,12 +358,12 @@ describe('Step4_Review — multi-station DnD', () => {
    */
 
   async function navigateToStep4TwoStations(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('button', { name: '2' }))     // select 2 stations
-    await user.click(screen.getByText('הבא →'))                     // step1 → step2
+    await user.click(screen.getByRole('button', { name: '2' })) // select 2 stations
+    await user.click(screen.getByText('הבא →')) // step1 → step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))                     // step2 → step3
-    await user.click(screen.getByText('הבא →'))                     // step3 → step4
+    await user.click(screen.getByText('הבא →')) // step2 → step3
+    await user.click(screen.getByText('הבא →')) // step3 → step4
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
   }
 
@@ -390,16 +390,16 @@ describe('Step4_Review — multi-station DnD', () => {
 
     // Record the initial text content of all drag handle rows
     const handlesBefore = screen.getAllByLabelText('גרור לסידור מחדש')
-    const orderBefore = handlesBefore.map(h => h.closest('div')?.textContent ?? '')
+    const orderBefore = handlesBefore.map((h) => h.closest('div')?.textContent ?? '')
 
     // Start a keyboard drag on the first handle and immediately cancel
     handlesBefore[0].focus()
-    await user.keyboard(' ')          // Space: pick up
-    await user.keyboard('{Escape}')   // Escape: cancel
+    await user.keyboard(' ') // Space: pick up
+    await user.keyboard('{Escape}') // Escape: cancel
 
     // Order must be identical after cancel
     const handlesAfter = screen.getAllByLabelText('גרור לסידור מחדש')
-    const orderAfter = handlesAfter.map(h => h.closest('div')?.textContent ?? '')
+    const orderAfter = handlesAfter.map((h) => h.closest('div')?.textContent ?? '')
     expect(orderAfter).toEqual(orderBefore)
   })
 })

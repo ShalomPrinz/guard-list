@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 
 interface TimePickerProps {
-  value: string           // "HH:MM"
+  value: string // "HH:MM"
   onChange: (value: string) => void
   className?: string
 }
@@ -40,7 +40,9 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Keep display in sync when value changes from outside
-  useEffect(() => { setInputVal(pad(value)) }, [value])
+  useEffect(() => {
+    setInputVal(pad(value))
+  }, [value])
 
   function commit(raw: string) {
     const n = parseInt(raw, 10)
@@ -52,16 +54,20 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'ArrowUp')   { e.preventDefault(); onChange(value === max ? min : value + 1) }
-    if (e.key === 'ArrowDown') { e.preventDefault(); onChange(value === min ? max : value - 1) }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      onChange(value === max ? min : value + 1)
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      onChange(value === min ? max : value - 1)
+    }
     if (e.key === 'Enter' || e.key === 'Tab') commit(inputVal)
   }
 
   function handleWheel(e: React.WheelEvent) {
     e.preventDefault()
-    onChange(e.deltaY < 0
-      ? (value === max ? min : value + 1)
-      : (value === min ? max : value - 1))
+    onChange(e.deltaY < 0 ? (value === max ? min : value + 1) : value === min ? max : value - 1)
   }
 
   return (
@@ -72,8 +78,8 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
       pattern="[0-9]*"
       aria-label={ariaLabel}
       value={inputVal}
-      onChange={e => setInputVal(e.target.value)}
-      onBlur={e => commit(e.target.value)}
+      onChange={(e) => setInputVal(e.target.value)}
+      onBlur={(e) => commit(e.target.value)}
       onFocus={() => inputRef.current?.select()}
       onKeyDown={handleKeyDown}
       onWheel={handleWheel}
@@ -88,9 +94,12 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
 export default function TimePicker({ value, onChange, className = '' }: TimePickerProps) {
   const [hours, minutes] = parseHHMM(value)
 
-  const emit = useCallback((h: number, m: number) => {
-    onChange(`${pad(h)}:${pad(m)}`)
-  }, [onChange])
+  const emit = useCallback(
+    (h: number, m: number) => {
+      onChange(`${pad(h)}:${pad(m)}`)
+    },
+    [onChange],
+  )
 
   // ── Mobile: native time input ────────────────────────────────────────────
   if (IS_COARSE) {
@@ -98,7 +107,7 @@ export default function TimePicker({ value, onChange, className = '' }: TimePick
       <input
         type="time"
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         className={`w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600 ${className}`}
       />
     )
@@ -114,16 +123,18 @@ export default function TimePicker({ value, onChange, className = '' }: TimePick
         value={hours}
         min={0}
         max={23}
-        onChange={h => emit(h, minutes)}
+        onChange={(h) => emit(h, minutes)}
         label="שעות"
         aria-label="שעות"
       />
-      <span className="select-none px-0.5 text-base font-bold text-gray-500 dark:text-gray-400">:</span>
+      <span className="select-none px-0.5 text-base font-bold text-gray-500 dark:text-gray-400">
+        :
+      </span>
       <Spinner
         value={minutes}
         min={0}
         max={59}
-        onChange={m => emit(hours, m)}
+        onChange={(m) => emit(hours, m)}
         label="דקות"
         aria-label="דקות"
       />

@@ -9,7 +9,11 @@ import CitationsScreen from '@/screens/CitationsScreen'
 import StatisticsScreen from '@/screens/StatisticsScreen'
 import { createLocalStorageMock } from '@/tests/localStorageMock'
 import { getCitations, upsertCitation, deleteCitation, markCitationUsed } from '@/storage/citations'
-import { getCitationAuthorLinks, saveCitationAuthorLink, skipCitationAuthorLink } from '@/storage/citationAuthorLinks'
+import {
+  getCitationAuthorLinks,
+  saveCitationAuthorLink,
+  skipCitationAuthorLink,
+} from '@/storage/citationAuthorLinks'
 import { upsertGroup } from '@/storage/groups'
 import { formatAuthorName, pickRandomCitation } from '@/logic/citations'
 import type { Citation } from '@/types'
@@ -23,7 +27,6 @@ vi.mock('@/storage/cloudStorage', async (importOriginal) => {
     syncFromCloud: vi.fn().mockResolvedValue(undefined),
   }
 })
-
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -310,7 +313,9 @@ describe('StatisticsScreen tabs', () => {
     const user = userEvent.setup()
     // Set up group with member
     upsertGroup({
-      id: 'g1', name: 'מחלקה', createdAt: new Date().toISOString(),
+      id: 'g1',
+      name: 'מחלקה',
+      createdAt: new Date().toISOString(),
       members: [{ id: 'm1', name: 'יוסי ישראלי', availability: 'base' }],
     })
     // Link "י. ישראלי" to member m1
@@ -329,7 +334,9 @@ describe('StatisticsScreen tabs', () => {
   it('falls back to name matching when no link exists', async () => {
     const user = userEvent.setup()
     upsertGroup({
-      id: 'g1', name: 'מחלקה', createdAt: new Date().toISOString(),
+      id: 'g1',
+      name: 'מחלקה',
+      createdAt: new Date().toISOString(),
       members: [{ id: 'm1', name: 'יוסי ישראלי', availability: 'base' }],
     })
     // No explicit link — citation author matches warrior's formatted name
@@ -344,7 +351,9 @@ describe('StatisticsScreen tabs', () => {
   it('hides warrior in citations tab when link is "skip"', async () => {
     const user = userEvent.setup()
     upsertGroup({
-      id: 'g1', name: 'מחלקה', createdAt: new Date().toISOString(),
+      id: 'g1',
+      name: 'מחלקה',
+      createdAt: new Date().toISOString(),
       members: [{ id: 'm1', name: 'יוסי ישראלי', availability: 'base' }],
     })
     skipCitationAuthorLink('י. ישראלי')
@@ -407,4 +416,3 @@ describe('citationAuthorLinks storage', () => {
     expect(links['א. כהן'] === undefined).toBe(false)
   })
 })
-

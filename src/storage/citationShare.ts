@@ -13,7 +13,11 @@ const KEY_DELETE_LOG = 'share:deleteLog'
 export function getLocalGroup(storage: Storage = window.localStorage): SharingGroup | null {
   const raw = storage.getItem(KEY_GROUP)
   if (!raw) return null
-  try { return JSON.parse(raw) as SharingGroup } catch { return null }
+  try {
+    return JSON.parse(raw) as SharingGroup
+  } catch {
+    return null
+  }
 }
 
 export function setLocalGroup(group: SharingGroup, storage: Storage = window.localStorage): void {
@@ -27,13 +31,22 @@ export function clearLocalGroup(storage: Storage = window.localStorage): void {
 
 // ─── share:groupInvitation ───────────────────────────────────────────────────
 
-export function getLocalGroupInvitation(storage: Storage = window.localStorage): GroupInvitation | null {
+export function getLocalGroupInvitation(
+  storage: Storage = window.localStorage,
+): GroupInvitation | null {
   const raw = storage.getItem(KEY_GROUP_INVITATION)
   if (!raw) return null
-  try { return JSON.parse(raw) as GroupInvitation } catch { return null }
+  try {
+    return JSON.parse(raw) as GroupInvitation
+  } catch {
+    return null
+  }
 }
 
-export function setLocalGroupInvitation(inv: GroupInvitation, storage: Storage = window.localStorage): void {
+export function setLocalGroupInvitation(
+  inv: GroupInvitation,
+  storage: Storage = window.localStorage,
+): void {
   storage.setItem(KEY_GROUP_INVITATION, JSON.stringify(inv))
 }
 
@@ -43,13 +56,22 @@ export function clearLocalGroupInvitation(storage: Storage = window.localStorage
 
 // ─── share:outgoingInvitation ─────────────────────────────────────────────────
 
-export function getOutgoingInvitation(storage: Storage = window.localStorage): { toUsername: string; groupId: string; sentAt: number } | null {
+export function getOutgoingInvitation(
+  storage: Storage = window.localStorage,
+): { toUsername: string; groupId: string; sentAt: number } | null {
   const raw = storage.getItem(KEY_OUTGOING_INVITATION)
   if (!raw) return null
-  try { return JSON.parse(raw) } catch { return null }
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
 }
 
-export function setOutgoingInvitation(inv: { toUsername: string; groupId: string; sentAt: number }, storage: Storage = window.localStorage): void {
+export function setOutgoingInvitation(
+  inv: { toUsername: string; groupId: string; sentAt: number },
+  storage: Storage = window.localStorage,
+): void {
   storage.setItem(KEY_OUTGOING_INVITATION, JSON.stringify(inv))
 }
 
@@ -62,10 +84,17 @@ export function clearOutgoingInvitation(storage: Storage = window.localStorage):
 export function getDeleteLog(storage: Storage = window.localStorage): string[] {
   const raw = storage.getItem(KEY_DELETE_LOG)
   if (!raw) return []
-  try { return JSON.parse(raw) as string[] } catch { return [] }
+  try {
+    return JSON.parse(raw) as string[]
+  } catch {
+    return []
+  }
 }
 
-export function appendToDeleteLog(citationId: string, storage: Storage = window.localStorage): void {
+export function appendToDeleteLog(
+  citationId: string,
+  storage: Storage = window.localStorage,
+): void {
   const log = getDeleteLog(storage)
   const updated = [...log, citationId]
   storage.setItem(KEY_DELETE_LOG, JSON.stringify(updated))
@@ -82,7 +111,15 @@ export function clearDeleteLog(storage: Storage = window.localStorage): void {
 export async function sendGroupInvitation(
   targetUsername: string,
   storage: Storage = window.localStorage,
-): Promise<'sent' | 'already_have_outgoing' | 'target_has_pending' | 'own_namespace' | 'target_not_found' | 'target_in_group' | 'error'> {
+): Promise<
+  | 'sent'
+  | 'already_have_outgoing'
+  | 'target_has_pending'
+  | 'own_namespace'
+  | 'target_not_found'
+  | 'target_in_group'
+  | 'error'
+> {
   if (getOutgoingInvitation(storage) !== null) return 'already_have_outgoing'
 
   const currentUser = getUsername()
@@ -145,7 +182,13 @@ export async function acceptGroupInvitation(
     return 'cancelled'
   }
 
-  const { kvGroupJoin, kvGroupGetMembers, kvCrossSet, kvCrossReadGroupMember, kvInvitationDecline } = await import('./cloudStorage')
+  const {
+    kvGroupJoin,
+    kvGroupGetMembers,
+    kvCrossSet,
+    kvCrossReadGroupMember,
+    kvInvitationDecline,
+  } = await import('./cloudStorage')
 
   const joinResult = await kvGroupJoin(invitation.groupId)
   if (joinResult !== 'ok') return 'error'
@@ -166,26 +209,28 @@ export async function acceptGroupInvitation(
   })
 
   // Initial citation pull from all other group members
-  const otherMembers = (members ?? []).filter(m => m !== currentUser)
+  const otherMembers = (members ?? []).filter((m) => m !== currentUser)
   for (const member of otherMembers) {
     try {
       const result = await kvCrossReadGroupMember(member)
       if (result !== null) {
         const { upsertCitation } = await import('./citations')
-        const localIds = new Set(getCitations(storage).map(c => c.id))
+        const localIds = new Set(getCitations(storage).map((c) => c.id))
         for (const citation of result.citations) {
           if (!localIds.has(citation.id)) {
             upsertCitation(citation, storage)
           }
         }
-        const updatedIds = new Set(getCitations(storage).map(c => c.id))
+        const updatedIds = new Set(getCitations(storage).map((c) => c.id))
         for (const deletedId of result.deleteLog) {
           if (updatedIds.has(deletedId)) {
             deleteCitationSilent(deletedId, storage)
           }
         }
       }
-    } catch { /* silent */ }
+    } catch {
+      /* silent */
+    }
   }
 
   return 'ok'
@@ -208,7 +253,9 @@ export async function declineGroupInvitation(
       groupId: invitation.groupId,
       at: Date.now(),
     })
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 // ─── Sharing Center on-demand refresh ────────────────────────────────────────
@@ -220,32 +267,53 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
   invitationCancelledBy?: string
   autoLeftLoneGroup?: true
 }> {
-  const result: { acceptedBy?: string; rejectedBy?: string; freshMembers?: string[]; invitationCancelledBy?: string; autoLeftLoneGroup?: true } = {}
+  const result: {
+    acceptedBy?: string
+    rejectedBy?: string
+    freshMembers?: string[]
+    invitationCancelledBy?: string
+    autoLeftLoneGroup?: true
+  } = {}
 
   try {
-    const acceptNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>('share:acceptNotification')
+    const acceptNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>(
+      'share:acceptNotification',
+    )
     if (acceptNotif !== null) {
       const { kvGroupGetMembers } = await import('./cloudStorage')
       const freshMembers = await kvGroupGetMembers(acceptNotif.groupId)
       const existing = getLocalGroup(storage)
       if (freshMembers !== null) {
-        setLocalGroup({ groupId: acceptNotif.groupId, members: freshMembers, joinedAt: existing?.joinedAt ?? Date.now() }, storage)
+        setLocalGroup(
+          {
+            groupId: acceptNotif.groupId,
+            members: freshMembers,
+            joinedAt: existing?.joinedAt ?? Date.now(),
+          },
+          storage,
+        )
         result.freshMembers = freshMembers
       }
       clearOutgoingInvitation(storage)
       await kvDel('share:acceptNotification')
       result.acceptedBy = acceptNotif.byUsername
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   try {
-    const rejectNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>('share:rejectionNotification')
+    const rejectNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>(
+      'share:rejectionNotification',
+    )
     if (rejectNotif !== null) {
       clearOutgoingInvitation(storage)
       await kvDel('share:rejectionNotification')
       result.rejectedBy = rejectNotif.byUsername
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   try {
     const existingLocal = getLocalGroupInvitation(storage)
@@ -259,7 +327,9 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
       clearLocalGroupInvitation(storage)
       result.invitationCancelledBy = cancelledBy
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   try {
     const group = getLocalGroup(storage)
@@ -268,7 +338,7 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
       const freshMembers = await kvGroupGetMembers(group.groupId)
       if (freshMembers !== null) {
         const currentUser = getUsername() ?? ''
-        const othersExist = freshMembers.some(m => m !== currentUser)
+        const othersExist = freshMembers.some((m) => m !== currentUser)
         if (!othersExist) {
           await leaveGroup(storage)
           result.autoLeftLoneGroup = true
@@ -278,7 +348,9 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
         result.freshMembers = freshMembers
       }
     }
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 
   return result
 }

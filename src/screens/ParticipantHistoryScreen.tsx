@@ -52,16 +52,22 @@ export default function ParticipantHistoryScreen() {
           {history.map((record, i) => (
             <div key={i} className="rounded-2xl bg-white dark:bg-gray-800 px-4 py-3">
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{formatDate(record.date)}</span>
+                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                  {formatDate(record.date)}
+                </span>
                 <span className="text-xs text-gray-500">{record.stationName}</span>
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
                   {record.startTime} – {record.endTime}
                 </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">{formatDuration(record.durationMinutes)}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  {formatDuration(record.durationMinutes)}
+                </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-600">{record.scheduleName}</p>
+              <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-600">
+                {record.scheduleName}
+              </p>
             </div>
           ))}
         </div>

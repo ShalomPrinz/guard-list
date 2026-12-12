@@ -68,7 +68,11 @@ export default function UsernameGate({ onConfirmed }: Props) {
           <p className="mb-2 text-4xl">🔒</p>
           <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-gray-100">גישה נחסמה</h2>
           <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            שם המשתמש <strong className="text-gray-900 dark:text-gray-100">{input.trim().toLowerCase()}</strong> כבר פעיל בהתקן אחר.
+            שם המשתמש{' '}
+            <strong className="text-gray-900 dark:text-gray-100">
+              {input.trim().toLowerCase()}
+            </strong>{' '}
+            כבר פעיל בהתקן אחר.
           </p>
           <p className="text-xs text-gray-400 dark:text-gray-500">
             כדי לאפשר גישה מהתקן זה, מחק את המפתח{' '}
@@ -120,7 +124,10 @@ export default function UsernameGate({ onConfirmed }: Props) {
         <input
           type="text"
           value={input}
-          onChange={e => { setInput(e.target.value); setValidationError(false) }}
+          onChange={(e) => {
+            setInput(e.target.value)
+            setValidationError(false)
+          }}
           onKeyDown={handleKeyDown}
           placeholder="שם משתמש"
           autoFocus

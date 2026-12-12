@@ -9,9 +9,9 @@ export function getGroups(storage: Storage = window.localStorage): Group[] {
   try {
     const parsed = JSON.parse(raw) as Group[]
     // Backfill: apply default role: 'warrior' for any member missing the field
-    return parsed.map(g => ({
+    return parsed.map((g) => ({
       ...g,
-      members: g.members.map(m => ({ ...m, role: m.role ?? 'warrior' })),
+      members: g.members.map((m) => ({ ...m, role: m.role ?? 'warrior' })),
     }))
   } catch {
     return []
@@ -22,13 +22,16 @@ export function saveGroups(groups: Group[], storage: Storage = window.localStora
   storage.setItem(KEY, JSON.stringify(groups))
 }
 
-export function getGroupById(id: string, storage: Storage = window.localStorage): Group | undefined {
-  return getGroups(storage).find(g => g.id === id)
+export function getGroupById(
+  id: string,
+  storage: Storage = window.localStorage,
+): Group | undefined {
+  return getGroups(storage).find((g) => g.id === id)
 }
 
 export function upsertGroup(group: Group, storage: Storage = window.localStorage): void {
   const groups = getGroups(storage)
-  const idx = groups.findIndex(g => g.id === group.id)
+  const idx = groups.findIndex((g) => g.id === group.id)
   if (idx >= 0) {
     groups[idx] = group
   } else {
@@ -39,6 +42,9 @@ export function upsertGroup(group: Group, storage: Storage = window.localStorage
 }
 
 export function deleteGroup(id: string, storage: Storage = window.localStorage): void {
-  saveGroups(getGroups(storage).filter(g => g.id !== id), storage)
+  saveGroups(
+    getGroups(storage).filter((g) => g.id !== id),
+    storage,
+  )
   void kvDel('groups:' + id)
 }
