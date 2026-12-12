@@ -11,11 +11,11 @@ Enable creation and management of guard duty rotations with full control over pa
 ```
 Home Screen
   → Select / Create Group
-    → [Step 1] Stations Setup (number, type, names)
+    → [Step 1] Stations Setup (number, names)
     → [Step 2] Time Selection (start, end, duration, rounding)
     → [Step 3] Participant Ordering (drag & drop / random)
     → [Step 4] Review & Edit (reassign, rename, add/remove)
-    → [Step 5] Publish (share via WhatsApp)
+    → Result (copy or share via WhatsApp)
 ```
 
 ## Key Design Principles

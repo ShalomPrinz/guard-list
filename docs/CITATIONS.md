@@ -1,0 +1,33 @@
+# Citations
+
+Code: `src/storage/citations.ts`, `citationShare.ts`, `citationAuthorLinks.ts`, `src/logic/citations.ts`, `CitationsScreen`, `SharingCenterScreen`, `GuestCitationsScreen`.
+
+## Citations
+
+- A `Citation` stores its author pre-formatted. `formatAuthorName()` turns "יוסי ישראלי" into "י. ישראלי" and leaves a single word alone; CitationsScreen applies it on blur with a live preview, and Step4 does when `autoFormatAuthor` is on.
+- `createdByUsername` is set on new citations; `undefined` means legacy and counts as the current user's. Only the owner (or a legacy citation) can edit or delete.
+- `pickRandomCitation()` picks at random among citations whose `usedInListIds` is empty, otherwise among the least used. Creating a schedule adds its id to the chosen citation's `usedInListIds`.
+- Statistics attribute a citation to a member through `citationAuthorLinks` (`author → memberId`, or a skip marker), falling back to matching the formatted author against member names.
+
+## CitationsScreen
+
+Always grouped in sections by creator: "הציטוטים שלי" first (key `ME_KEY = currentUsername ?? '__me__'`), then one per sharing-group member. Each section shows 3, "טען עוד ציטוטים" adds 10, after which a per-section sentinel keeps adding 10. Search filters each section by text or author, hides empty sections, shows "אין תוצאות לחיפוש זה." when nothing matches, and resets every section to 3. On mount, in a sharing group, it pulls each member's citations (`kvCrossReadGroupMember`, then `upsertCitation` / `deleteCitationSilent`) behind "מסנכרן ציטוטים...", re-reading local citations in `finally`. "🤝 מרכז השיתוף" opens the sharing center.
+
+## Sharing groups
+
+Types `SharingGroup` and `GroupInvitation` live in `src/types`. All `share:*` localStorage state goes through `citationShare.ts`, which imports `cloudStorage` dynamically to avoid an import cycle.
+
+- `sendGroupInvitation()` creates a KV group when there is none (rolling it back if the invite fails) and writes the invitation into the target's `share:groupInvitation` with `kvCrossSet`, which maps HTTP 404/422/409 to `target_not_found` / `target_in_group` / `already_pending`.
+- `acceptGroupInvitation()` returns `'ok' | 'cancelled' | 'error'`; it first checks the KV invitation still exists and returns `cancelled` if not.
+- `declineGroupInvitation()` clears the local invitation, deletes the KV one (`kvInvitationDecline`, so it can't come back on reload), then notifies the sender. Cancelling an outgoing invite awaits `kvInvitationCancel` before clearing it locally.
+- `leaveGroup()` removes other members' citations locally, clears the group, and calls `kvGroupLeave`.
+- `deleteCitation()` appends to `share:deleteLog` while in a group so members apply the delete; `deleteCitationSilent()` skips the log and is only for applying a remote log.
+- `loadSharingCenterUpdates()` is the one place that syncs sharing state from KV into localStorage, run only on SharingCenterScreen mount: accept and reject notifications, the incoming invitation (and its cancellation), fresh member list, and auto-leaving a group left with one member (callers then refresh). Any new sharing state the screen shows is fetched here.
+
+## SharingCenterScreen
+
+Notification banner, the guest link card ("📋 העתק קישור", "📤 שתף בוואטסאפ"), the guest inbox (badge, opens a modal), and group management. Guest citations are fetched with `kvListGuestCitationsLatest` only when the inbox opens. Buttons use `loadingAction: 'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null`; accept, decline and cancel toast success, leave navigates to `/citations`.
+
+## Guest submissions
+
+`/guest/:username` is public. It posts `guestSubmit` straight to `/api/kv` and shows "הציטוט נשלח בהצלחה!", "יותר מדי שליחות — נסה שוב בעוד דקה" (429), "שגיאה בשליחה — נסה שוב", or "נדרש טקסט וכותב". Submissions live only in KV at `{username}:guestCitations:{id}`.

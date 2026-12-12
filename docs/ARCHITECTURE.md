@@ -1,0 +1,55 @@
+# Architecture
+
+## Layers
+
+| Path              | Holds                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `src/types/`      | Every persisted type (`index.ts`), the single source of data shape                      |
+| `src/logic/`      | Pure functions, no React: scheduling, formatting, continue round, short list, citations |
+| `src/storage/`    | Typed localStorage helpers (optional `storage` argument for tests) and the KV client    |
+| `src/context/`    | `WizardContext` (full wizard session) and `ShortListWizardContext`; both in memory only |
+| `src/screens/`    | One screen per file, named after the screen                                             |
+| `src/components/` | Shared primitives — check here before writing a new one                                 |
+| `src/hooks/`      | `useBodyScrollLock` (module-level ref count, so nested modals unlock correctly)         |
+| `api/kv.ts`       | The Edge Function ([API](API.md))                                                       |
+| `scripts/`        | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                    |
+
+## Routing
+
+`main.tsx` wraps `App` in the global `ErrorBoundary` (logs, fires a KV error report, renders `ErrorScreen`, which leaves via `window.location.href = '/'`). `App` owns `BrowserRouter` with two top routes: `/guest/:username` → `GuestCitationsScreen` (public, no gate) and `*` → `AuthenticatedApp`. `BrowserRouter` must stay above both.
+
+`AuthenticatedApp` runs `UsernameGate` and `syncFromCloud`, renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
+
+| Route                                                             | Screen                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| `/`                                                               | HomeScreen                                           |
+| `/group/:groupId/edit`, `/group/:groupId/commanders`              | GroupEdit, CommandersSelect                          |
+| `/schedule/new/step1` … `step4`                                   | Step1_Stations … Step4_Review                        |
+| `/schedule/:scheduleId/result`                                    | ResultScreen                                         |
+| `/schedule/:scheduleId/continue`                                  | ContinueRoundScreen                                  |
+| `/schedule/:scheduleId/unite-picker`, `…/unite/:targetScheduleId` | UniteListPicker, Unite                               |
+| `/statistics`, `/statistics/:participantName`                     | Statistics, ParticipantHistory                       |
+| `/standby`, `/citations`, `/sharing-center`                       | Standby, Citations, SharingCenter                    |
+| `/short-list/step1/:groupId`, `/short-list/step2`                 | Step1_Stations, ShortListStep2                       |
+| `/fallback`                                                       | FallbackScreen (wizard guard target only, not a 404) |
+| `*`                                                               | redirect to `/`                                      |
+
+`Step1_Stations` and `ResultScreen` serve both wizards; `Step1_Stations` picks its context from `pathname.startsWith('/short-list')`.
+
+## Wizard state
+
+- Every field a user types in a wizard step lives in the session context, so Back never loses it, and every step reads its initial values from there.
+- A step that keeps a local copy of session data and lets the user change it (reorder, rename) writes it back before every navigation, Back included.
+- Guarded steps (`Step2_Time`, `Step3_Order`, `Step4_Review`, `ShortListStep2`) with no session call `navigate('/fallback')` inside a `useEffect` and return `null`; never `navigate()` during render.
+- Clicking the Header logo clears both wizard sessions and goes home.
+
+## UI rules
+
+- Tailwind only; inline `style` only for a value Tailwind can't express. Every color class has a `dark:` pair. Dark mode is the `dark` class on `<html>`, saved under `theme`.
+- RTL layout throughout; interactive elements at least 44px tall.
+- Every screen calls `window.scrollTo({ top: 0, behavior: 'instant' })` on mount.
+- Modals: `Modal` (backdrop `fixed inset-0 z-50`, panel `role="dialog"`, top-aligned, owns the scroll lock) for sheets; `ConfirmDialog` (built on `Modal`, takes `onCancel`) for yes/no. Ask before adding any other modal pattern. `UsernameGate`'s full-screen loader is not a modal.
+- Async buttons show `Spinner`; with several async buttons on one screen, track `loadingAction: 'a' | 'b' | null`, not a shared boolean.
+- Results of async actions go to `toast.success` / `toast.error`; inline error text is only for synchronous form validation. Never a hand-made floating toast.
+- Time input is always the shared `TimePicker` (native on mobile, HH:MM spinners on desktop, HH on the left).
+- Drag and drop (`Step3_Order`, `Step4_Review`): `@dnd-kit` with Touch and Pointer sensors at exactly `{ delay: 300, tolerance: 5 }`, `measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}`, `SortableContext` with `verticalListSortingStrategy`. Handles are the shared `DragHandle`, the only element with `touch-none`. Step3's "לא משובצים" drop zone is always mounted, dashed when empty.

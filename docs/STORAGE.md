@@ -1,0 +1,44 @@
+# Storage
+
+localStorage is the source of truth. Upstash Redis, reached only through `src/storage/cloudStorage.ts` → `/api/kv`, is a silent backup and the channel for citation sharing.
+
+## Rules
+
+- Components and logic never touch `localStorage` or KV directly; they use the typed helpers in `src/storage/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`, and the Header's theme toggle.
+- Every write helper updates localStorage, then fires a KV write without awaiting it. KV failures are swallowed.
+- Fetch from KV only what the screen needs now, never data only a later action needs.
+- Timestamps a user could tamper with (`backupSuspendedUntil`) live in KV and are re-read inside the guarded action, never trusted from React state.
+
+## localStorage keys
+
+`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group`, `share:groupInvitation`, `share:outgoingInvitation`, `share:deleteLog`, and the flags `synced`, `noBackup`, `deviceKeyHealed`.
+
+Wizard sessions, the short-list session, unite text and standby selections are memory only.
+
+## KV keys
+
+User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, callers never do. Usernames are lowercased by the server.
+
+| Key                                   | Written by                       |
+| ------------------------------------- | -------------------------------- |
+| `groups:{id}`, `stationConfigs:{id}`  | `groups.ts`, `stationsConfig.ts` |
+| `schedules:{groupId}:{id}`            | `schedules.ts`                   |
+| `citations:{id}`, `statistics:{name}` | `citations.ts`, `statistics.ts`  |
+| `prefs:global`                        | `theme.ts` (`{ theme }`)         |
+| `errors:{timestamp}`                  | `ErrorBoundary`                  |
+| `backupSuspendedUntil`                | backup removal                   |
+| `share:*`, `guestCitations:{id}`      | see [CITATIONS](CITATIONS.md)    |
+| `device:{username}` (unscoped)        | username registration (`rawSet`) |
+
+## Startup sync
+
+`syncFromCloud()` runs once per app load from `AuthenticatedApp`:
+
+1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
+2. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. It also syncs sharing-group citations, then sets `synced`.
+
+`pushLocalToCloud()` re-uploads everything local; the Header's backup menu offers both.
+
+## Backup removal
+
+The Header's backup menu can remove the backup: `kvClearUserData()`, then `kvSetBackupSuspension(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds.
