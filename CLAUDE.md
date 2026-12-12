@@ -82,4 +82,4 @@ In a cloud session (`CLAUDE_CODE_REMOTE=true`), [`docs/CLOUD.md`](docs/CLOUD.md)
 
 ## Linting
 
-ESLint catches bugs, not style: undefined/unused names (a load-bearing unused name takes a `_` prefix) and the React hooks rules. Prettier owns style (`api/` keeps semicolons and double quotes; the rest has neither); never hand-format. The end-of-turn hooks format, lint and typecheck changed files ([`.claude/hooks/CLAUDE.md`](.claude/hooks/CLAUDE.md)). New and changed code must be lint-clean; files nobody touched may still carry older lint errors, so `npm run lint` over the whole repo is not yet green and is not in CI.
+ESLint catches bugs, not style: undefined/unused names (a load-bearing unused name takes a `_` prefix) and the React hooks rules. Prettier owns style (`api/` keeps semicolons and double quotes; the rest has neither); never hand-format. The end-of-turn hooks format, lint and typecheck changed files ([`.claude/hooks/CLAUDE.md`](.claude/hooks/CLAUDE.md)). The whole repo is lint-clean and CI's `lint` job keeps it so; a disable needs its reason on the same line.

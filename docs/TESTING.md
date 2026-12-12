@@ -31,4 +31,4 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes and PRs to `main`: job `test` runs `npm ci`, `tsc --noEmit` and `vitest run --coverage`, then notifies Vercel, which deploys only after it passes. Job `hooks` runs the `.claude/hooks` tests separately, so a hook failure never blocks a deploy.
+`.github/workflows/ci.yml` runs on pushes and PRs to `main`: job `test` runs `npm ci`, `tsc --noEmit` and `vitest run --coverage`, then notifies Vercel, which deploys only after it passes. Jobs `lint` (`npm run lint`) and `hooks` (the `.claude/hooks` tests) run beside it and don't gate the deploy.
