@@ -147,6 +147,7 @@ test.describe('sharing invitations', () => {
 
   test("the inviter's pending invitation survives reopening the sharing center", async ({
     page,
+    user: _user,
     partner,
   }) => {
     test.fail(
