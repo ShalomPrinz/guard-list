@@ -9,8 +9,11 @@
  * - Warriors marked "בית" are excluded from station lists
  */
 import { describe, it, expect } from 'vitest'
-import { buildContinueRoundQueue, buildContinueRoundStations } from '@/logic/continueRound'
-import type { Schedule, WizardStation } from '@/types'
+import {
+  buildContinueRoundQueue,
+  buildContinueRoundStations,
+} from '@/features/schedule/logic/continueRound'
+import type { Schedule, WizardStation } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

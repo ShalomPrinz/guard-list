@@ -5,11 +5,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { WizardProvider } from '@/context/WizardContext'
-import Step1_Stations from '@/screens/Step1_Stations'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import { upsertGroup } from '@/storage/groups'
-import type { Group } from '@/types'
+import { WizardProvider } from '@/features/schedule/WizardContext'
+import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import { upsertGroup } from '@/features/groups/storage/groups'
+import type { Group } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

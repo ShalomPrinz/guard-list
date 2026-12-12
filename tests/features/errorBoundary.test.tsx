@@ -6,14 +6,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ErrorBoundary from '@/components/ErrorBoundary'
-import ErrorScreen from '@/screens/ErrorScreen'
+import ErrorBoundary from '@/app/ErrorBoundary'
+import ErrorScreen from '@/app/ErrorScreen'
 
-vi.mock('@/storage/cloudStorage', () => ({
+vi.mock('@/services/cloudStorage', () => ({
   kvSet: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { kvSet } from '@/storage/cloudStorage'
+import { kvSet } from '@/services/cloudStorage'
 
 // Suppress console.error for expected error boundary noise
 const originalConsoleError = console.error

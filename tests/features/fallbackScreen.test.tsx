@@ -7,12 +7,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { WizardProvider } from '@/context/WizardContext'
-import Step2_Time from '@/screens/Step2_Time'
-import Step3_Order from '@/screens/Step3_Order'
-import Step4_Review from '@/screens/Step4_Review'
-import FallbackScreen from '@/screens/FallbackScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
+import { WizardProvider } from '@/features/schedule/WizardContext'
+import Step2_Time from '@/features/schedule/screens/Step2_Time'
+import Step3_Order from '@/features/schedule/screens/Step3_Order'
+import Step4_Review from '@/features/schedule/screens/Step4_Review'
+import FallbackScreen from '@/app/FallbackScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 

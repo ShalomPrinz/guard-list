@@ -2,11 +2,14 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import React from 'react'
-import ShortListStep2 from '@/screens/ShortListStep2'
-import { ShortListWizardProvider, useShortListWizard } from '@/context/ShortListWizardContext'
-import { upsertGroup } from '@/storage/groups'
-import type { Schedule, ShortListWizardSession } from '@/types'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
+import ShortListStep2 from '@/features/short-list/screens/ShortListStep2'
+import {
+  ShortListWizardProvider,
+  useShortListWizard,
+} from '@/features/short-list/ShortListWizardContext'
+import { upsertGroup } from '@/features/groups/storage/groups'
+import type { Schedule, ShortListWizardSession } from '@/shared/types'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 
 // Wrapper component to set up the short-list session for testing
 function TestWrapper({ children }: { children: React.ReactNode }) {

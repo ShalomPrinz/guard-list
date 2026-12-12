@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { ScheduledParticipant, Schedule } from '../../src/types'
+import type { ScheduledParticipant, Schedule } from '../../src/shared/types'
 
 export const STEP_HEADINGS = ['הגדרת עמדות', 'הגדרת זמנים', 'סדר שומרים', 'סקירה ועריכה'] as const
 

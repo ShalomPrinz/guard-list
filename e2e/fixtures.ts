@@ -1,5 +1,5 @@
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
-import type { Citation, Group, Member, Schedule } from '../src/types'
+import type { Citation, Group, Member, Schedule } from '../src/shared/types'
 
 export { expect }
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, seed, group, type KvStore } from './fixtures'
-import type { Group } from '../src/types'
+import type { Group } from '../src/shared/types'
 
 // The group-name input's <label> is not associated with it; it is the screen's first textbox.
 const groupNameInput = (page: Page) => page.getByRole('textbox').first()

@@ -3,13 +3,17 @@
  * Verifies that deleteCitation blocks deletion of citations owned by other users.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import { getCitations, upsertCitation, deleteCitation } from '@/storage/citations'
-import { setUsername } from '@/storage/userStorage'
-import type { Citation } from '@/types'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import {
+  getCitations,
+  upsertCitation,
+  deleteCitation,
+} from '@/features/citations/storage/citations'
+import { setUsername } from '@/services/userStorage'
+import type { Citation } from '@/shared/types'
 
-vi.mock('@/storage/cloudStorage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/storage/cloudStorage')>()
+vi.mock('@/services/cloudStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
     kvDel: vi.fn().mockResolvedValue(undefined),

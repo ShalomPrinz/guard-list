@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../fixtures'
-import type { Schedule } from '../../src/types'
+import type { Schedule } from '../../src/shared/types'
 
 /** Waits for the startup cloud sync to finish, so KV seeded afterwards can't race it. */
 export async function waitForStartupSync(page: Page): Promise<void> {

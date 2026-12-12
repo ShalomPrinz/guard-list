@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import CitationsScreen from '@/screens/CitationsScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import type { Citation } from '@/types'
+import CitationsScreen from '@/features/citations/screens/CitationsScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import type { Citation } from '@/shared/types'
 
 function makeCitation(id: string, overrides: Partial<Citation> = {}): Citation {
   return {

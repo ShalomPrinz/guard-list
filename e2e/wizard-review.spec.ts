@@ -1,5 +1,5 @@
 import { test, expect, seed, group } from './fixtures'
-import type { Citation } from '../src/types'
+import type { Citation } from '../src/shared/types'
 import {
   back,
   expectStep,

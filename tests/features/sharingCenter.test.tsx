@@ -6,8 +6,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import SharingCenterScreen from '@/screens/SharingCenterScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
+import SharingCenterScreen from '@/features/citations/screens/SharingCenterScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import {
   setLocalGroup,
   setLocalGroupInvitation,
@@ -18,12 +18,12 @@ import {
   loadSharingCenterUpdates,
   acceptGroupInvitation,
   sendGroupInvitation,
-} from '@/storage/citationShare'
-import { getCitations } from '@/storage/citations'
-import { getCitationAuthorLinks } from '@/storage/citationAuthorLinks'
-import { upsertGroup } from '@/storage/groups'
-import { setUsername } from '@/storage/userStorage'
-import type { SharingGroup, GroupInvitation, GuestCitationSubmission } from '@/types'
+} from '@/features/citations/storage/citationShare'
+import { getCitations } from '@/features/citations/storage/citations'
+import { getCitationAuthorLinks } from '@/features/citations/storage/citationAuthorLinks'
+import { upsertGroup } from '@/features/groups/storage/groups'
+import { setUsername } from '@/services/userStorage'
+import type { SharingGroup, GroupInvitation, GuestCitationSubmission } from '@/shared/types'
 
 // ─── react-toastify mock ─────────────────────────────────────────────────────
 
@@ -43,8 +43,8 @@ const mockKvListGuestCitationsLatest =
 const mockKvDeleteGuestCitation = vi.fn<(id: string) => Promise<void>>()
 const mockKvInvitationCancel = vi.fn<(targetUsername: string) => Promise<void>>()
 
-vi.mock('@/storage/cloudStorage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/storage/cloudStorage')>()
+vi.mock('@/services/cloudStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
     kvGet: (...args: unknown[]) => mockKvGet(...args),
@@ -1013,7 +1013,7 @@ describe('SharingCenterScreen — guest citation createdByUsername attribution',
 
 describe('sendGroupInvitation — group rollback on invite failure', () => {
   it('rolls back freshly-created group when target_not_found', async () => {
-    const { kvCrossSet, kvGroupCreate, kvGroupLeave } = await import('@/storage/cloudStorage')
+    const { kvCrossSet, kvGroupCreate, kvGroupLeave } = await import('@/services/cloudStorage')
     vi.mocked(kvGroupCreate).mockResolvedValue({ groupId: 'grp-new' })
     vi.mocked(kvCrossSet).mockResolvedValue('target_not_found')
     vi.mocked(kvGroupLeave).mockResolvedValue('ok')
@@ -1026,7 +1026,7 @@ describe('sendGroupInvitation — group rollback on invite failure', () => {
   })
 
   it('rolls back freshly-created group when target_in_group', async () => {
-    const { kvCrossSet, kvGroupCreate, kvGroupLeave } = await import('@/storage/cloudStorage')
+    const { kvCrossSet, kvGroupCreate, kvGroupLeave } = await import('@/services/cloudStorage')
     vi.mocked(kvGroupCreate).mockResolvedValue({ groupId: 'grp-new' })
     vi.mocked(kvCrossSet).mockResolvedValue('target_in_group')
     vi.mocked(kvGroupLeave).mockResolvedValue('ok')
@@ -1039,7 +1039,7 @@ describe('sendGroupInvitation — group rollback on invite failure', () => {
   })
 
   it('does not roll back pre-existing group when invite fails', async () => {
-    const { kvCrossSet, kvGroupLeave } = await import('@/storage/cloudStorage')
+    const { kvCrossSet, kvGroupLeave } = await import('@/services/cloudStorage')
     setLocalGroup({
       groupId: 'grp-existing',
       members: ['currentuser', 'bob'],
@@ -1057,7 +1057,7 @@ describe('sendGroupInvitation — group rollback on invite failure', () => {
 
 describe('sendGroupInvitation — Hebrew username with space', () => {
   it('calls kvCrossSet and returns "sent" for a username with a space', async () => {
-    const { kvCrossSet, kvGroupCreate } = await import('@/storage/cloudStorage')
+    const { kvCrossSet, kvGroupCreate } = await import('@/services/cloudStorage')
     const mockCrossSet = vi.mocked(kvCrossSet)
     const mockGroupCreate = vi.mocked(kvGroupCreate)
     mockCrossSet.mockResolvedValue('ok')
@@ -1074,7 +1074,7 @@ describe('sendGroupInvitation — Hebrew username with space', () => {
   })
 
   it('calls kvCrossSet and returns "sent" for a Hebrew username without a space', async () => {
-    const { kvCrossSet, kvGroupCreate } = await import('@/storage/cloudStorage')
+    const { kvCrossSet, kvGroupCreate } = await import('@/services/cloudStorage')
     const mockCrossSet = vi.mocked(kvCrossSet)
     const mockGroupCreate = vi.mocked(kvGroupCreate)
     mockCrossSet.mockResolvedValue('ok')
