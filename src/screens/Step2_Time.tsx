@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getGroupById } from '../storage/groups'
 import { useWizard } from '../context/WizardContext'
-import type { RoundingAlgorithm, UnevenMode, TimeInputMode } from '../types'
+import type { RoundingAlgorithm, UnevenMode, TimeInputMode, WizardSession } from '../types'
 import { calcStationDurations, distributeParticipants, computeEndDate } from '../logic'
 import { formatDate } from '../logic/formatting'
 import StepIndicator from '../components/StepIndicator'
@@ -23,19 +23,25 @@ function formatDuration(minutes: number): string {
 
 export default function Step2_Time() {
   const navigate = useNavigate()
-  const { session, updateTimeConfig, updateSession, updateStations } = useWizard()
+  const { session } = useWizard()
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- intentional: hook is called unconditionally before the session guard; ESLint static analysis incorrectly flags the early return that follows
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   // Guard: must have a session with stations
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- intentional: hook is called unconditionally before the session guard; ESLint static analysis incorrectly flags the early return that follows
   useEffect(() => {
     if (!session) navigate('/fallback')
   }, [session, navigate])
   if (!session) return null
+
+  return <Step2TimeForm session={session} />
+}
+
+// The form lives in its own component so its hooks never run after the guard's early return.
+function Step2TimeForm({ session }: { session: WizardSession }) {
+  const navigate = useNavigate()
+  const { updateTimeConfig, updateSession, updateStations } = useWizard()
 
   // ── Local form state (pre-filled from session if coming back) ─────────────
 
@@ -147,8 +153,8 @@ export default function Step2_Time() {
     // If the user changed the global start time or date, propagate to all stations.
     // This preserves per-station start times (e.g. continue-round "actual" mode) when
     // the user hasn't touched the field, while correctly overriding them when they have.
-    if (startTime !== tc.startTime || startDate !== session!.date) {
-      updateStations(session!.stations.map((s) => ({ ...s, startTime, startDate })))
+    if (startTime !== tc.startTime || startDate !== session.date) {
+      updateStations(session.stations.map((s) => ({ ...s, startTime, startDate })))
     }
 
     updateSession({ date: startDate })
