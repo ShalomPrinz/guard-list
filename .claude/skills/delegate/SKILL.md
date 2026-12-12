@@ -41,5 +41,4 @@ Launch with the Agent tool and the agent's `subagent_type`, one task at a time. 
 - Check the report for deviations and decisions, and relay them to the user.
 - Read any write the report lists outside the agent's ownership (the [`owners.py`](../../hooks/docs/OWNERS.md) hook asks it to list them) and keep it only if it is right.
 - Route each follow-up the report names for the other owner as its own brief.
-- If the agent handed back at a CHECKPOINT, brief the remainder to a **fresh** agent of the same type, with the handback as context. Never continue the same agent with SendMessage: that keeps its full context.
 - Commit with the `git-commit` skill.
