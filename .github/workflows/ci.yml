@@ -104,6 +104,14 @@ jobs:
       - name: Run e2e specs
         run: npm run e2e
 
+      # An expected failure passes silently; print why each failed, so a wrong reason shows.
+      - name: Show expected failures
+        if: ${{ !cancelled() }}
+        run: >-
+          jq -r '.. | objects | select(.expectedStatus? == "failed") |
+          "\(.projectName) \(.annotations[0].description // "") => \(.results[-1].error.message // "no error" | split("\n")[0:8] | join(" | "))"'
+          playwright-report/results.json
+
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

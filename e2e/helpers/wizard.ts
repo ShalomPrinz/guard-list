@@ -92,6 +92,8 @@ export async function drag(page: Page, from: Locator, to: Locator): Promise<void
   await page.waitForTimeout(350)
   await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 15 })
   await page.mouse.up()
+  // dnd-kit swallows clicks for a moment after a drop; a click straight after would be lost.
+  await page.waitForTimeout(100)
 }
 
 /** The schedule id in /schedule/:id/result. */
