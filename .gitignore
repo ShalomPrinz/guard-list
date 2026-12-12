@@ -10,3 +10,5 @@ TODOS.md
 __pycache__/
 .pytest_cache/
 prompt-*.md
+playwright-report/
+test-results/

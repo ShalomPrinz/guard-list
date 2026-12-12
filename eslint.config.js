@@ -32,4 +32,6 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  // Playwright fixtures hand their value to a callback named `use`, which is not React's `use`.
+  { files: ['e2e/**'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
 ]
