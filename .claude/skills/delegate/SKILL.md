@@ -1,15 +1,15 @@
 ---
 name: delegate
-description: Turn a task into a self-contained brief and hand it to the owning subagent (app-dev, api-dev). Use whenever the main session routes work to a subagent, which CLAUDE.md requires for every change inside an owned path.
+description: Turn a task into a self-contained brief and hand it to the owning subagent (app-dev, api-dev, test-dev). Use whenever the main session routes work to a subagent, which CLAUDE.md requires for every change inside an owned path.
 ---
 
 The main session routes; subagents do the work (CLAUDE.md, Subagents). A subagent starts cold: it knows only CLAUDE.md, its own agent file and the brief. Everything else it needs must be in the brief.
 
 ### 1. Pick the owner
 
-The agent whose list in `.claude/ownership.json` covers the files the task changes owns it (a trailing `/` is a folder, else one file). Paths no agent covers — the root `CLAUDE.md`, `docs/CLOUD.md`, `.claude/`, `.github/`, root config — are the main session's own: edit those yourself, do not delegate them.
+The agent whose list in `.claude/ownership.json` covers the files the task changes owns it (a trailing `/` is a folder, else one file; the longest matching entry wins). Paths no agent covers — the root `CLAUDE.md`, `docs/CLOUD.md`, `.claude/`, `.github/`, root config — are the main session's own: edit those yourself, do not delegate them.
 
-A task that touches both owners becomes one brief per agent, run in sequence, with the side that defines the contract first: `api-dev` (the action) before `app-dev` (`cloudStorage.ts` and the screens that call it). Pass the first agent's report into the second brief.
+A task that touches both owners becomes one brief per agent, run in sequence, with the side that defines the contract first: `api-dev` (the action) before `app-dev` (`cloudStorage.ts` and the screens that call it). Pass the first agent's report into the second brief. A feature or fix that needs a new screen or flow test goes to `test-dev` last, with the app agent's report as context; its unit tests stay with the code's owner.
 
 ### 2. Scope it to what the user asked
 
@@ -29,7 +29,7 @@ Verify: <commands to run; the expected result>
 Report: <only what this task needs beyond the report core in CLAUDE.md; omit if nothing>
 ```
 
-Name the user's explicit decisions in Context so the agent does not re-open them. In worktree mode, name the worktree path as the tree to work in. Name any risky step and what to do instead, for example "if an api test fails, stop and report; do not edit api/".
+Name the user's explicit decisions in Context so the agent does not re-open them. Name any risky step and what to do instead, for example "if an api test fails, stop and report; do not edit api/".
 
 ### 4. Launch and wait
 

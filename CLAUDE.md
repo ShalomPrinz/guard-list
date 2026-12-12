@@ -45,10 +45,11 @@ localStorage is the source of truth. The only server code is one Vercel Edge Fun
 
 ## Subagents
 
-Two dev subagents in `.claude/agents/` own the code, by the paths in `.claude/ownership.json`:
+Three dev subagents in `.claude/agents/` own the code, by the paths in `.claude/ownership.json`:
 
-- `app-dev`: `src/`, `tests/`, the static shell, and the app docs.
-- `api-dev`: `api/`, `scripts/`, `vercel.json`, and [API](docs/API.md).
+- `app-dev`: `src/`, its unit tests next to the code, the static shell, and the app docs.
+- `test-dev`: the screen and flow suites in `tests/`, the shared test setup, and [TESTING](docs/TESTING.md).
+- `api-dev`: `api/` (its test included), `scripts/`, `vercel.json`, and [API](docs/API.md).
 
 Route work through them with a brief written by the [`delegate`](.claude/skills/delegate/SKILL.md) skill; small single-file edits the main session may do itself. A subagent reports in 300 words or fewer: files changed, docs updated, test and lint results, decisions, follow-ups for the other owner, anything open. Subagents never commit; the main session reviews the diff itself and commits per [`git-commit`](.claude/skills/git-commit/SKILL.md). There is no reviewer subagent.
 

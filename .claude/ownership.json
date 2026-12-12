@@ -2,7 +2,6 @@
   "agents": {
     "app-dev": [
       "src/",
-      "tests/",
       "public/",
       "index.html",
       "tailwind.config.js",
@@ -11,9 +10,9 @@
       "docs/SCHEDULING.md",
       "docs/SCREENS.md",
       "docs/STORAGE.md",
-      "docs/CITATIONS.md",
-      "docs/TESTING.md"
+      "docs/CITATIONS.md"
     ],
-    "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"]
+    "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"],
+    "test-dev": ["tests/", "src/tests/", "src/test-setup.ts", "docs/TESTING.md"]
   }
 }
