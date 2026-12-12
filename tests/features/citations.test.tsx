@@ -5,23 +5,28 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import CitationsScreen from '@/screens/CitationsScreen'
-import StatisticsScreen from '@/screens/StatisticsScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import { getCitations, upsertCitation, deleteCitation, markCitationUsed } from '@/storage/citations'
+import CitationsScreen from '@/features/citations/screens/CitationsScreen'
+import StatisticsScreen from '@/features/statistics/screens/StatisticsScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import {
+  getCitations,
+  upsertCitation,
+  deleteCitation,
+  markCitationUsed,
+} from '@/features/citations/storage/citations'
 import {
   getCitationAuthorLinks,
   saveCitationAuthorLink,
   skipCitationAuthorLink,
-} from '@/storage/citationAuthorLinks'
-import { upsertGroup } from '@/storage/groups'
-import { formatAuthorName, pickRandomCitation } from '@/logic/citations'
-import type { Citation } from '@/types'
+} from '@/features/citations/storage/citationAuthorLinks'
+import { upsertGroup } from '@/features/groups/storage/groups'
+import { formatAuthorName, pickRandomCitation } from '@/features/citations/logic/citations'
+import type { Citation } from '@/shared/types'
 
 // ─── Cloud storage mocks ──────────────────────────────────────────────────────
 
-vi.mock('@/storage/cloudStorage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/storage/cloudStorage')>()
+vi.mock('@/services/cloudStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
     syncFromCloud: vi.fn().mockResolvedValue(undefined),

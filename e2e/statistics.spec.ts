@@ -1,4 +1,4 @@
-import type { Citation } from '../src/types'
+import type { Citation } from '../src/shared/types'
 import { test, expect, seed, group } from './fixtures'
 import { GROUP_ID, createShortList } from './helpers/rounds'
 

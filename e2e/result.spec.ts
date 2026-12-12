@@ -1,5 +1,5 @@
 import { test, expect, seed, group } from './fixtures'
-import type { Schedule } from '../src/types'
+import type { Schedule } from '../src/shared/types'
 import {
   NIGHT_TEXT,
   expectStep,

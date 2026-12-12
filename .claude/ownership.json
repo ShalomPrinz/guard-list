@@ -15,7 +15,7 @@
     "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"],
     "test-dev": [
       "tests/",
-      "src/tests/",
+      "src/shared/testing/",
       "src/test-setup.ts",
       "e2e/",
       "playwright.config.ts",

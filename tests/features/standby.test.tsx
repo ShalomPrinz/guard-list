@@ -6,11 +6,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import StandbyScreen, { formatStandbyText } from '@/screens/StandbyScreen'
-import HomeScreen from '@/screens/HomeScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import { upsertGroup } from '@/storage/groups'
-import type { Group } from '@/types'
+import StandbyScreen, { formatStandbyText } from '@/features/standby/screens/StandbyScreen'
+import HomeScreen from '@/app/HomeScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import { upsertGroup } from '@/features/groups/storage/groups'
+import type { Group } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 # Scheduling
 
-Code: `src/logic/scheduling.ts`, `generateSchedule.ts`, `continueRound.ts`, `shortListGeneration.ts`, `formatting.ts`.
+Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
 
 ## Duration
 

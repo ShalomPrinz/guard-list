@@ -5,16 +5,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { WizardProvider } from '@/context/WizardContext'
-import Header from '@/components/Header'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import * as cloudStorage from '@/storage/cloudStorage'
-import * as syncFromCloudModule from '@/storage/syncFromCloud'
+import { WizardProvider } from '@/features/schedule/WizardContext'
+import Header from '@/app/Header'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import * as cloudStorage from '@/services/cloudStorage'
+import * as syncFromCloudModule from '@/services/syncFromCloud'
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock('@/storage/cloudStorage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/storage/cloudStorage')>()
+vi.mock('@/services/cloudStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
     kvClearUserData: vi.fn().mockResolvedValue(undefined),
@@ -26,7 +26,7 @@ vi.mock('@/storage/cloudStorage', async (importOriginal) => {
   }
 })
 
-vi.mock('@/storage/syncFromCloud', () => ({
+vi.mock('@/services/syncFromCloud', () => ({
   syncFromCloud: vi.fn().mockResolvedValue(undefined),
   pushLocalToCloud: vi.fn().mockResolvedValue(undefined),
 }))

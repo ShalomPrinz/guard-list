@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from '@playwright/test'
 import { test as base, expect, seed, signIn, uniqueName, NOW, type KvStore } from '../fixtures'
-import type { Citation, GuestCitationSubmission, SharingGroup } from '../../src/types'
+import type { Citation, GuestCitationSubmission, SharingGroup } from '../../src/shared/types'
 
 export { expect }
 

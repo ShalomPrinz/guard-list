@@ -11,7 +11,7 @@ Start by reading the actual diff (`git status --short`, `git diff`, `git diff --
 
 - Format: `echo '{}' | bash .claude/hooks/format.sh` — the format hook otherwise runs only at the end of the turn and would reformat files after they were committed.
 - The commit's files are lint-clean: `npx eslint <the staged .ts/.tsx/.js paths>`.
-- `npx tsc --noEmit` passes, and `npx vitest run --coverage` passes (≥90% lines over `src/logic` + `src/storage`) — in the subagent's report, or rerun when the main session edited code itself.
+- `npx tsc --noEmit` passes, and `npx vitest run --coverage` passes (≥90% lines over `logic/`, `storage/` and `src/services/`) — in the subagent's report, or rerun when the main session edited code itself.
 - A change under `.claude/hooks/` passes `npm run test:hooks`.
 - Read the staged diff once more as a reviewer would: a bug, a broken rule from `CLAUDE.md` or a stale doc is fixed before the commit, not after.
 - A behaviour change carries its owning `docs/` update in the same commit.

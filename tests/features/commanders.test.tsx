@@ -7,12 +7,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import GroupEditScreen from '@/screens/GroupEditScreen'
-import CommandersSelectScreen from '@/screens/CommandersSelectScreen'
-import StandbyScreen, { formatStandbyText } from '@/screens/StandbyScreen'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import { upsertGroup, getGroupById } from '@/storage/groups'
-import type { Group } from '@/types'
+import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
+import CommandersSelectScreen from '@/features/groups/screens/CommandersSelectScreen'
+import StandbyScreen, { formatStandbyText } from '@/features/standby/screens/StandbyScreen'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import { upsertGroup, getGroupById } from '@/features/groups/storage/groups'
+import type { Group } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

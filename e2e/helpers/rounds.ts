@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { Schedule, ScheduleStation } from '../../src/types'
+import type { Schedule, ScheduleStation } from '../../src/shared/types'
 
 /** Every seeded schedule belongs to this group id unless a spec says otherwise. */
 export const GROUP_ID = 'g1'

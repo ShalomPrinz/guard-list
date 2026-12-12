@@ -30,8 +30,7 @@ export default defineConfig({
     exclude: ['**/node_modules/**', 'e2e/**'],
     coverage: {
       provider: 'v8',
-      include: ['src/logic/**', 'src/storage/**'],
-      exclude: ['src/storage/index.ts'],
+      include: ['src/**/logic/**', 'src/**/storage/**', 'src/services/**'],
       thresholds: { lines: 90 },
     },
   },

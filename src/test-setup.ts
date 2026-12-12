@@ -3,7 +3,7 @@
 import { vi } from 'vitest'
 
 // Mock cloudStorage globally so no test ever makes a real network call.
-vi.mock('./storage/cloudStorage', () => ({
+vi.mock('./services/cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
   kvSet: vi.fn().mockResolvedValue(undefined),
   kvDel: vi.fn().mockResolvedValue(undefined),

@@ -6,23 +6,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createLocalStorageMock } from '@/tests/localStorageMock'
-import UsernameGate from '@/components/UsernameGate'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import UsernameGate from '@/app/UsernameGate'
 
-vi.mock('@/storage/cloudStorage', () => ({
+vi.mock('@/services/cloudStorage', () => ({
   kvGetRaw: vi.fn().mockResolvedValue(null),
   kvSetRaw: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/storage/syncFromCloud', () => ({
+vi.mock('@/services/syncFromCloud', () => ({
   pushLocalToCloud: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/storage/groups', () => ({
+vi.mock('@/features/groups/storage/groups', () => ({
   getGroups: vi.fn().mockReturnValue([]),
 }))
 
-vi.mock('@/storage/schedules', () => ({
+vi.mock('@/features/schedule/storage/schedules', () => ({
   getSchedules: vi.fn().mockReturnValue([]),
 }))
 

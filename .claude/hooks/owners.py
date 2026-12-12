@@ -33,7 +33,7 @@ def match(entry):
     return rel == entry or (entry.endswith("/") and rel.startswith(entry))
 
 
-# The longest matching entry wins, so `src/tests/` under test-dev beats `src/` under app-dev.
+# The longest matching entry wins, so `src/shared/testing/` under test-dev beats `src/` under app-dev.
 hits = [(len(e), a) for a, entries in agents.items() for e in entries if match(e)]
 owner = max(hits)[1] if hits else "the main session"
 if owner == kind:

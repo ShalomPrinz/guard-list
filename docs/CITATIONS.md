@@ -1,6 +1,6 @@
 # Citations
 
-Code: `src/storage/citations.ts`, `citationShare.ts`, `citationAuthorLinks.ts`, `src/logic/citations.ts`, `CitationsScreen`, `SharingCenterScreen`, `GuestCitationsScreen`.
+Code: `src/features/citations/` (`storage/citations.ts`, `citationShare.ts`, `citationAuthorLinks.ts`, `logic/citations.ts`, and the Citations, SharingCenter and GuestCitations screens).
 
 ## Citations
 
@@ -15,7 +15,7 @@ Always grouped in sections by creator: "הציטוטים שלי" first (key `ME_
 
 ## Sharing groups
 
-Types `SharingGroup` and `GroupInvitation` live in `src/types`. All `share:*` localStorage state goes through `citationShare.ts`, which imports `cloudStorage` dynamically to avoid an import cycle.
+Types `SharingGroup` and `GroupInvitation` live in `src/shared/types.ts`. All `share:*` localStorage state goes through `citationShare.ts`, which imports `cloudStorage` dynamically to avoid an import cycle.
 
 - `sendGroupInvitation()` creates a KV group when there is none (rolling it back if the invite fails) and writes the invitation into the target's `share:groupInvitation` with `kvCrossSet`, which maps HTTP 404/422/409 to `target_not_found` / `target_in_group` / `already_pending`.
 - `acceptGroupInvitation()` returns `'ok' | 'cancelled' | 'error'`; it first checks the KV invitation still exists and returns `cancelled` if not.

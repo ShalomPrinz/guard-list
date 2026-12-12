@@ -11,7 +11,7 @@ You work on the server side: `api/kv.ts`, the one Vercel Edge Function, which pr
 
 - Write paths: your list in [.claude/ownership.json](../ownership.json).
 - Docs you own: [docs/API.md](../../docs/API.md). When a change makes it outdated, update it in the same change.
-- The client of every action is `src/storage/cloudStorage.ts`, which `app-dev` owns. A changed action contract is a cross-owner change: keep the old shape working or report the client follow-up `app-dev` needs.
+- The client of every action is `src/services/cloudStorage.ts`, which `app-dev` owns. A changed action contract is a cross-owner change: keep the old shape working or report the client follow-up `app-dev` needs.
 
 ## Agent rules
 
