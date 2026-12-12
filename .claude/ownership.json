@@ -1,0 +1,19 @@
+{
+  "agents": {
+    "app-dev": [
+      "src/",
+      "tests/",
+      "public/",
+      "index.html",
+      "tailwind.config.js",
+      "postcss.config.js",
+      "docs/ARCHITECTURE.md",
+      "docs/SCHEDULING.md",
+      "docs/SCREENS.md",
+      "docs/STORAGE.md",
+      "docs/CITATIONS.md",
+      "docs/TESTING.md"
+    ],
+    "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"]
+  }
+}
