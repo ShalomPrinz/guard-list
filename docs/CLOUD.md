@@ -11,7 +11,7 @@ A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) runs in a throwaway cont
 
 ## Environment
 
-The `SessionStart` hook [`.claude/hooks/cloud-install.sh`](../.claude/hooks/cloud-install.sh) runs `npm ci` at the root, skipping it when the lockfile is unchanged since the last install. A failed install is named in the session's first context and does not stop the session; until it is fixed, the format, lint and typecheck hooks skip with a note. The hook tests need `uv` (`uvx pytest`), which the default cloud image has.
+Run `npm ci` at the start of a session before relying on tests; until then the format, lint and typecheck hooks skip with a note. The hook tests need `uv` (`uvx pytest`), which the default cloud image has.
 
 KV needs `.env.local`, which a cloud container doesn't have, so `npm run dev:api` there runs without Redis; tests never need it.
 
