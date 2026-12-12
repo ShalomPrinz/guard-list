@@ -709,7 +709,7 @@ export default function Step4_Review() {
             constantDurationMinutes: newConstantDuration,
           }
 
-        let newItems: ReviewItem[] = []
+        let newItems: ReviewItem[]
         if (newDurationMode === 'constantDuration' && newConstantDuration) {
           const recalculated = recalculateStationWithMode(
             parts,

@@ -5,7 +5,7 @@ import React from 'react'
 import ShortListStep2 from '@/screens/ShortListStep2'
 import { ShortListWizardProvider, useShortListWizard } from '@/context/ShortListWizardContext'
 import { upsertGroup } from '@/storage/groups'
-import type { ShortListWizardSession } from '@/types'
+import type { Schedule, ShortListWizardSession } from '@/types'
 import { createLocalStorageMock } from '@/tests/localStorageMock'
 
 // Wrapper component to set up the short-list session for testing
@@ -339,7 +339,7 @@ describe('ShortListStep2', () => {
         const parsed = JSON.parse(schedules)
         const createdSchedule = Object.values(parsed)[0]
         expect(createdSchedule).toBeTruthy()
-        expect((createdSchedule as any).name).toBe('רשימת שמירה')
+        expect((createdSchedule as Schedule).name).toBe('רשימת שמירה')
       }
     })
   })
@@ -484,7 +484,7 @@ describe('ShortListStep2', () => {
       expect(schedules).toBeTruthy()
       if (schedules) {
         const parsed = JSON.parse(schedules)
-        const createdSchedule = Object.values(parsed)[0] as any
+        const createdSchedule = Object.values(parsed)[0] as Schedule
         expect(createdSchedule.stations[0].participants[0].startTime).toBe('14:30')
       }
     })

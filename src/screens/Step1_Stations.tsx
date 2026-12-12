@@ -101,7 +101,7 @@ export default function Step1_Stations() {
         name: 'רשימת שמירה',
       })
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: runs once on mount; re-running when the session is set would re-seed it
 
   // savedConfigs is stable (computed once at mount), so only stationCount needs to be a dependency
   useEffect(() => {
