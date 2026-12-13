@@ -2,7 +2,7 @@
 
 ## Layout
 
-Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code.
+Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code. A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
 
 | Path                                                 | Holds                                                                                                                            |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,4 +56,4 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 - Async buttons show `Spinner`; with several async buttons on one screen, track `loadingAction: 'a' | 'b' | null`, not a shared boolean.
 - Results of async actions go to `toast.success` / `toast.error`; inline error text is only for synchronous form validation. Never a hand-made floating toast.
 - Time input is always the shared `TimePicker` (native on mobile, HH:MM spinners on desktop, HH on the left).
-- Drag and drop (`Step3_Order`, `Step4_Review`): `@dnd-kit` with Touch and Pointer sensors at exactly `{ delay: 300, tolerance: 5 }`, `measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}`, `SortableContext` with `verticalListSortingStrategy`. Handles are the shared `DragHandle`, the only element with `touch-none`. Step3's "לא משובצים" drop zone is always mounted, dashed when empty.
+- Drag and drop (`Step3_Order`, `Step4_Review`, wired in `useOrderBoard` and `useReviewStations`): `@dnd-kit` with Touch and Pointer sensors at exactly `{ delay: 300, tolerance: 5 }`, `measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}`, `SortableContext` with `verticalListSortingStrategy`. Handles are the shared `DragHandle`, the only element with `touch-none`. Step3's "לא משובצים" drop zone is always mounted, dashed when empty.
