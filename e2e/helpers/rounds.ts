@@ -105,7 +105,7 @@ export async function createShortList(
   },
 ): Promise<string> {
   await page.goto('/')
-  await page.getByRole('button', { name: '⚡ רשימה קצרה' }).click()
+  await page.getByRole('button', { name: 'רשימה קצרה' }).click()
   await expect(page).toHaveURL(new RegExp(`/short-list/step1/${GROUP_ID}$`))
   await page.getByRole('button', { name: String(stations), exact: true }).click()
   await page.getByRole('button', { name: 'הבא →' }).click()

@@ -189,7 +189,7 @@ describe('Header home navigation', () => {
 
     // Start a new wizard — step1 should load cleanly (session was cleared,
     // not restored from the previous abandoned wizard)
-    await user.click(screen.getByText(/\+ צור לוח שמירה/))
+    await user.click(screen.getByRole('button', { name: 'צור לוח שמירה' }))
     await waitFor(() => {
       expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
     })

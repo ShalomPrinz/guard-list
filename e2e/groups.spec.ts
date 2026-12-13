@@ -37,15 +37,15 @@ test.describe('creating a group', () => {
     await expect.poll(async () => (await backedUp(kv, user, id))?.name).toBe('מחלקה א')
   })
 
-  test('"+ קבוצה חדשה" adds another group, and cancel adds none', async ({ page, user: _ }) => {
+  test('"קבוצה חדשה" adds another group, and cancel adds none', async ({ page, user: _ }) => {
     await seed(page, { groups: [group('פלוגה ב', ['אבי'], 'g1')] })
 
-    await page.getByRole('button', { name: '+ קבוצה חדשה' }).click()
+    await page.getByRole('button', { name: 'קבוצה חדשה', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'ביטול' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByRole('listitem')).toHaveCount(1)
 
-    await page.getByRole('button', { name: '+ קבוצה חדשה' }).click()
+    await page.getByRole('button', { name: 'קבוצה חדשה', exact: true }).click()
     await page.getByRole('dialog').getByPlaceholder("למשל: מחלקה א'").fill('מחלקה ג')
     await page.getByRole('dialog').getByRole('button', { name: 'צור', exact: true }).click()
     await expect(page).toHaveURL(/\/group\/[\w-]+\/edit$/)

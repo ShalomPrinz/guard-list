@@ -33,7 +33,7 @@ test.describe('standby squad', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await seed(page, { groups: [squad] })
 
-    await page.getByRole('button', { name: '🛡️ כיתת כוננות' }).click()
+    await page.getByRole('button', { name: 'כיתת כוננות' }).click()
     await expect(page).toHaveURL(/\/standby$/)
     // One group: its name is shown instead of a selector.
     await expect(page.getByText('מחלקה', { exact: true })).toBeVisible()

@@ -19,7 +19,7 @@ test.describe('statistics', () => {
     await createShortList(page, { stations: 1, perStation: 2, minutesPerWarrior: 45 })
 
     await page.goto('/')
-    await page.getByRole('button', { name: '📊 סטטיסטיקות' }).click()
+    await page.getByRole('button', { name: 'סטטיסטיקות' }).click()
     await expect(page).toHaveURL(/\/statistics$/)
     await expect(page.getByRole('heading', { name: 'סטטיסטיקות' })).toBeVisible()
 

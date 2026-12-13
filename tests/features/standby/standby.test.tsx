@@ -596,7 +596,7 @@ describe('HomeScreen — כיתת כוננות button', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('🛡️ כיתת כוננות')).toBeTruthy()
+    expect(screen.getByText('כיתת כוננות')).toBeTruthy()
   })
 
   it('does not show כיתת כוננות button in welcome state (no groups)', () => {
@@ -608,7 +608,7 @@ describe('HomeScreen — כיתת כוננות button', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.queryByText('🛡️ כיתת כוננות')).toBeNull()
+    expect(screen.queryByText('כיתת כוננות')).toBeNull()
   })
 
   it('clicking כיתת כוננות navigates to StandbyScreen', async () => {
@@ -626,7 +626,7 @@ describe('HomeScreen — כיתת כוננות button', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByText('🛡️ כיתת כוננות'))
+    await user.click(screen.getByText('כיתת כוננות'))
 
     // StandbyScreen should render
     expect(screen.getByDisplayValue('כיתת כוננות')).toBeTruthy()
