@@ -1,4 +1,5 @@
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { GripVertical } from 'lucide-react'
 
 interface DragHandleProps {
   attributes: DraggableAttributes
@@ -11,10 +12,10 @@ export default function DragHandle({ attributes, listeners, label = 'גרור' }
     <button
       {...attributes}
       {...listeners}
-      className="shrink-0 select-none touch-none cursor-grab active:cursor-grabbing text-gray-400 dark:text-gray-500 p-3"
+      className="flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-fg-muted active:cursor-grabbing active:text-fg"
       aria-label={label}
     >
-      ⠿
+      <GripVertical aria-hidden className="h-5 w-5" />
     </button>
   )
 }

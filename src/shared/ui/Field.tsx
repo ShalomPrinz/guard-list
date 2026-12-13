@@ -8,6 +8,10 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
   error?: string | null
 }
 
+/** The shared look of a text control, for inputs, selects and textareas outside `Field`. */
+export const inputClass =
+  'min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-fg-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-50'
+
 /** A labelled text input; 16px text keeps iOS from zooming in on focus. */
 export default function Field({ label, hideLabel, hint, error, className, id, ...rest }: Props) {
   const autoId = useId()

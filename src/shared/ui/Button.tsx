@@ -11,6 +11,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize
   /** Decorative icon before the label; the accessible name stays the label text. */
   icon?: LucideIcon
+  /** Decorative icon after the label, e.g. a forward arrow (which points left in RTL). */
+  iconEnd?: LucideIcon
   loading?: boolean
   fullWidth?: boolean
 }
@@ -36,6 +38,7 @@ export default function Button({
   variant = 'primary',
   size = 'md',
   icon: Icon,
+  iconEnd: IconEnd,
   loading = false,
   fullWidth = false,
   type = 'button',
@@ -65,6 +68,7 @@ export default function Button({
         Icon && <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2} />
       )}
       {children}
+      {IconEnd && !loading && <IconEnd aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2} />}
     </button>
   )
 }
