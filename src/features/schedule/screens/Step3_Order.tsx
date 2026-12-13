@@ -1,234 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  DndContext,
-  MeasuringStrategy,
-  PointerSensor,
-  TouchSensor,
-  KeyboardSensor,
-  useSensor,
-  useSensors,
-  useDroppable,
-  closestCenter,
-  pointerWithin,
-  type CollisionDetection,
-  type DragEndEvent,
-  type DragOverEvent,
-} from '@dnd-kit/core'
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  arrayMove,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
 import { getGroupById } from '../../groups/storage/groups'
 import { getScheduleById } from '../storage/schedules'
 import { useWizard } from '../WizardContext'
-import { shuffleArray } from '../logic/generateSchedule'
-import { buildContinueRoundQueue, buildContinueRoundStations } from '../logic/continueRound'
-import { calcStationDurations, distributeParticipants } from '../logic/scheduling'
-import type { Member, Schedule, WizardSession, WizardStation } from '../../../shared/types'
+import { calcStationDurations } from '../logic/scheduling'
+import { toWizardStations } from '../logic/orderBoard'
+import { useOrderBoard } from '../hooks/useOrderBoard'
+import type { WizardSession } from '../../../shared/types'
 import StepIndicator from '../components/StepIndicator'
-import DragHandle from '../../../shared/ui/DragHandle'
-import AvailabilityToggle from '../../groups/components/AvailabilityToggle'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface ParticipantItem {
-  id: string
-  name: string
-  availability: 'base' | 'home'
-}
-
-interface StationState {
-  stationConfigId: string
-  stationName: string
-  participants: ParticipantItem[]
-}
-
-interface OrderState {
-  stations: StationState[]
-  unassigned: ParticipantItem[]
-}
-
-// ─── Init helper ──────────────────────────────────────────────────────────────
-
-function initOrderState(
-  session: WizardSession,
-  allMembers: Member[],
-  previousSchedule?: Schedule,
-): OrderState {
-  const baseMembers = allMembers.filter((m) => m.availability === 'base').map((m) => m.name)
-
-  let stations: StationState[]
-  let assignedNames: Set<string>
-
-  if (session.stations.some((ws) => ws.participants.length > 0)) {
-    // Restoring from session (Back navigation)
-    assignedNames = new Set(session.stations.flatMap((ws) => ws.participants.map((p) => p.name)))
-    stations = session.stations.map((ws) => ({
-      stationConfigId: ws.config.id,
-      stationName: ws.config.name,
-      participants: ws.participants.map((p) => ({
-        ...p,
-        id: crypto.randomUUID(),
-        availability: 'base' as const,
-      })),
-    }))
-  } else if (session.mode === 'continue' && previousSchedule) {
-    // Continue round: smart ordering algorithm
-    const queue = buildContinueRoundQueue(previousSchedule, allMembers)
-    const wizardStations = buildContinueRoundStations(queue, session.stations, previousSchedule)
-    assignedNames = new Set(wizardStations.flatMap((ws) => ws.participants.map((p) => p.name)))
-    stations = wizardStations.map((ws) => ({
-      stationConfigId: ws.config.id,
-      stationName: ws.config.name,
-      participants: ws.participants.map((p) => ({
-        ...p,
-        id: crypto.randomUUID(),
-        availability: 'base' as const,
-      })),
-    }))
-  } else {
-    // First visit: distribute base members across stations
-    const shuffled = shuffleArray(baseMembers)
-    const counts = distributeParticipants(baseMembers.length, session.stations.length)
-    assignedNames = new Set<string>()
-
-    stations = session.stations.map((ws, si) => {
-      const offset = counts.slice(0, si).reduce((a, b) => a + b, 0)
-      const mine = shuffled.slice(offset, offset + counts[si])
-      mine.forEach((n) => assignedNames.add(n))
-      return {
-        stationConfigId: ws.config.id,
-        stationName: ws.config.name,
-        participants: mine.map((name) => ({
-          id: crypto.randomUUID(),
-          name,
-          availability: 'base' as const,
-        })),
-      }
-    })
-  }
-
-  const unassigned: ParticipantItem[] = allMembers
-    .filter((m) => !assignedNames.has(m.name))
-    .map((m) => ({ id: crypto.randomUUID(), name: m.name, availability: m.availability }))
-
-  return { stations, unassigned }
-}
-
-// ─── Sortable row (in station) ────────────────────────────────────────────────
-
-function SortableRow({
-  item,
-  onToggleAvailability,
-  onRemove,
-}: {
-  item: ParticipantItem
-  onToggleAvailability: (status: 'base' | 'home') => void
-  onRemove: () => void
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.id,
-  })
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 10 : undefined,
-        boxShadow: isDragging ? '0 4px 16px rgba(0,0,0,0.18)' : undefined,
-      }}
-      className={`flex items-center gap-2 rounded-xl px-3 py-2.5 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : 'bg-gray-100 dark:bg-gray-700'}`}
-    >
-      <DragHandle attributes={attributes} listeners={listeners} />
-
-      <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">
-        {item.name}
-      </span>
-
-      <AvailabilityToggle status={item.availability} onChange={onToggleAvailability} />
-
-      <button
-        onClick={onRemove}
-        className="shrink-0 text-gray-400 active:text-red-500 dark:text-gray-600 dark:active:text-red-400"
-        aria-label="הסר"
-      >
-        ✕
-      </button>
-    </div>
-  )
-}
-
-// ─── Unassigned row ───────────────────────────────────────────────────────────
-
-function UnassignedRow({
-  item,
-  onToggleAvailability,
-}: {
-  item: ParticipantItem
-  onToggleAvailability: (status: 'base' | 'home') => void
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.id,
-  })
-
-  const isHome = item.availability === 'home'
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 10 : undefined,
-        boxShadow: isDragging ? '0 4px 16px rgba(0,0,0,0.18)' : undefined,
-      }}
-      className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : isHome ? 'bg-gray-50 dark:bg-gray-800/60' : 'bg-gray-100 dark:bg-gray-700'}`}
-    >
-      <DragHandle attributes={attributes} listeners={listeners} label="גרור לא משובץ" />
-
-      <span
-        className={`min-w-0 flex-1 truncate text-sm ${isHome ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}
-      >
-        {item.name}
-      </span>
-
-      <AvailabilityToggle status={item.availability} onChange={onToggleAvailability} />
-    </div>
-  )
-}
-
-// ─── Droppable zone ───────────────────────────────────────────────────────────
-
-function DroppableZone({ id, children }: { id: string; children: React.ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id })
-  return (
-    <div
-      ref={setNodeRef}
-      className={`min-h-8 rounded-xl transition-colors overflow-visible ${isOver ? 'ring-1 ring-blue-500/40' : ''}`}
-    >
-      {children}
-    </div>
-  )
-}
-
-// ─── Collision detection ──────────────────────────────────────────────────────
-// Use pointer position first (better cross-container detection on mobile touch),
-// fallback to closest center for same-container sort previews.
-
-const dragCollisionDetection: CollisionDetection = (args) => {
-  const pointerHits = pointerWithin(args)
-  if (pointerHits.length > 0) return pointerHits
-  return closestCenter(args)
-}
-
-// ─── Main screen ──────────────────────────────────────────────────────────────
+import StationCard from '../components/StationCard'
+import UnassignedSection from '../components/UnassignedSection'
 
 export default function Step3_Order() {
   const navigate = useNavigate()
@@ -259,275 +41,25 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
       ? getScheduleById(session.parentScheduleId)
       : undefined
 
-  // ── State ─────────────────────────────────────────────────────────────────
-
-  const [orderState, setOrderState] = useState<OrderState>(() =>
-    initOrderState(session, allMembers, previousSchedule),
-  )
-  // Snapshot saved on drag start — restored on cancel or release-over-nothing
-  const [snapshot, setSnapshot] = useState<OrderState | null>(null)
-
-  // ── Sensors (300ms hold to activate drag) ────────────────────────────────
-
-  const sensors = useSensors(
-    useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 5 } }),
-    useSensor(PointerSensor, { activationConstraint: { delay: 300, tolerance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
-
-  // ── DnD helpers ───────────────────────────────────────────────────────────
-
-  // Locate which container an item ID belongs to in prev state.
-  // Returns { inUnassigned: true } or { stationIdx: number } or null if not found.
-  function findContainer(
-    prev: OrderState,
-    itemId: string,
-  ): { inUnassigned: true } | { stationIdx: number } | null {
-    if (prev.unassigned.some((p) => p.id === itemId)) return { inUnassigned: true }
-    const idx = prev.stations.findIndex((s) => s.participants.some((p) => p.id === itemId))
-    if (idx !== -1) return { stationIdx: idx }
-    return null
-  }
-
-  // Resolve which container a drop target (over.id) belongs to.
-  // over.id can be a participant id, a droppable zone id (droppable-<configId>), or
-  // 'droppable-unassigned'.
-  function findTargetContainer(
-    prev: OrderState,
-    overId: string,
-  ): { inUnassigned: true } | { stationIdx: number } | null {
-    if (overId === 'droppable-unassigned' || prev.unassigned.some((p) => p.id === overId))
-      return { inUnassigned: true }
-    const byItem = prev.stations.findIndex((s) => s.participants.some((p) => p.id === overId))
-    if (byItem !== -1) return { stationIdx: byItem }
-    const byZone = prev.stations.findIndex((s) => `droppable-${s.stationConfigId}` === overId)
-    if (byZone !== -1) return { stationIdx: byZone }
-    return null
-  }
-
-  function onDragStart() {
-    // Snapshot full state so we can restore it on cancel / drop-over-nothing
-    setSnapshot(orderState)
-  }
-
-  // onDragOver: fires continuously as the pointer moves.
-  // When crossing into a different container, immediately move the item there
-  // at the hovered position so target-container items shift apart to preview insertion.
-  function onDragOver({ active, over }: DragOverEvent) {
-    if (!over || active.id === over.id) return
-
-    const aId = String(active.id)
-    const oId = String(over.id)
-
-    setOrderState((prev) => {
-      const src = findContainer(prev, aId)
-      const dst = findTargetContainer(prev, oId)
-      if (!src || !dst) return prev
-
-      // Same container — SortableContext CSS transforms handle the preview; finalize in onDragEnd
-      const srcInUnassigned = 'inUnassigned' in src
-      const dstInUnassigned = 'inUnassigned' in dst
-      if (
-        srcInUnassigned === dstInUnassigned &&
-        (srcInUnassigned ||
-          (src as { stationIdx: number }).stationIdx === (dst as { stationIdx: number }).stationIdx)
-      ) {
-        return prev
-      }
-
-      // Get the active item object
-      const activeItem = srcInUnassigned
-        ? prev.unassigned.find((p) => p.id === aId)
-        : prev.stations['stationIdx' in src ? src.stationIdx : 0].participants.find(
-            (p) => p.id === aId,
-          )
-      if (!activeItem) return prev
-
-      // Remove from source container
-      let newUnassigned = srcInUnassigned
-        ? prev.unassigned.filter((p) => p.id !== aId)
-        : prev.unassigned
-      let newStations = srcInUnassigned
-        ? prev.stations
-        : prev.stations.map((s, i) =>
-            i === (src as { stationIdx: number }).stationIdx
-              ? { ...s, participants: s.participants.filter((p) => p.id !== aId) }
-              : s,
-          )
-
-      // Insert into target container at the hovered position
-      if (dstInUnassigned) {
-        const dstPos = newUnassigned.findIndex((p) => p.id === oId)
-        const originalMember = allMembers.find((m) => m.name === activeItem.name)
-        const movedItem: ParticipantItem = {
-          ...activeItem,
-          availability: originalMember?.availability ?? 'base',
-        }
-        newUnassigned = [...newUnassigned]
-        if (dstPos >= 0) newUnassigned.splice(dstPos, 0, movedItem)
-        else newUnassigned.push(movedItem)
-      } else {
-        const toIdx = (dst as { stationIdx: number }).stationIdx
-        const targetParts = [...newStations[toIdx].participants]
-        const dstPos = targetParts.findIndex((p) => p.id === oId)
-        const movedItem: ParticipantItem = {
-          id: activeItem.id,
-          name: activeItem.name,
-          availability: 'base',
-        }
-        if (dstPos >= 0) targetParts.splice(dstPos, 0, movedItem)
-        else targetParts.push(movedItem)
-        newStations = newStations.map((s, i) =>
-          i === toIdx ? { ...s, participants: targetParts } : s,
-        )
-      }
-
-      return { stations: newStations, unassigned: newUnassigned }
-    })
-  }
-
-  // onDragEnd: finalize same-container sort; restore snapshot on cancel (over = null).
-  function onDragEnd({ active, over }: DragEndEvent) {
-    setSnapshot(null)
-
-    if (!over) {
-      // Released over nothing — restore to pre-drag state
-      if (snapshot) {
-        setSnapshot(null)
-        setOrderState(snapshot)
-      }
-      return
-    }
-    if (active.id === over.id) return
-
-    const aId = String(active.id)
-    const oId = String(over.id)
-
-    setOrderState((prev) => {
-      const src = findContainer(prev, aId)
-      const dst = findTargetContainer(prev, oId)
-      if (!src || !dst) return prev
-
-      const srcInUnassigned = 'inUnassigned' in src
-      const dstInUnassigned = 'inUnassigned' in dst
-      const sameContainer =
-        srcInUnassigned === dstInUnassigned &&
-        (srcInUnassigned ||
-          (src as { stationIdx: number }).stationIdx === (dst as { stationIdx: number }).stationIdx)
-
-      if (!sameContainer) return prev // cross-container already handled by onDragOver
-
-      // Same container: do arrayMove to finalize the sort
-      if (srcInUnassigned) {
-        const fromPos = prev.unassigned.findIndex((p) => p.id === aId)
-        const toPos = prev.unassigned.findIndex((p) => p.id === oId)
-        if (fromPos < 0 || toPos < 0 || fromPos === toPos) return prev
-        return { ...prev, unassigned: arrayMove(prev.unassigned, fromPos, toPos) }
-      } else {
-        const stIdx = (src as { stationIdx: number }).stationIdx
-        const fromPos = prev.stations[stIdx].participants.findIndex((p) => p.id === aId)
-        const toPos = prev.stations[stIdx].participants.findIndex((p) => p.id === oId)
-        if (fromPos < 0 || toPos < 0 || fromPos === toPos) return prev
-        return {
-          ...prev,
-          stations: prev.stations.map((s, i) =>
-            i === stIdx ? { ...s, participants: arrayMove(s.participants, fromPos, toPos) } : s,
-          ),
-        }
-      }
-    })
-  }
-
-  // onDragCancel: fired on keyboard Escape — restore snapshot
-  function onDragCancel() {
-    if (snapshot) setOrderState(snapshot)
-    setSnapshot(null)
-  }
-
-  // ── Shuffle ───────────────────────────────────────────────────────────────
-
-  function shuffleStation(si: number) {
-    setOrderState((prev) => {
-      const s = prev.stations[si]
-      return {
-        ...prev,
-        stations: prev.stations.map((st, i) =>
-          i === si ? { ...st, participants: shuffleArray(s.participants) } : st,
-        ),
-      }
-    })
-  }
-
-  function reLottery() {
-    setOrderState((prev) => {
-      const all: ParticipantItem[] = prev.stations.flatMap((s) => s.participants)
-      const pool = shuffleArray(all)
-      let poolIdx = 0
-      const newStations = prev.stations.map((s) => ({
-        ...s,
-        participants: s.participants.map(() => pool[poolIdx++]),
-      }))
-      return { ...prev, stations: newStations }
-    })
-  }
-
-  // ── Participant mutations ─────────────────────────────────────────────────
-
-  function removeFromStation(si: number, id: string) {
-    setOrderState((prev) => {
-      const station = prev.stations[si]
-      const removed = station.participants.find((p) => p.id === id)
-      if (!removed) return prev
-      const originalMember = allMembers.find((m) => m.name === removed.name)
-      const availability = originalMember?.availability ?? 'base'
-      return {
-        stations: prev.stations.map((s, i) =>
-          i === si ? { ...s, participants: s.participants.filter((p) => p.id !== id) } : s,
-        ),
-        unassigned: [...prev.unassigned, { ...removed, availability }],
-      }
-    })
-  }
-
-  // Toggle availability for a participant currently in a station.
-  // Base → Home: move to unassigned as 'home'.
-  function toggleAvailabilityInStation(si: number, id: string) {
-    setOrderState((prev) => {
-      const station = prev.stations[si]
-      const item = station.participants.find((p) => p.id === id)
-      if (!item) return prev
-      return {
-        stations: prev.stations.map((s, i) =>
-          i === si ? { ...s, participants: s.participants.filter((p) => p.id !== id) } : s,
-        ),
-        unassigned: [...prev.unassigned, { ...item, availability: 'home' }],
-      }
-    })
-  }
-
-  // Toggle availability for a participant in the unassigned section (session-only).
-  function toggleAvailabilityInUnassigned(id: string, newStatus: 'base' | 'home') {
-    setOrderState((prev) => ({
-      ...prev,
-      unassigned: prev.unassigned.map((p) => (p.id === id ? { ...p, availability: newStatus } : p)),
-    }))
-  }
-
-  // ── Next ──────────────────────────────────────────────────────────────────
+  const {
+    orderState,
+    sensors,
+    collisionDetection,
+    onDragStart,
+    onDragOver,
+    onDragEnd,
+    onDragCancel,
+    shuffleStation,
+    reLottery,
+    removeFromStation,
+    toggleAvailabilityInStation,
+    toggleAvailabilityInUnassigned,
+  } = useOrderBoard(session, allMembers, previousSchedule)
 
   function handleNext() {
-    const updated: WizardStation[] = session.stations.map((ws, si) => {
-      const s = orderState.stations[si]
-      return {
-        ...ws,
-        participants: s.participants.map(({ name }) => ({ name })),
-      }
-    })
-    updateStations(updated)
+    updateStations(toWizardStations(session.stations, orderState.stations))
     navigate('/schedule/new/step4')
   }
-
-  // ── Render ────────────────────────────────────────────────────────────────
 
   const { stations, unassigned } = orderState
 
@@ -555,7 +87,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
 
       <DndContext
         sensors={sensors}
-        collisionDetection={dragCollisionDetection}
+        collisionDetection={collisionDetection}
         measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
@@ -564,84 +96,20 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
       >
         <div className="flex flex-col gap-4">
           {stations.map((station, si) => (
-            <div
+            <StationCard
               key={station.stationConfigId}
-              className="rounded-2xl bg-gray-50 p-4 dark:bg-gray-800 overflow-visible"
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <p className="font-semibold text-gray-900 dark:text-gray-100">
-                  {station.stationName}
-                </p>
-                <button
-                  onClick={() => shuffleStation(si)}
-                  className="rounded-lg bg-gray-200 px-2.5 py-1 text-xs text-gray-700 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600"
-                >
-                  ערבב
-                </button>
-              </div>
-              {stationDurations[si]?.roundedDurationMinutes > 0 && (
-                <p className="mb-2 w-full text-right text-xs text-gray-500 dark:text-gray-400">
-                  זמן שמירה לכל לוחם: {stationDurations[si].roundedDurationMinutes} דקות
-                </p>
-              )}
-
-              <SortableContext
-                items={station.participants.map((p) => p.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <DroppableZone id={`droppable-${station.stationConfigId}`}>
-                  <div className="flex flex-col gap-1.5">
-                    {station.participants.length === 0 && (
-                      <p className="py-3 text-center text-xs text-gray-400 dark:text-gray-600">
-                        גרור שומר לכאן
-                      </p>
-                    )}
-                    {station.participants.map((item) => (
-                      <SortableRow
-                        key={item.id}
-                        item={item}
-                        onToggleAvailability={(newStatus) => {
-                          if (newStatus === 'home') toggleAvailabilityInStation(si, item.id)
-                          // Base is the default for station items; no-op if toggling to 'base'
-                        }}
-                        onRemove={() => removeFromStation(si, item.id)}
-                      />
-                    ))}
-                  </div>
-                </DroppableZone>
-              </SortableContext>
-            </div>
+              station={station}
+              durationMinutes={stationDurations[si]?.roundedDurationMinutes}
+              onShuffle={() => shuffleStation(si)}
+              onSendHome={(id) => toggleAvailabilityInStation(si, id)}
+              onRemove={(id) => removeFromStation(si, id)}
+            />
           ))}
 
-          {/* Unassigned section — always rendered as a valid drop target */}
-          <div className="rounded-2xl border-2 border-dashed border-gray-300 p-4 dark:border-gray-600 overflow-visible">
-            <p className="mb-3 text-sm font-semibold text-gray-500 dark:text-gray-400">
-              לא משובצים
-            </p>
-            <SortableContext
-              items={unassigned.map((p) => p.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <DroppableZone id="droppable-unassigned">
-                <div className="flex flex-col gap-1.5">
-                  {unassigned.length === 0 && (
-                    <p className="py-3 text-center text-xs text-gray-400 dark:text-gray-600">
-                      גרור לוחם לכאן להוצאה מהרשימה
-                    </p>
-                  )}
-                  {unassigned.map((item) => (
-                    <UnassignedRow
-                      key={item.id}
-                      item={item}
-                      onToggleAvailability={(newStatus) =>
-                        toggleAvailabilityInUnassigned(item.id, newStatus)
-                      }
-                    />
-                  ))}
-                </div>
-              </DroppableZone>
-            </SortableContext>
-          </div>
+          <UnassignedSection
+            unassigned={unassigned}
+            onToggleAvailability={toggleAvailabilityInUnassigned}
+          />
         </div>
       </DndContext>
 

@@ -39,7 +39,7 @@ localStorage is the source of truth. The only server code is one Vercel Edge Fun
 
 - Every UI string is Hebrew, hardcoded in the component (no i18n). Code, comments and docs are English.
 - A guard post is "עמדה/עמדות" in the UI, never "תחנה/תחנות". The app name "רשימת שמירה" appears only in the Header and `index.html`.
-- Code is grouped by feature under `src/features/`, beside `src/app/`, `src/shared/` and `src/services/` ([ARCHITECTURE](docs/ARCHITECTURE.md)). Decisions live in a `logic/` folder as pure functions with no React imports; persistence goes through `storage/` helpers; screens render and wire. Persisted types live only in `src/shared/types.ts`.
+- Code is grouped by feature under `src/features/`, beside `src/app/`, `src/shared/` and `src/services/` ([ARCHITECTURE](docs/ARCHITECTURE.md)). Decisions live in a `logic/` folder as pure functions with no React imports; persistence goes through `storage/` helpers; screens render and wire, with sub-components in `components/` and stateful wiring in `hooks/`. Persisted types live only in `src/shared/types.ts`.
 - KV is a backup: every KV call goes through `src/services/cloudStorage.ts`, fails silently, and never overwrites localStorage. Details in [STORAGE](docs/STORAGE.md).
 - Times render as `HH:MM` via `formatTime()` and dates as `DD/MM/YYYY` via `formatDate()`, never a locale method or a native date input's own text.
 - Never use `any`; never leave an unused variable (`tsc` fails the Vercel build).
