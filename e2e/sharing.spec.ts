@@ -129,7 +129,6 @@ test.describe('sharing invitations', () => {
     user,
     partner,
   }) => {
-    test.fail(true, 'SharingCenterScreen keeps the stale invitation card after a cancelled accept')
     await page.goto('/sharing-center')
     await inviteFromScratch(page, partner.username)
     await expect(page.getByText(`הזמנה נשלחה ל-${partner.username}`)).toBeVisible()
