@@ -21,7 +21,7 @@ Read only what the task needs: the `docs/` page for the topic and the relevant s
 
 ## Agent rules
 
-- Code is grouped by feature ([ARCHITECTURE](../../docs/ARCHITECTURE.md)). Logic that decides something goes in the feature's `logic/` as a pure function with a unit test; persistence goes through `storage/` helpers. Screens render and wire: sub-components go in the feature's `components/`, stateful wiring in its `hooks/`.
+- Code is grouped by feature ([ARCHITECTURE](../../docs/ARCHITECTURE.md)). Logic that decides something goes in the feature's `logic/` as a pure function with a unit test; persistence goes through `storage/` helpers, and screens read it through the feature hooks ([Data layer](../../docs/ARCHITECTURE.md#data-layer)). Screens render and wire: sub-components go in the feature's `components/`, stateful wiring in its `hooks/`.
 - Every UI string is Hebrew, hardcoded in the component; a guard post is always "עמדה/עמדות", never "תחנה/תחנות".
 - Use `npm run dev` (plus `npm run dev:api` for KV) to run locally.
 - Do not commit, stage, or touch git state; the main session commits your work once you report.
