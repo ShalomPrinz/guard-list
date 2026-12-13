@@ -26,7 +26,6 @@ import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import ShortListStep2 from '@/features/short-list/screens/ShortListStep2'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import FallbackScreen from '@/app/FallbackScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { saveStationsConfig } from '@/features/schedule/storage/stationsConfig'
 import { upsertSchedule } from '@/features/schedule/storage/schedules'
@@ -67,7 +66,6 @@ function renderFullApp(initialPath = '/short-list/step1/g1') {
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   vi.clearAllMocks()
 })
 

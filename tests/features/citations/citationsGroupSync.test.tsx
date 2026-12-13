@@ -5,7 +5,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import CitationsScreen from '@/features/citations/screens/CitationsScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertCitation, getCitations } from '@/features/citations/storage/citations'
 import { setLocalGroup } from '@/features/citations/storage/citationShare'
 import type { Citation } from '@/shared/types'
@@ -50,7 +49,6 @@ function renderCitations() {
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   mockKvCrossReadGroupMember.mockReset()
 })
 

@@ -7,7 +7,7 @@
  * - Clicking the header from mid-wizard navigates to HomeScreen
  * - Wizard session is cleared after navigating home via the header
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -20,7 +20,6 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import StatisticsScreen from '@/features/statistics/screens/StatisticsScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { addSchedule } from '@/features/schedule/storage/schedules'
 import type { Group, Schedule } from '@/shared/types'
@@ -90,10 +89,6 @@ function renderFullApp(initialPath = '/') {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

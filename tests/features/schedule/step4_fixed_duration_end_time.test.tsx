@@ -13,7 +13,7 @@
  *    end time edit.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -23,7 +23,6 @@ import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -79,10 +78,6 @@ async function navigateToStep4WithFixedDuration(user: ReturnType<typeof userEven
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

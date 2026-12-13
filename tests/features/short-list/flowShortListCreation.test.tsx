@@ -3,7 +3,7 @@
  * Tests the complete short-list flow from HomeScreen through schedule save.
  * Covers one-station, two-station, back navigation, and error cases.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -13,7 +13,6 @@ import HomeScreen from '@/app/HomeScreen'
 import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import ShortListStep2 from '@/features/short-list/screens/ShortListStep2'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { getSchedules } from '@/features/schedule/storage/schedules'
 import { getStatistics } from '@/features/statistics/storage/statistics'
@@ -78,10 +77,6 @@ function renderApp(initialPath: string) {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

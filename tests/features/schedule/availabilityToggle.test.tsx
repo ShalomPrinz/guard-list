@@ -2,7 +2,7 @@
  * E2E tests for availability toggle in Step3_Order and StandbyScreen.
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -11,7 +11,6 @@ import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import StandbyScreen from '@/features/standby/screens/StandbyScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup, getGroups } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -66,10 +65,6 @@ async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

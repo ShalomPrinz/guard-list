@@ -2,13 +2,12 @@
  * E2E tests for StandbyScreen (כיתת כוננות).
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import StandbyScreen, { formatStandbyText } from '@/features/standby/screens/StandbyScreen'
 import HomeScreen from '@/app/HomeScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -42,10 +41,6 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

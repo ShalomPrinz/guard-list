@@ -7,7 +7,6 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import SharingCenterScreen from '@/features/citations/screens/SharingCenterScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import {
   setLocalGroup,
   setLocalGroupInvitation,
@@ -86,7 +85,6 @@ function renderSharingCenter() {
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   setUsername('currentuser')
   mockKvGet.mockResolvedValue(null)
   mockKvDel.mockResolvedValue(undefined)

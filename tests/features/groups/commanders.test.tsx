@@ -3,14 +3,13 @@
  * Covers GroupEditScreen commander management and StandbyScreen commander section.
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
 import CommandersSelectScreen from '@/features/groups/screens/CommandersSelectScreen'
 import StandbyScreen, { formatStandbyText } from '@/features/standby/screens/StandbyScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup, getGroupById } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -65,10 +64,6 @@ function renderStandby() {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

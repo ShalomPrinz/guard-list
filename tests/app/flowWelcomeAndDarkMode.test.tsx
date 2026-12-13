@@ -11,7 +11,6 @@ import { WizardProvider } from '@/features/schedule/WizardContext'
 import Layout from '@/app/Layout'
 import HomeScreen from '@/app/HomeScreen'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -46,7 +45,6 @@ function renderApp(initialPath = '/') {
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   // Start in dark mode (default app state)
   document.documentElement.classList.add('dark')
 })

@@ -11,7 +11,6 @@ import { WizardProvider, useWizard, DEFAULT_TIME_CONFIG } from '@/features/sched
 import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import FallbackScreen from '@/app/FallbackScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { WizardSession } from '@/shared/types'
 
@@ -69,7 +68,6 @@ function renderStep(path: string, step: React.ReactNode) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   upsertGroup({
     id: 'g1',
     name: 'מחלקה א',

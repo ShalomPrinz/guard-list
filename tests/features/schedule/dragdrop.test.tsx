@@ -11,7 +11,7 @@
  * - Step4 multi-station DnD: drag handles present for all participants across stations
  * - Step4 multi-station DnD: keyboard cancel restores participant order
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -20,7 +20,6 @@ import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -81,10 +80,6 @@ async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('הבא →'))
   expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 }
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

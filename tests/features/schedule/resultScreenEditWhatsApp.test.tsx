@@ -11,7 +11,7 @@
  * - "מעדיף למחוק את השינויים שלי ולערוך את הרשימה" deletes custom text and navigates
  * - UniteScreen: same pencil/accept/cancel/revert UX (session-only, no persistence)
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -20,7 +20,6 @@ import { WizardProvider } from '@/features/schedule/WizardContext'
 import { ShortListWizardProvider } from '@/features/short-list/ShortListWizardContext'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import UniteScreen from '@/features/schedule/screens/UniteScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertSchedule, getScheduleById } from '@/features/schedule/storage/schedules'
 import type { Schedule } from '@/shared/types'
 
@@ -107,10 +106,6 @@ function renderUniteScreen(scheduleId: string, targetId: string) {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

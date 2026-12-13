@@ -1,16 +1,14 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { generateShortListSchedule } from './shortListGeneration'
-import type { Group, StationConfig } from '../../../shared/types'
+import { saveGroups } from '@/features/groups/storage/groups'
+import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import type { Group, StationConfig } from '@/shared/types'
 
 describe('generateShortListSchedule', () => {
-  const mockStorage: Storage = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn(),
-    key: vi.fn(),
-    length: 0,
-  }
+  let mockStorage: Storage
+  beforeEach(() => {
+    mockStorage = createLocalStorageMock()
+  })
 
   const createMockGroup = (memberCount: number, baseCount: number): Group => ({
     id: 'group-1',
@@ -42,7 +40,7 @@ describe('generateShortListSchedule', () => {
 
   it('returns null if not enough base-available members', () => {
     const group = createMockGroup(5, 3)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 5, mockStorage)
     expect(result).toBeNull()
@@ -50,7 +48,7 @@ describe('generateShortListSchedule', () => {
 
   it('generates schedule with correct name and date', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
     expect(result).not.toBeNull()
@@ -62,7 +60,7 @@ describe('generateShortListSchedule', () => {
 
   it('uses provided name in generated schedule', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const result = generateShortListSchedule(
       group.id,
@@ -79,7 +77,7 @@ describe('generateShortListSchedule', () => {
 
   it('distributes warriors round-robin across stations (per-station semantics)', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=2 per station with 2 stations = 4 total
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
@@ -96,7 +94,7 @@ describe('generateShortListSchedule', () => {
 
   it('assigns correct duration to each participant', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const minutesPerWarrior = 90
     // numberOfWarriors=2 per station with 2 stations = 4 total
@@ -119,7 +117,7 @@ describe('generateShortListSchedule', () => {
 
   it('starts at the correct hour', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
     expect(result).not.toBeNull()
@@ -130,7 +128,7 @@ describe('generateShortListSchedule', () => {
 
   it('starts at 14:30 when startTime is "14:30" — minutes are not discarded', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     const result = generateShortListSchedule(group.id, mockStations, '14:30', 60, 2, mockStorage)
     expect(result).not.toBeNull()
@@ -142,7 +140,7 @@ describe('generateShortListSchedule', () => {
 
   it('handles midnight crossover correctly', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // Create a schedule that definitely crosses midnight: 4 warriors x 60 min each = 240 min = 4 hours
     // Starting at 22:00: 22:00 + 4h = 02:00 (next day)
@@ -166,7 +164,7 @@ describe('generateShortListSchedule', () => {
 
   it('selects only from base-available members, ignoring home members', () => {
     const group = createMockGroup(10, 5)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=2.5 would give 5 total, but we can't use decimals. Let's use 3 per station = 6, but we only have 5 base.
     // Actually, let's use 1 per station = 2 total, well within our 5 base members
@@ -186,7 +184,7 @@ describe('generateShortListSchedule', () => {
 
   it('handles exactly matching warrior count to base members (per-station)', () => {
     const group = createMockGroup(8, 4)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=2 per station with 2 stations = 4 total (exactly matching base members)
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
@@ -200,7 +198,7 @@ describe('generateShortListSchedule', () => {
     // Note: This tests that the same inputs consistently produce schedules with the same structure,
     // not that shuffle produces identical results (shuffle is random, which is correct).
     const group = createMockGroup(20, 15)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=3 per station with 2 stations = 6 total
     const result1 = generateShortListSchedule(group.id, mockStations, '14:00', 60, 3, mockStorage)
@@ -211,7 +209,7 @@ describe('generateShortListSchedule', () => {
 
   it('creates schedule with all required fields', () => {
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=2 per station with 2 stations = 4 total
     const result = generateShortListSchedule(group.id, mockStations, '14:00', 60, 2, mockStorage)
@@ -230,7 +228,7 @@ describe('generateShortListSchedule', () => {
   it('single station distributes all warriors to that station', () => {
     const singleStation: StationConfig[] = [{ id: 'st1', name: 'עמדה יחידה', type: 'time-based' }]
     const group = createMockGroup(10, 8)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=5 per station with 1 station = 5 total
     const result = generateShortListSchedule(group.id, singleStation, '14:00', 60, 5, mockStorage)
@@ -246,7 +244,7 @@ describe('generateShortListSchedule', () => {
       type: 'time-based' as const,
     }))
     const group = createMockGroup(20, 10)
-    vi.mocked(mockStorage.getItem).mockReturnValueOnce(JSON.stringify([group]))
+    saveGroups([group], mockStorage)
 
     // numberOfWarriors=1 per station with 5 stations = 5 total
     const result = generateShortListSchedule(group.id, manyStations, '14:00', 60, 1, mockStorage)

@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router-dom'
 import HomeScreen from '@/app/HomeScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { upsertSchedule } from '@/features/schedule/storage/schedules'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import type { Group, Schedule, ScheduleStation } from '@/shared/types'
 
 const mockNavigate = vi.fn()
@@ -57,7 +56,6 @@ function renderHomeScreen() {
 
 describe('HomeScreen Lists Infinite Scroll', () => {
   beforeEach(() => {
-    vi.stubGlobal('localStorage', createLocalStorageMock())
     mockNavigate.mockClear()
   })
 

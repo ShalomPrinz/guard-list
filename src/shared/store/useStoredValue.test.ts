@@ -1,12 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { createLocalStorageMock } from '../testing/localStorageMock'
 import { notifyStorageChange } from './store'
 import { useStoredValue } from './useStoredValue'
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 describe('useStoredValue', () => {
   it('returns the parsed value of the key', () => {

@@ -6,7 +6,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import UsernameGate from '@/app/UsernameGate'
 
 vi.mock('@/services/cloudStorage', () => ({
@@ -27,7 +26,6 @@ vi.mock('@/features/schedule/storage/schedules', () => ({
 }))
 
 beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
   vi.stubGlobal('crypto', { randomUUID: () => 'test-device-id' })
 })
 

@@ -7,7 +7,7 @@
  * - A new station correctly applies a user-provided custom start time
  * - A new station correctly inherits the end time of a user-selected previous station
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -17,7 +17,6 @@ import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ContinueRoundScreen from '@/features/schedule/screens/ContinueRoundScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { addSchedule, getSchedules } from '@/features/schedule/storage/schedules'
 import type { Group, Schedule } from '@/shared/types'
@@ -96,10 +95,6 @@ async function navigateToContinueStep1(user: ReturnType<typeof userEvent.setup>)
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createLocalStorageMock } from '../shared/testing/localStorageMock'
 import {
   getUsername,
@@ -9,11 +9,6 @@ import {
 } from './userStorage'
 
 describe('userStorage', () => {
-  beforeEach(() => {
-    const storage = createLocalStorageMock()
-    vi.stubGlobal('localStorage', storage)
-  })
-
   it('getUsername returns null when key is absent', () => {
     expect(getUsername()).toBeNull()
   })
@@ -87,11 +82,6 @@ describe('isValidUsername', () => {
 })
 
 describe('getOrCreateDeviceId', () => {
-  beforeEach(() => {
-    const storage = createLocalStorageMock()
-    vi.stubGlobal('localStorage', storage)
-  })
-
   it('returns a non-empty string', () => {
     expect(getOrCreateDeviceId().length).toBeGreaterThan(0)
   })

@@ -3,7 +3,7 @@
  * Seeds an existing schedule and verifies that the continuation flow
  * starts at Step1_Stations with pre-filled config and links the new schedule to the parent.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -14,7 +14,6 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import ContinueRoundScreen from '@/features/schedule/screens/ContinueRoundScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { addSchedule, getSchedules } from '@/features/schedule/storage/schedules'
 import type { Group, Schedule } from '@/shared/types'
@@ -87,10 +86,6 @@ function renderApp(initialPath: string) {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

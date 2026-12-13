@@ -2,13 +2,12 @@
  * E2E tests for Group Management — HomeScreen + GroupEditScreen.
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import HomeScreen from '@/app/HomeScreen'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import { upsertGroup, getGroups, getGroupById } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -41,10 +40,6 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

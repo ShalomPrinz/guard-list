@@ -1,13 +1,12 @@
 /**
  * E2E tests for Citation Management.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import CitationsScreen from '@/features/citations/screens/CitationsScreen'
 import StatisticsScreen from '@/features/statistics/screens/StatisticsScreen'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
 import {
   getCitations,
   upsertCitation,
@@ -64,10 +63,6 @@ function renderStatistics() {
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()

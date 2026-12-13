@@ -1,15 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { createLocalStorageMock } from '../../../shared/testing/localStorageMock'
 import { upsertGroup } from '../storage/groups'
 import { useGroup, useGroups } from './useGroups'
 import type { Group } from '../../../shared/types'
 
 const group = (id: string, name: string): Group => ({ id, name, members: [], createdAt: '' })
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 describe('useGroups', () => {
   // Regression: screens read groups once on mount and stayed stale after the startup sync wrote more

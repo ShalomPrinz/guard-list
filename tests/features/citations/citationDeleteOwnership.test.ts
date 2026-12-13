@@ -2,8 +2,7 @@
  * Regression tests for citation delete ownership enforcement.
  * Verifies that deleteCitation blocks deletion of citations owned by other users.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   getCitations,
   upsertCitation,
@@ -24,10 +23,6 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
 function makeCitation(id: string, overrides: Partial<Citation> = {}): Citation {
   return { id, text: `text-${id}`, author: 'א. מחבר', usedInListIds: [], ...overrides }
 }
-
-beforeEach(() => {
-  vi.stubGlobal('localStorage', createLocalStorageMock())
-})
 
 afterEach(() => {
   vi.unstubAllGlobals()
