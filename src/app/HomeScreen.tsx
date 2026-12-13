@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getGroups, deleteGroup } from '../features/groups/storage/groups'
-import { getSchedules, deleteSchedule } from '../features/schedule/storage/schedules'
+import { deleteGroup } from '../features/groups/storage/groups'
+import { deleteSchedule } from '../features/schedule/storage/schedules'
+import { useGroups } from '../features/groups/hooks/useGroups'
+import { useSchedules } from '../features/schedule/hooks/useSchedules'
 import { formatDate, formatTime } from '../shared/logic/formatting'
-import type { Group, Schedule } from '../shared/types'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
@@ -12,8 +13,8 @@ const LOAD_MORE_COUNT = 10
 
 export default function HomeScreen() {
   const navigate = useNavigate()
-  const [groups, setGroups] = useState<Group[]>(() => getGroups())
-  const [schedules, setSchedules] = useState<Schedule[]>(() => getSchedules())
+  const groups = useGroups()
+  const schedules = useSchedules()
   const [confirmDelete, setConfirmDelete] = useState<{
     type: 'group' | 'schedule'
     id: string
@@ -25,8 +26,6 @@ export default function HomeScreen() {
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setGroups(getGroups())
-    setSchedules(getSchedules())
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
@@ -56,13 +55,11 @@ export default function HomeScreen() {
 
   function handleDeleteGroup(id: string) {
     deleteGroup(id)
-    setGroups(getGroups())
     setConfirmDelete(null)
   }
 
   function handleDeleteSchedule(id: string) {
     deleteSchedule(id)
-    setSchedules(getSchedules())
     setConfirmDelete(null)
   }
 
@@ -94,7 +91,6 @@ export default function HomeScreen() {
         {showCreateGroup && (
           <CreateGroupModal
             onCreated={(group) => {
-              setGroups(getGroups())
               setShowCreateGroup(false)
               navigate(`/group/${group.id}/edit`)
             }}
@@ -257,7 +253,6 @@ export default function HomeScreen() {
       {showCreateGroup && (
         <CreateGroupModal
           onCreated={(group) => {
-            setGroups(getGroups())
             setShowCreateGroup(false)
             navigate(`/group/${group.id}/edit`)
           }}

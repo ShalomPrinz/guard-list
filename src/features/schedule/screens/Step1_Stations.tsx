@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
-import { getGroups } from '../../groups/storage/groups'
-import { getScheduleById } from '../storage/schedules'
-import { getStationsConfig, saveStationsConfig } from '../storage/stationsConfig'
+import { useGroups } from '../../groups/hooks/useGroups'
+import { saveStationsConfig } from '../storage/stationsConfig'
+import { useSchedule, useStationsConfig } from '../hooks/useSchedules'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
 import StepIndicator from '../components/StepIndicator'
@@ -28,17 +28,14 @@ export default function Step1_Stations() {
 
   const isShortList = location.pathname.startsWith('/short-list')
 
-  const groups = getGroups()
-  const savedConfigs = getStationsConfig()
+  const groups = useGroups()
+  const savedConfigs = useStationsConfig()
 
   const isContinueMode = session?.mode === 'continue'
   // IDs of stations that were pre-filled from the previous round (they already have startTime set)
   const sessionStationIds = new Set(session?.stations.map((s) => s.config.id) ?? [])
   // Previous round schedule — needed for inherit-end-time option
-  const parentSchedule =
-    isContinueMode && session?.parentScheduleId
-      ? getScheduleById(session.parentScheduleId)
-      : undefined
+  const parentSchedule = useSchedule(isContinueMode ? session?.parentScheduleId : undefined)
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(
     isShortList ? (shortListGroupId ?? '') : (session?.groupId ?? groups[0]?.id ?? ''),

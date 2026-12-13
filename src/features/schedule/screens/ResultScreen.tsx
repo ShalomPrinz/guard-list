@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getScheduleById, updateScheduleName, updateScheduleCustomText } from '../storage/schedules'
+import { updateScheduleName, updateScheduleCustomText } from '../storage/schedules'
+import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
 import { getStationsConfig } from '../storage/stationsConfig'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
@@ -86,9 +87,7 @@ export default function ResultScreen() {
   const { session, initSession } = useWizard()
   const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
 
-  const [schedule, setSchedule] = useState<Schedule | undefined>(() =>
-    scheduleId ? getScheduleById(scheduleId) : undefined,
-  )
+  const schedule = useSchedule(scheduleId)
   const [name, setName] = useState(schedule?.name ?? '')
   const [editingName, setEditingName] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -101,10 +100,6 @@ export default function ResultScreen() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
-
-  function refresh() {
-    if (scheduleId) setSchedule(getScheduleById(scheduleId))
-  }
 
   if (!schedule) {
     return (
@@ -139,7 +134,6 @@ export default function ResultScreen() {
     if (!schedule) return
     updateScheduleCustomText(schedule.id, editDraft)
     setIsEditing(false)
-    refresh()
   }
 
   function handleCancelEdit() {
@@ -149,7 +143,6 @@ export default function ResultScreen() {
   function handleRevertToOriginal() {
     if (!schedule) return
     updateScheduleCustomText(schedule.id, undefined)
-    refresh()
   }
 
   async function handleCopy() {

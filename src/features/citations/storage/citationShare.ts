@@ -2,16 +2,16 @@ import type { SharingGroup, GroupInvitation } from '../../../shared/types'
 import { kvSet, kvDel, kvGet } from '../../../services/cloudStorage'
 import { getUsername } from '../../../services/userStorage'
 import { getCitations, deleteCitationSilent } from './citations'
+import { notifyStorageChange } from '../../../shared/store/store'
 
-const KEY_GROUP = 'share:group'
-const KEY_GROUP_INVITATION = 'share:groupInvitation'
-const KEY_OUTGOING_INVITATION = 'share:outgoingInvitation'
+export const SHARE_GROUP_KEY = 'share:group'
+export const SHARE_GROUP_INVITATION_KEY = 'share:groupInvitation'
+export const SHARE_OUTGOING_INVITATION_KEY = 'share:outgoingInvitation'
 const KEY_DELETE_LOG = 'share:deleteLog'
 
 // ─── share:group ─────────────────────────────────────────────────────────────
 
-export function getLocalGroup(storage: Storage = window.localStorage): SharingGroup | null {
-  const raw = storage.getItem(KEY_GROUP)
+export function parseLocalGroup(raw: string | null): SharingGroup | null {
   if (!raw) return null
   try {
     return JSON.parse(raw) as SharingGroup
@@ -20,21 +20,24 @@ export function getLocalGroup(storage: Storage = window.localStorage): SharingGr
   }
 }
 
+export function getLocalGroup(storage: Storage = window.localStorage): SharingGroup | null {
+  return parseLocalGroup(storage.getItem(SHARE_GROUP_KEY))
+}
+
 export function setLocalGroup(group: SharingGroup, storage: Storage = window.localStorage): void {
-  storage.setItem(KEY_GROUP, JSON.stringify(group))
+  storage.setItem(SHARE_GROUP_KEY, JSON.stringify(group))
+  notifyStorageChange()
 }
 
 /** Clears local group state only — does NOT call KV. Group leave is done via kvGroupLeave(). */
 export function clearLocalGroup(storage: Storage = window.localStorage): void {
-  storage.removeItem(KEY_GROUP)
+  storage.removeItem(SHARE_GROUP_KEY)
+  notifyStorageChange()
 }
 
 // ─── share:groupInvitation ───────────────────────────────────────────────────
 
-export function getLocalGroupInvitation(
-  storage: Storage = window.localStorage,
-): GroupInvitation | null {
-  const raw = storage.getItem(KEY_GROUP_INVITATION)
+export function parseLocalGroupInvitation(raw: string | null): GroupInvitation | null {
   if (!raw) return null
   try {
     return JSON.parse(raw) as GroupInvitation
@@ -43,23 +46,30 @@ export function getLocalGroupInvitation(
   }
 }
 
+export function getLocalGroupInvitation(
+  storage: Storage = window.localStorage,
+): GroupInvitation | null {
+  return parseLocalGroupInvitation(storage.getItem(SHARE_GROUP_INVITATION_KEY))
+}
+
 export function setLocalGroupInvitation(
   inv: GroupInvitation,
   storage: Storage = window.localStorage,
 ): void {
-  storage.setItem(KEY_GROUP_INVITATION, JSON.stringify(inv))
+  storage.setItem(SHARE_GROUP_INVITATION_KEY, JSON.stringify(inv))
+  notifyStorageChange()
 }
 
 export function clearLocalGroupInvitation(storage: Storage = window.localStorage): void {
-  storage.removeItem(KEY_GROUP_INVITATION)
+  storage.removeItem(SHARE_GROUP_INVITATION_KEY)
+  notifyStorageChange()
 }
 
 // ─── share:outgoingInvitation ─────────────────────────────────────────────────
 
-export function getOutgoingInvitation(
-  storage: Storage = window.localStorage,
+export function parseOutgoingInvitation(
+  raw: string | null,
 ): { toUsername: string; groupId: string; sentAt: number } | null {
-  const raw = storage.getItem(KEY_OUTGOING_INVITATION)
   if (!raw) return null
   try {
     return JSON.parse(raw)
@@ -68,15 +78,23 @@ export function getOutgoingInvitation(
   }
 }
 
+export function getOutgoingInvitation(
+  storage: Storage = window.localStorage,
+): { toUsername: string; groupId: string; sentAt: number } | null {
+  return parseOutgoingInvitation(storage.getItem(SHARE_OUTGOING_INVITATION_KEY))
+}
+
 export function setOutgoingInvitation(
   inv: { toUsername: string; groupId: string; sentAt: number },
   storage: Storage = window.localStorage,
 ): void {
-  storage.setItem(KEY_OUTGOING_INVITATION, JSON.stringify(inv))
+  storage.setItem(SHARE_OUTGOING_INVITATION_KEY, JSON.stringify(inv))
+  notifyStorageChange()
 }
 
 export function clearOutgoingInvitation(storage: Storage = window.localStorage): void {
-  storage.removeItem(KEY_OUTGOING_INVITATION)
+  storage.removeItem(SHARE_OUTGOING_INVITATION_KEY)
+  notifyStorageChange()
 }
 
 // ─── share:deleteLog ──────────────────────────────────────────────────────────
@@ -98,11 +116,13 @@ export function appendToDeleteLog(
   const log = getDeleteLog(storage)
   const updated = [...log, citationId]
   storage.setItem(KEY_DELETE_LOG, JSON.stringify(updated))
+  notifyStorageChange()
   void kvSet('share:deleteLog', updated)
 }
 
 export function clearDeleteLog(storage: Storage = window.localStorage): void {
   storage.removeItem(KEY_DELETE_LOG)
+  notifyStorageChange()
   void kvDel('share:deleteLog')
 }
 

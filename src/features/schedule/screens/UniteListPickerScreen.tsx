@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getSchedules } from '../storage/schedules'
+import { useSchedules } from '../hooks/useSchedules'
 import { formatDate } from '../../../shared/logic/formatting'
 
 export default function UniteListPickerScreen() {
@@ -12,7 +12,7 @@ export default function UniteListPickerScreen() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  const allSchedules = getSchedules()
+  const allSchedules = useSchedules()
   const others = allSchedules
     .filter((s) => s.id !== scheduleId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

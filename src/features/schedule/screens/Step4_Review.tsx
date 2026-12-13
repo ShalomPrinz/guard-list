@@ -15,7 +15,7 @@ import { upsertSchedule } from '../storage/schedules'
 import { recordShift } from '../../statistics/storage/statistics'
 import { markCitationUsed, upsertCitation } from '../../citations/storage/citations'
 import { saveCitationAuthorLink } from '../../citations/storage/citationAuthorLinks'
-import { getGroupById } from '../../groups/storage/groups'
+import { useGroup } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
 import StepIndicator from '../components/StepIndicator'
 import ReviewStationCard from '../components/ReviewStationCard'
@@ -31,6 +31,7 @@ export default function Step4_Review() {
   const review = useReviewStations(session, updateSession, updateStations, setError)
   const { stations } = review
   const citation = useReviewCitation(session)
+  const group = useGroup(session?.groupId)
   const [scheduleName, setScheduleName] = useState(session?.scheduleName || defaultName)
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function Step4_Review() {
   }, [session, navigate])
   if (!session) return null
 
-  const groupMembers = getGroupById(session.groupId)?.members ?? []
+  const groupMembers = group?.members ?? []
 
   function handleBack() {
     if (!session) return

@@ -2,9 +2,6 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
-  getLocalGroup,
-  getLocalGroupInvitation,
-  getOutgoingInvitation,
   clearOutgoingInvitation,
   sendGroupInvitation,
   acceptGroupInvitation,
@@ -14,7 +11,7 @@ import {
 } from '../storage/citationShare'
 import { kvInvitationCancel } from '../../../services/cloudStorage'
 import { sendInviteErrorMessage, type SharingNotification } from '../logic/sharingCenter'
-import type { SharingGroup, GroupInvitation } from '../../../shared/types'
+import { useLocalGroup, useLocalGroupInvitation, useOutgoingInvitation } from './useCitationsStore'
 
 export type SharingLoadingAction =
   'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null
@@ -25,9 +22,9 @@ export function useSharingCenter() {
 
   const [loading, setLoading] = useState(true)
   const [notification, setNotification] = useState<SharingNotification | null>(null)
-  const [group, setGroup] = useState<SharingGroup | null>(null)
-  const [invitation, setInvitation] = useState<GroupInvitation | null>(null)
-  const [outgoing, setOutgoing] = useState<{ toUsername: string } | null>(null)
+  const group = useLocalGroup()
+  const invitation = useLocalGroupInvitation()
+  const outgoing = useOutgoingInvitation()
   const [showInviteInput, setShowInviteInput] = useState(false)
   const [inviteTarget, setInviteTarget] = useState('')
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
@@ -50,9 +47,6 @@ export function useSharingCenter() {
         if (sharingResult.autoLeftLoneGroup) {
           setAutoLeftMsg(true)
         }
-        setGroup(getLocalGroup())
-        setInvitation(getLocalGroupInvitation())
-        setOutgoing(getOutgoingInvitation())
       } finally {
         setLoading(false)
       }
@@ -60,12 +54,6 @@ export function useSharingCenter() {
 
     void load()
   }, [])
-
-  function refreshState() {
-    setGroup(getLocalGroup())
-    setInvitation(getLocalGroupInvitation())
-    setOutgoing(getOutgoingInvitation())
-  }
 
   async function handleAccept() {
     if (!invitation) return
@@ -82,8 +70,6 @@ export function useSharingCenter() {
       toast.error('שגיאה בהצטרפות לקבוצה — נסה שוב')
       return
     }
-    // localStorage is already up to date from acceptGroupInvitation — just re-read it
-    refreshState()
     setLoadingAction(null)
     toast.success('הצטרפת לקבוצת השיתוף בהצלחה')
   }
@@ -92,7 +78,6 @@ export function useSharingCenter() {
     if (!invitation) return
     setLoadingAction('decline')
     await declineGroupInvitation(invitation)
-    refreshState()
     setLoadingAction(null)
     toast.success('ההזמנה נדחתה')
   }
@@ -107,7 +92,6 @@ export function useSharingCenter() {
     if (errorMessage === null) {
       setShowInviteInput(false)
       setInviteTarget('')
-      refreshState()
       toast.success('ההזמנה נשלחה בהצלחה')
     } else {
       toast.error(errorMessage)
@@ -119,7 +103,6 @@ export function useSharingCenter() {
     setLoadingAction('cancelInvite')
     await kvInvitationCancel(outgoing.toUsername)
     clearOutgoingInvitation()
-    refreshState()
     setLoadingAction(null)
     toast.success('ההזמנה בוטלה')
   }

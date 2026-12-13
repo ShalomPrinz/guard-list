@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getScheduleById } from '../storage/schedules'
+import { useSchedule } from '../hooks/useSchedules'
 import { uniteSchedules, formatUnifiedScheduleForWhatsApp } from '../logic/continueRound'
 
 export default function UniteScreen() {
@@ -18,8 +18,8 @@ export default function UniteScreen() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  const scheduleA = scheduleId ? getScheduleById(scheduleId) : undefined
-  const scheduleB = targetScheduleId ? getScheduleById(targetScheduleId) : undefined
+  const scheduleA = useSchedule(scheduleId)
+  const scheduleB = useSchedule(targetScheduleId)
 
   if (!scheduleA || !scheduleB) {
     return (
