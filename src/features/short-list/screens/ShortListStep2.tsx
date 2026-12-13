@@ -58,8 +58,10 @@ export default function ShortListStep2() {
     setContextStartTime(hour, minute)
   }
 
+  // Editing a field clears its error, so its "סך הכל" hint comes back for the new value
   function handleSetMinutesPerWarrior(raw: string) {
     setMinutesPerWarriorStr(raw)
+    setMinutesError('')
     const val = parseInt(raw, 10)
     if (!isNaN(val)) {
       setContextMinutesPerWarrior(val)
@@ -68,6 +70,7 @@ export default function ShortListStep2() {
 
   function handleSetNumberOfWarriors(raw: string) {
     setNumberOfWarriorsStr(raw)
+    setNumberOfWarriorsError('')
     const val = parseInt(raw, 10)
     if (!isNaN(val)) {
       setContextNumberOfWarriors(val)
