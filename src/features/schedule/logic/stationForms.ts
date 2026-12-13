@@ -27,8 +27,15 @@ export function defaultStationForm(index: number, saved?: StationConfig): Statio
   }
 }
 
+export const ALL_HOME_ERROR = 'כל חברי הקבוצה מסומנים כ"בית". יש לסמן לפחות חבר אחד כ"בסיס".'
+
 export function countBaseMembers(group: Group): number {
   return group.members.filter((m) => m.availability === 'base').length
+}
+
+/** The error that blocks creating a round when the group exists and has no base member, else null. */
+export function groupAvailabilityError(group: Group | undefined): string | null {
+  return group && countBaseMembers(group) === 0 ? ALL_HOME_ERROR : null
 }
 
 /** The session's station count when it has stations, else the saved config's, else one. */
@@ -109,7 +116,7 @@ export function validateStep1(
   const group = groups.find((g) => g.id === selectedGroupId)
   if (!group) return { ok: false, error: 'קבוצה לא נמצאה' }
   if (countBaseMembers(group) === 0) {
-    return { ok: false, error: 'כל חברי הקבוצה מסומנים כ"בית". יש לסמן לפחות חבר אחד כ"בסיס".' }
+    return { ok: false, error: ALL_HOME_ERROR }
   }
 
   // An unset selection on a new station means the default custom time, which is valid
