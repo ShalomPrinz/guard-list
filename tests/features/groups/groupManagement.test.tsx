@@ -368,7 +368,7 @@ describe('HomeScreen — delete group', () => {
 
     // Find the מחיקה button for the group card
     const groupCard = screen.getByText('מחלקה א').closest('li')!
-    const deleteBtn = within(groupCard).getByText('מחיקה')
+    const deleteBtn = within(groupCard).getByRole('button', { name: 'מחיקה' })
     await user.click(deleteBtn)
 
     // Confirm dialog — click מחיקה within the dialog overlay

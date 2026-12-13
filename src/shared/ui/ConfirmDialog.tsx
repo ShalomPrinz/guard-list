@@ -1,4 +1,5 @@
 import Modal from './Modal'
+import Button from './Button'
 
 interface Props {
   message: string
@@ -15,27 +16,16 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const confirmClass =
-    confirmVariant === 'primary'
-      ? 'bg-blue-600 active:bg-blue-700 dark:bg-blue-500 dark:active:bg-blue-600'
-      : 'bg-red-600 active:bg-red-700'
-
   return (
     <Modal onClose={onCancel}>
-      <p className="mb-6 text-sm text-gray-700 dark:text-gray-300">{message}</p>
+      <p className="mb-6 me-10 mt-1 text-base text-fg">{message}</p>
       <div className="flex gap-3">
-        <button
-          onClick={onCancel}
-          className="min-h-[44px] flex-1 rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-        >
+        <Button variant="secondary" onClick={onCancel} className="flex-1">
           ביטול
-        </button>
-        <button
-          onClick={onConfirm}
-          className={`min-h-[44px] flex-1 rounded-2xl text-sm font-semibold text-white ${confirmClass}`}
-        >
+        </Button>
+        <Button variant={confirmVariant} onClick={onConfirm} className="flex-1">
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </Modal>
   )

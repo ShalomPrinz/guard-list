@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
+import IconButton from './IconButton'
 
 interface Props {
   onClose: () => void
@@ -10,27 +12,26 @@ interface Props {
 
 export default function Modal({ onClose, title, children, maxWidth = 'max-w-lg' }: Props) {
   useBodyScrollLock(true)
+  const titleId = useId()
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-4 bg-black/40 dark:bg-black/60"
+      className="animate-fadein fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-3 pt-4 backdrop-blur-[2px] dark:bg-black/60"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
         role="dialog"
-        className={`relative w-full ${maxWidth} rounded-2xl bg-white dark:bg-gray-900 max-h-[90vh] overflow-y-auto px-6 pb-8 pt-6`}
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-line bg-surface px-5 pb-6 pt-5 text-fg shadow-xl`}
       >
-        <button
-          onClick={onClose}
-          className="absolute top-3 left-3 flex h-10 w-10 items-center justify-center rounded-full text-xl font-bold text-gray-500 active:bg-gray-100 dark:text-gray-400 dark:active:bg-gray-700"
-          aria-label="סגור"
-        >
-          ×
-        </button>
+        <IconButton icon={X} label="סגור" onClick={onClose} className="absolute left-2 top-2" />
         {title && (
-          <h2 className="mb-5 text-base font-bold text-gray-900 dark:text-gray-100">{title}</h2>
+          <h2 id={titleId} className="mb-5 me-10 text-lg font-bold text-fg">
+            {title}
+          </h2>
         )}
         {children}
       </div>

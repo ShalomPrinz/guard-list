@@ -62,7 +62,7 @@ describe('Welcome state (empty groups)', () => {
     expect(screen.getByText('ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה')).toBeTruthy()
     expect(screen.getByText('צור קבוצה')).toBeTruthy()
     // Normal HomeScreen sections must be absent
-    expect(screen.queryByText('+ צור לוח שמירה')).toBeNull()
+    expect(screen.queryByText('צור לוח שמירה')).toBeNull()
     expect(screen.queryByText('קבוצות שמורות')).toBeNull()
     expect(screen.queryByText(/סטטיסטיקות/)).toBeNull()
   })
@@ -80,7 +80,7 @@ describe('Welcome state (empty groups)', () => {
     upsertGroup(makeGroup())
     renderApp('/')
     // Normal sections should be present
-    expect(screen.getByText('+ צור לוח שמירה')).toBeTruthy()
+    expect(screen.getByText('צור לוח שמירה')).toBeTruthy()
     expect(screen.getByText('קבוצות שמורות')).toBeTruthy()
     // Welcome message must be absent
     expect(screen.queryByText('ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה')).toBeNull()

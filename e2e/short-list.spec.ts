@@ -12,7 +12,7 @@ test.describe('short list', () => {
   }) => {
     await seed(page, { groups: [roster] })
 
-    await page.getByRole('button', { name: '⚡ רשימה קצרה' }).click()
+    await page.getByRole('button', { name: 'רשימה קצרה' }).click()
     await expect(page).toHaveURL(new RegExp(`/short-list/step1/${GROUP_ID}$`))
     await expect(page.getByRole('heading', { name: 'הגדרת עמדות' })).toBeVisible()
     await expect(page.getByText('(5 זמינים)')).toBeVisible()

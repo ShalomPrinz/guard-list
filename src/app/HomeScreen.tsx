@@ -5,7 +5,21 @@ import { deleteSchedule } from '../features/schedule/storage/schedules'
 import { useGroups } from '../features/groups/hooks/useGroups'
 import { useSchedules } from '../features/schedule/hooks/useSchedules'
 import { formatDate, formatTime } from '../shared/logic/formatting'
+import {
+  ChartColumn,
+  ClipboardList,
+  Plus,
+  Quote,
+  Shield,
+  Trash2,
+  Users,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
+import Button, { focusRing } from '../shared/ui/Button'
+import IconButton from '../shared/ui/IconButton'
+import ListRow, { List } from '../shared/ui/ListRow'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
 const INITIAL_DISPLAY = 5
@@ -75,18 +89,13 @@ export default function HomeScreen() {
         <img
           src="/app-icon.png"
           alt=""
-          className="mb-4 h-20 w-20 rounded-2xl object-cover dark:brightness-0 dark:invert"
+          className="mb-5 h-20 w-20 rounded-2xl object-cover shadow-sm dark:brightness-0 dark:invert"
         />
-        <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-100">רשימת שמירה</h1>
-        <p className="mb-8 text-sm text-gray-500 dark:text-gray-400">
-          ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה
-        </p>
-        <button
-          onClick={() => setShowCreateGroup(true)}
-          className="rounded-2xl bg-blue-600 px-8 py-4 text-base font-semibold text-white shadow-lg active:bg-blue-700"
-        >
+        <h1 className="mb-2 text-2xl font-bold text-fg">רשימת שמירה</h1>
+        <p className="mb-8 text-base text-fg-muted">ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה</p>
+        <Button size="lg" icon={Plus} onClick={() => setShowCreateGroup(true)} className="px-10">
           צור קבוצה
-        </button>
+        </Button>
 
         {showCreateGroup && (
           <CreateGroupModal
@@ -101,150 +110,127 @@ export default function HomeScreen() {
     )
   }
 
+  const shortcuts: { label: string; icon: LucideIcon; onClick: () => void }[] = [
+    {
+      label: 'רשימה קצרה',
+      icon: Zap,
+      // TODO: show group selector modal for multiple groups
+      onClick: () => navigate(`/short-list/step1/${groups[0].id}`),
+    },
+    { label: 'כיתת כוננות', icon: Shield, onClick: () => navigate('/standby') },
+    { label: 'סטטיסטיקות', icon: ChartColumn, onClick: () => navigate('/statistics') },
+    { label: 'ציטוטים', icon: Quote, onClick: () => navigate('/citations') },
+  ]
+
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
       {/* Primary actions */}
       <div className="mb-8 flex flex-col gap-3">
-        <button
+        <Button
+          size="lg"
+          icon={Plus}
+          fullWidth
           onClick={() => navigate('/schedule/new/step1')}
-          className="w-full rounded-2xl bg-blue-600 py-4 text-base font-semibold text-white shadow-lg active:bg-blue-700"
+          className="min-h-14"
         >
-          + צור לוח שמירה
-        </button>
-        <div className="flex gap-3">
-          <button
-            onClick={() => {
-              if (groups.length === 0) return
-              if (groups.length === 1) {
-                navigate(`/short-list/step1/${groups[0].id}`)
-              } else {
-                // TODO: show group selector modal for multiple groups
-                navigate(`/short-list/step1/${groups[0].id}`)
-              }
-            }}
-            className="flex-1 rounded-2xl bg-yellow-800 py-4 text-base font-semibold text-white shadow-lg active:bg-amber-600"
-          >
-            ⚡ רשימה קצרה
-          </button>
-          <button
-            onClick={() => navigate('/standby')}
-            className="flex-1 rounded-2xl bg-orange-500 py-4 text-base font-semibold text-white shadow-lg active:bg-orange-600"
-          >
-            🛡️ כיתת כוננות
-          </button>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => navigate('/statistics')}
-            className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-          >
-            📊 סטטיסטיקות
-          </button>
-          <button
-            onClick={() => navigate('/citations')}
-            className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-          >
-            💬 ציטוטים
-          </button>
+          צור לוח שמירה
+        </Button>
+        <div className="grid grid-cols-2 gap-3">
+          {shortcuts.map(({ label, icon: Icon, onClick }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-3 py-3 text-base font-medium text-fg shadow-sm transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-[0.98] active:bg-surface-muted ${focusRing}`}
+            >
+              <Icon aria-hidden className="h-6 w-6 text-accent" />
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Saved Groups */}
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">קבוצות שמורות</h2>
-          <button
+          <h2 className="text-lg font-semibold text-fg">קבוצות שמורות</h2>
+          <Button
+            variant="ghost"
+            icon={Plus}
             onClick={() => setShowCreateGroup(true)}
-            className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-gray-800 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:active:bg-gray-600"
+            className="-me-2 text-accent-text"
           >
-            + קבוצה חדשה
-          </button>
+            קבוצה חדשה
+          </Button>
         </div>
 
-        <ul className="flex flex-col gap-2">
+        <List>
           {groups.map((group) => (
-            <li
+            <ListRow
               key={group.id}
+              icon={Users}
+              title={group.name}
+              subtitle={`${group.members.length} חברים · ${
+                group.members.filter((m) => m.availability === 'base').length
+              } בסיס`}
               onClick={() => navigate(`/group/${group.id}/edit`)}
-              className="flex cursor-pointer items-center justify-between rounded-2xl bg-white px-4 py-3 active:bg-gray-50 dark:bg-gray-800 dark:active:bg-gray-750"
-            >
-              <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100">{group.name}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {group.members.length} חברים ·{' '}
-                  {group.members.filter((m) => m.availability === 'base').length} בסיס
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
+              actions={
+                <IconButton
+                  icon={Trash2}
+                  label="מחיקה"
+                  variant="danger"
+                  onClick={() =>
                     setConfirmDelete({ type: 'group', id: group.id, name: group.name })
-                  }}
-                  className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-red-600 active:bg-gray-200 dark:bg-gray-700 dark:text-red-400 dark:active:bg-gray-600"
-                >
-                  מחיקה
-                </button>
-              </div>
-            </li>
+                  }
+                />
+              }
+            />
           ))}
-        </ul>
+        </List>
       </section>
 
       {/* Past Schedules */}
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-gray-800 dark:text-gray-200">
-          לוחות שמירה קודמים
-        </h2>
+        <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
 
         {schedules.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-gray-700 dark:text-gray-500">
-            אין לוחות שמירה עדיין.
-          </p>
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line py-8 text-center">
+            <ClipboardList aria-hidden className="h-6 w-6 text-fg-muted" />
+            <p className="text-sm text-fg-muted">אין לוחות שמירה עדיין.</p>
+          </div>
         ) : (
           <>
-            <ul className="mb-4 flex flex-col gap-2">
+            <List className="mb-4">
               {visibleSchedules.map((schedule) => (
-                <li
+                <ListRow
                   key={schedule.id}
+                  icon={ClipboardList}
+                  title={schedule.name || 'ללא שם'}
+                  subtitle={`${formatScheduleDate(schedule.createdAt)} · ${schedule.stations.length} עמדות`}
                   onClick={() => navigate(`/schedule/${schedule.id}/result`)}
-                  className="flex cursor-pointer items-center justify-between rounded-2xl bg-white px-4 py-3 active:bg-gray-50 dark:bg-gray-800 dark:active:bg-gray-750"
-                >
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">
-                      {schedule.name || 'ללא שם'}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {formatScheduleDate(schedule.createdAt)} · {schedule.stations.length} עמדות
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation()
+                  actions={
+                    <IconButton
+                      icon={Trash2}
+                      label="מחיקה"
+                      variant="danger"
+                      onClick={() =>
                         setConfirmDelete({
                           type: 'schedule',
                           id: schedule.id,
                           name: schedule.name || 'לוח שמירה זה',
                         })
-                      }}
-                      className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-red-600 active:bg-gray-200 dark:bg-gray-700 dark:text-red-400 dark:active:bg-gray-600"
-                    >
-                      מחיקה
-                    </button>
-                  </div>
-                </li>
+                      }
+                    />
+                  }
+                />
               ))}
-              {!loadMoreClicked && schedulesReversed.length > INITIAL_DISPLAY && (
-                <button
-                  onClick={handleLoadMore}
-                  className="min-h-[44px] rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-700"
-                >
-                  טען רשימות ישנות
-                </button>
-              )}
-              {loadMoreClicked && <div ref={sentinelRef} className="h-1 mt-4" />}
-            </ul>
+            </List>
+            {!loadMoreClicked && schedulesReversed.length > INITIAL_DISPLAY && (
+              <Button variant="secondary" fullWidth onClick={handleLoadMore}>
+                טען רשימות ישנות
+              </Button>
+            )}
+            {loadMoreClicked && <div ref={sentinelRef} className="mt-4 h-1" />}
           </>
         )}
       </section>

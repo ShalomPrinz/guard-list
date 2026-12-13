@@ -91,7 +91,7 @@ describe('Short-List Creation Flow', () => {
       upsertGroup(makeGroup())
       renderApp('/')
 
-      const shortListBtn = screen.getByText('⚡ רשימה קצרה')
+      const shortListBtn = screen.getByText('רשימה קצרה')
       expect(shortListBtn).toBeTruthy()
 
       await user.click(shortListBtn)
@@ -266,7 +266,7 @@ describe('Short-List Creation Flow', () => {
       await user.click(cancelBtn)
 
       // Should be back at home
-      expect(screen.getByText('⚡ רשימה קצרה')).toBeTruthy()
+      expect(screen.getByText('רשימה קצרה')).toBeTruthy()
     })
 
     it('back from ResultScreen reconstructs short-list session', async () => {

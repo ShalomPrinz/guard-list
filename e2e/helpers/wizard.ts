@@ -11,7 +11,7 @@ export async function expectStep(page: Page, step: 1 | 2 | 3 | 4): Promise<void>
 
 /** From the home screen, opens step 1 of a new schedule. */
 export async function startWizard(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '+ צור לוח שמירה', exact: true }).click()
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
   await expectStep(page, 1)
 }
 

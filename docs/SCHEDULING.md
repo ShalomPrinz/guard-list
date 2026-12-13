@@ -28,7 +28,7 @@ Participant _i_ starts at participant _i−1_'s start plus the duration. `crosse
 
 ## Short list
 
-`HomeScreen`'s "⚡ רשימה קצרה" opens `/short-list/step1/:groupId` (the first group), then `ShortListStep2` collects start time, minutes per warrior (default 60) and warriors **per station**. `generateShortListSchedule()` shuffles the base members, deals them round-robin across stations, and returns `null` when there aren't enough. The session is never persisted; the schedule is saved with `createdFromShortList: true` so Back from `ResultScreen` can rebuild the session.
+`HomeScreen`'s "רשימה קצרה" opens `/short-list/step1/:groupId` (the first group), then `ShortListStep2` collects start time, minutes per warrior (default 60) and warriors **per station**. `generateShortListSchedule()` shuffles the base members, deals them round-robin across stations, and returns `null` when there aren't enough. The session is never persisted; the schedule is saved with `createdFromShortList: true` so Back from `ResultScreen` can rebuild the session.
 
 ## WhatsApp text
 

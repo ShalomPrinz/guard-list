@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useWizard } from '../features/schedule/WizardContext'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { getUsername } from '../services/userStorage'
+import { Cloud, CloudDownload, CloudOff, CloudUpload, Moon, Sun } from 'lucide-react'
 import Modal from '../shared/ui/Modal'
+import Button from '../shared/ui/Button'
+import IconButton from '../shared/ui/IconButton'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
 import {
   removeAllBackup,
@@ -101,41 +104,29 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        <div className="mx-auto flex w-full max-w-lg items-center px-4 py-3">
+      <header className="sticky top-0 z-50 border-b border-line bg-surface/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-lg items-center gap-1 px-3 py-2">
           <button
             onClick={handleHome}
             aria-label="חזרה לדף הבית"
-            className="flex flex-1 items-center gap-2.5"
+            className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <img
               src="/app-icon.png"
               alt=""
               className="h-8 w-8 rounded-xl object-cover dark:brightness-0 dark:invert"
             />
-            <span className="text-base font-bold text-gray-900 dark:text-gray-100">
-              רשימת שמירה
-            </span>
+            <span className="text-lg font-bold text-fg">רשימת שמירה</span>
           </button>
           {getUsername() && (
-            <span className="mx-2 text-xs text-gray-400 dark:text-gray-500">
-              שלום, {getUsername()}
-            </span>
+            <span className="mx-1 truncate text-sm text-fg-muted">שלום, {getUsername()}</span>
           )}
-          <button
-            onClick={openBackup}
-            aria-label="גיבוי ענן"
-            className="min-h-[36px] min-w-[36px] rounded-xl p-2 text-xl active:bg-gray-100 dark:active:bg-gray-800"
-          >
-            ☁️
-          </button>
-          <button
+          <IconButton icon={Cloud} label="גיבוי ענן" onClick={openBackup} />
+          <IconButton
+            icon={isDark ? Sun : Moon}
+            label={isDark ? 'עבור למצב בהיר' : 'עבור למצב כהה'}
             onClick={toggleTheme}
-            aria-label={isDark ? 'עבור למצב בהיר' : 'עבור למצב כהה'}
-            className="min-h-[36px] min-w-[36px] rounded-xl p-2 text-xl active:bg-gray-100 dark:active:bg-gray-800"
-          >
-            {isDark ? '☀️' : '🌙'}
-          </button>
+          />
         </div>
       </header>
 
@@ -144,28 +135,31 @@ export default function Header() {
           <div className="flex flex-col gap-3">
             {statusMsg && (
               <p
-                className={`text-sm font-medium ${
+                role="status"
+                className={`rounded-xl px-3 py-2 text-sm font-medium ${
                   statusMsg.includes('מושהה')
-                    ? 'text-orange-600 dark:text-orange-400'
-                    : 'text-green-600 dark:text-green-400'
+                    ? 'bg-warning-soft text-warning-text'
+                    : 'bg-success-soft text-success-text'
                 }`}
               >
                 {statusMsg}
               </p>
             )}
-            {loading && <p className="text-sm text-gray-500 dark:text-gray-400">טוען...</p>}
+            {loading && <p className="text-sm text-fg-muted">טוען...</p>}
 
             {noBackup && (
               <>
-                <button
+                <Button
+                  variant="primary"
+                  icon={CloudUpload}
+                  fullWidth
                   onClick={() => setShowReenableConfirm(true)}
                   disabled={suspendedUntil !== null || loading}
-                  className="min-h-[44px] w-full rounded-2xl border border-blue-500 text-sm font-medium text-blue-600 active:bg-blue-50 dark:border-blue-400 dark:text-blue-400 dark:active:bg-blue-900/20 disabled:opacity-50"
                 >
                   חדש גיבוי
-                </button>
+                </Button>
                 {suspendedUntil !== null && (
-                  <p className="text-xs text-orange-600 dark:text-orange-400">
+                  <p className="text-sm text-warning-text">
                     גיבוי מושהה — ניתן להפעיל מחדש בעוד{' '}
                     {Math.ceil((suspendedUntil - Date.now()) / (1000 * 60 * 60))} שעות
                   </p>
@@ -173,29 +167,35 @@ export default function Header() {
               </>
             )}
 
-            <button
+            <Button
+              variant="secondary"
+              icon={CloudDownload}
+              fullWidth
               onClick={handleSyncFromCloud}
               disabled={loading || noBackup}
-              className="min-h-[44px] w-full rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800 disabled:opacity-50"
             >
               סנכרן מהענן
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant="secondary"
+              icon={CloudUpload}
+              fullWidth
               onClick={handlePushToCloud}
               disabled={loading || noBackup}
-              className="min-h-[44px] w-full rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800 disabled:opacity-50"
             >
               שמור לענן
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant="danger-soft"
+              icon={CloudOff}
+              fullWidth
               onClick={() => setShowRemoveConfirm(true)}
               disabled={loading}
-              className="min-h-[44px] w-full rounded-2xl border border-red-500 text-sm font-medium text-red-600 active:bg-red-50 dark:border-red-400 dark:text-red-400 dark:active:bg-red-900/20 disabled:opacity-50"
             >
               הסר גיבוי
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

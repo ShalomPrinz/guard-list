@@ -1,6 +1,59 @@
+@import '@fontsource-variable/heebo';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Color tokens as RGB channels (Tailwind slate/blue/green/red/amber), read by tailwind.config.js. */
+@layer base {
+  :root {
+    --canvas: 248 250 252; /* slate-50 */
+    --surface: 255 255 255;
+    --surface-muted: 241 245 249; /* slate-100 */
+    --line: 226 232 240; /* slate-200 */
+    --fg: 15 23 42; /* slate-900 */
+    --fg-muted: 100 116 139; /* slate-500 */
+    --accent: 37 99 235; /* blue-600 */
+    --accent-soft: 239 246 255; /* blue-50 */
+    --accent-text: 29 78 216; /* blue-700 */
+    --success: 22 163 74; /* green-600 */
+    --success-soft: 240 253 244;
+    --success-text: 21 128 61;
+    --danger: 220 38 38; /* red-600 */
+    --danger-soft: 254 242 242;
+    --danger-text: 185 28 28;
+    --warning: 217 119 6; /* amber-600 */
+    --warning-soft: 255 251 235;
+    --warning-text: 180 83 9;
+    color-scheme: light;
+  }
+
+  .dark {
+    --canvas: 2 6 23; /* slate-950 */
+    --surface: 15 23 42; /* slate-900 */
+    --surface-muted: 30 41 59; /* slate-800 */
+    --line: 30 41 59; /* slate-800 */
+    --fg: 241 245 249; /* slate-100 */
+    --fg-muted: 148 163 184; /* slate-400 */
+    --accent: 59 130 246; /* blue-500 */
+    --accent-soft: 23 37 84; /* blue-950 */
+    --accent-text: 147 197 253; /* blue-300 */
+    --success: 34 197 94; /* green-500 */
+    --success-soft: 5 46 22;
+    --success-text: 134 239 172;
+    --danger: 239 68 68; /* red-500 */
+    --danger-soft: 69 10 10;
+    --danger-text: 252 165 165;
+    --warning: 245 158 11; /* amber-500 */
+    --warning-soft: 69 26 3;
+    --warning-text: 252 211 77;
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
 
 @layer utilities {
   .animate-fadein {
@@ -16,5 +69,11 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadein {
+    animation: none;
   }
 }

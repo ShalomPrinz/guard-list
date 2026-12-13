@@ -98,7 +98,7 @@ test('a created round shows its WhatsApp text, is listed on home and is backed u
   await expect(card).toContainText('15/01/2026 20:00 · 2 עמדות')
 
   // The manual quote was saved to the collection (its switch is on by default).
-  await page.getByRole('button', { name: '💬 ציטוטים', exact: true }).click()
+  await page.getByRole('button', { name: 'ציטוטים', exact: true }).click()
   await expect(page.getByText('שומר ישראל', { exact: true })).toBeVisible()
   await page.goBack()
   await card.click()

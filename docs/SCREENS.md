@@ -4,7 +4,8 @@ What each screen does. Routes are in [ARCHITECTURE](ARCHITECTURE.md#routing); al
 
 ## Groups
 
-- **HomeScreen:** welcome state with no groups. Group and history cards are fully clickable ("מחיקה" stops propagation). History is newest first: 5 shown, "טען רשימות ישנות" adds 10, then an `IntersectionObserver` sentinel keeps adding 10. Buttons: "+ צור לוח שמירה", "⚡ רשימה קצרה", "🛡️ כיתת כוננות", statistics, citations.
+- **HomeScreen:** welcome state with no groups. Otherwise the primary "צור לוח שמירה" button, a 2×2 grid of equal shortcuts ("רשימה קצרה", "כיתת כוננות", "סטטיסטיקות", "ציטוטים"), then the groups and history as `List`/`ListRow`s: the row opens it, its trash `IconButton` ("מחיקה") asks first. History is newest first: 5 shown, "טען רשימות ישנות" adds 10, then an `IntersectionObserver` sentinel keeps adding 10.
+- **Header:** sticky, translucent; the logo goes home, then the greeting, the backup menu (cloud icon, "גיבוי ענן") and the theme toggle (sun/moon).
 - **CreateGroupModal:** asks only for a name, creates an empty group and the caller opens its edit screen.
 - **GroupEditScreen:** "מפקדים" then "לוחמים" sections, `AvailabilityToggle` per member, single add plus a bulk-add textarea (`parseNames()`, comma or newline, duplicates and existing names dropped case-insensitively, new members `base` + `warrior`). Autosaves on every change. "בחר מפקדים" opens CommandersSelectScreen, which saves on every checkbox.
 
