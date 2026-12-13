@@ -19,7 +19,7 @@ export default function Step1NoGroups({ onBack, total }: Props) {
         </p>
       </Card>
       <Button variant="secondary" size="lg" fullWidth icon={ChevronRight} onClick={onBack}>
-        חזרה לדף הבית
+        לדף הבית
       </Button>
     </div>
   )

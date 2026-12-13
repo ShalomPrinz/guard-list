@@ -52,13 +52,13 @@ describe('Step1_Stations — no groups', () => {
   it('shows message and back button when no groups exist', () => {
     renderApp()
     expect(screen.getByText('אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.')).toBeTruthy()
-    expect(screen.getByText('חזרה לדף הבית')).toBeTruthy()
+    expect(screen.getByText('לדף הבית')).toBeTruthy()
   })
 
   it('back button navigates to home when no groups', async () => {
     const user = userEvent.setup()
     renderApp()
-    await user.click(screen.getByText('חזרה לדף הבית'))
+    await user.click(screen.getByText('לדף הבית'))
     expect(screen.getByText('דף הבית')).toBeTruthy()
   })
 })

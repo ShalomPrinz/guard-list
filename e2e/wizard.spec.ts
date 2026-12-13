@@ -19,7 +19,7 @@ test.describe('step 1 — stations', () => {
   test('without groups it points back home', async ({ page, user: _user }) => {
     await page.goto('/schedule/new/step1')
     await expect(page.getByText('אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.')).toBeVisible()
-    await page.getByRole('button', { name: 'חזרה לדף הבית', exact: true }).click()
+    await page.getByRole('button', { name: 'לדף הבית', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
   })
 

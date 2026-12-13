@@ -123,7 +123,7 @@ test.describe('step 4 — review', () => {
     await expect(timeRanges(page)).toHaveText(['20:00–20:30', '20:30–21:30', '21:30–22:30'])
 
     await page.getByPlaceholder('הוסף משתתף...').fill('זאב')
-    await page.getByRole('button', { name: '+', exact: true }).click()
+    await page.getByRole('button', { name: 'הוסף', exact: true }).click()
     await expect(timeRanges(page)).toHaveText([
       '20:00–20:30',
       '20:30–21:30',
