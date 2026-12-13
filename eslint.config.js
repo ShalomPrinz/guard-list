@@ -32,6 +32,30 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  // Only src/services/ talks to the KV client; everything else calls a domain service. Tests may mock it.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/services/**',
+      'src/**/*.test.{ts,tsx}',
+      'src/test-setup.ts',
+      'src/shared/testing/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/cloudStorage', '**/cloudStorage.ts'],
+              message:
+                'Only src/services/ may import the KV client; call a function in src/services/ instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Playwright fixtures hand their value to a callback named `use`, which is not React's `use`.
   { files: ['e2e/**'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
 ]
