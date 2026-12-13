@@ -2,7 +2,7 @@
 
 ## Layout
 
-Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code. A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
+Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code and its screen and flow tests in the matching `tests/` folder ([TESTING](TESTING.md)). A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
 
 | Path                                                 | Holds                                                                                                                                                       |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -4,20 +4,20 @@ Vitest + jsdom + Testing Library; config in `vite.config.ts`, setup in `src/test
 
 ## Layout
 
-| Where              | Tests                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `src/**/*.test.ts` | Unit tests of logic, storage, services and hooks, next to the code                    |
-| `api/kv.test.ts`   | The Edge Function, with Redis mocked                                                  |
-| `tests/wizard/`    | One wizard step at a time                                                             |
-| `tests/flows/`     | Full flows driven through the screens (create, continue, short list, back navigation) |
-| `tests/features/`  | One screen or feature                                                                 |
-| `e2e/`             | Playwright: every feature end to end in a browser (below)                             |
+| Where                       | Tests                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/**/*.test.ts`          | Unit tests of logic, storage, services and hooks, next to the code                                   |
+| `api/kv.test.ts`            | The Edge Function, with Redis mocked                                                                 |
+| `tests/features/<feature>/` | Screen and flow tests of one feature, mirroring `src/features/` (the wizard lives under `schedule/`) |
+| `tests/app/`                | The app shell: home screen, header, layout, gates and error screens                                  |
+| `tests/services/`           | Services seen through the screens (cloud backup modal and suspension)                                |
+| `e2e/`                      | Playwright: every feature end to end in a browser (below)                                            |
 
 Import from `src/` with the `@/` alias in tests, never deep relative paths.
 
 ## Setup and mocks
 
-- Storage helpers take an optional `Storage`; tests pass `src/shared/testing/localStorageMock.ts` (an in-memory `Storage`), never the real one. Every test starts clean.
+- `src/test-setup.ts` stubs a fresh `src/shared/testing/localStorageMock.ts` (an in-memory `Storage`) as `localStorage` before every test, so every test starts clean with no per-file setup. A test that needs a separate handle passes its own `createLocalStorageMock()` to the storage helpers, which take an optional `Storage`.
 - `src/test-setup.ts` mocks globally — never per file — `window.scrollTo`, `IntersectionObserver`, `matchMedia`, and `cloudStorage` (so no test hits the network).
 - Mock `react-toastify` and assert on `toast.success` / `toast.error`; the `ToastContainer` isn't rendered in tests.
 - Text inside the WhatsApp `<pre>` isn't a separate node: read `document.querySelector('pre')?.textContent`, and use `getByRole('heading', …)` for a title that also appears there. Query modals with `findByRole('dialog')`.

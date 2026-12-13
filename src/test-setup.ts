@@ -1,6 +1,7 @@
 // Global test setup — runs before every test file
 // Runs before modules are imported, so IS_COARSE in TimePicker.tsx evaluates correctly.
-import { vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
+import { createLocalStorageMock } from './shared/testing/localStorageMock'
 
 // Mock cloudStorage globally so no test ever makes a real network call.
 vi.mock('./services/cloudStorage', () => ({
@@ -16,6 +17,11 @@ vi.mock('./services/cloudStorage', () => ({
   kvGroupGetMembers: vi.fn().mockResolvedValue(null),
   isKvAvailable: false,
 }))
+
+// Every test starts from a fresh in-memory localStorage; a test that needs its own handle passes one to the storage helpers.
+beforeEach(() => {
+  vi.stubGlobal('localStorage', createLocalStorageMock())
+})
 
 window.scrollTo = vi.fn()
 
