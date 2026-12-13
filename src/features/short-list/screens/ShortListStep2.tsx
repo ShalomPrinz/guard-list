@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getGroupById } from '../../groups/storage/groups'
+import { useGroup } from '../../groups/hooks/useGroups'
 import { upsertSchedule } from '../../schedule/storage/schedules'
 import { recordShift } from '../../statistics/storage/statistics'
 import { useShortListWizard } from '../ShortListWizardContext'
@@ -28,7 +28,7 @@ export default function ShortListStep2() {
     }
   }, [session, navigate])
 
-  const group = session?.groupId ? getGroupById(session.groupId) : null
+  const group = useGroup(session?.groupId)
   const availableCount = group ? group.members.filter((m) => m.availability === 'base').length : 0
 
   const startHour = session?.startHour ?? 14

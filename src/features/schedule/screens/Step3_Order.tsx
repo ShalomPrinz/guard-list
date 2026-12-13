@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
-import { getGroupById } from '../../groups/storage/groups'
-import { getScheduleById } from '../storage/schedules'
+import { useGroup } from '../../groups/hooks/useGroups'
+import { useSchedule } from '../hooks/useSchedules'
 import { useWizard } from '../WizardContext'
 import { calcStationDurations } from '../logic/scheduling'
 import { toWizardStations } from '../logic/orderBoard'
@@ -33,13 +33,12 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   const navigate = useNavigate()
   const { updateStations } = useWizard()
 
-  const group = getGroupById(session.groupId)
+  const group = useGroup(session.groupId)
   const allMembers = group?.members ?? []
 
-  const previousSchedule =
-    session.mode === 'continue' && session.parentScheduleId
-      ? getScheduleById(session.parentScheduleId)
-      : undefined
+  const previousSchedule = useSchedule(
+    session.mode === 'continue' ? session.parentScheduleId : undefined,
+  )
 
   const {
     orderState,

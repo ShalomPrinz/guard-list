@@ -3,11 +3,11 @@ import { getCitations, upsertCitation, deleteCitationSilent } from '../storage/c
 import { getUsername } from '../../../services/userStorage'
 import { getLocalGroup } from '../storage/citationShare'
 import { kvCrossReadGroupMember } from '../../../services/cloudStorage'
-import type { Citation } from '../../../shared/types'
+import { useCitations } from './useCitationsStore'
 
 /** Local citations, plus a one-off pull of the sharing group members' citations on mount. */
 export default function useSyncedCitations() {
-  const [citations, setCitations] = useState<Citation[]>(() => getCitations())
+  const citations = useCitations()
   const [loading, setLoading] = useState(false)
 
   // Sync group members' citations on mount
@@ -32,12 +32,11 @@ export default function useSyncedCitations() {
           }
         }
       } finally {
-        setCitations(getCitations())
         setLoading(false)
       }
     }
     void syncGroupCitations()
   }, [])
 
-  return { citations, setCitations, loading }
+  return { citations, loading }
 }

@@ -1,10 +1,10 @@
 import type { Schedule } from '../../../shared/types'
 import { kvSet, kvDel } from '../../../services/cloudStorage'
+import { notifyStorageChange } from '../../../shared/store/store'
 
-const KEY = 'schedules'
+export const SCHEDULES_KEY = 'schedules'
 
-export function getSchedules(storage: Storage = window.localStorage): Schedule[] {
-  const raw = storage.getItem(KEY)
+export function parseSchedules(raw: string | null): Schedule[] {
   if (!raw) return []
   try {
     return JSON.parse(raw) as Schedule[]
@@ -13,8 +13,13 @@ export function getSchedules(storage: Storage = window.localStorage): Schedule[]
   }
 }
 
+export function getSchedules(storage: Storage = window.localStorage): Schedule[] {
+  return parseSchedules(storage.getItem(SCHEDULES_KEY))
+}
+
 export function saveSchedules(schedules: Schedule[], storage: Storage = window.localStorage): void {
-  storage.setItem(KEY, JSON.stringify(schedules))
+  storage.setItem(SCHEDULES_KEY, JSON.stringify(schedules))
+  notifyStorageChange()
 }
 
 export function getScheduleById(

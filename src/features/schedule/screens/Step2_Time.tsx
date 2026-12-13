@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getGroupById } from '../../groups/storage/groups'
+import { useGroup } from '../../groups/hooks/useGroups'
 import { useWizard } from '../WizardContext'
 import type {
   RoundingAlgorithm,
@@ -95,7 +95,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   // ── Derived values ────────────────────────────────────────────────────────
 
-  const group = session.groupId ? getGroupById(session.groupId) : null
+  const group = useGroup(session.groupId || undefined)
   const baseCount = group?.members.filter((m) => m.availability === 'base').length ?? 0
 
   // Expected participant distribution across stations

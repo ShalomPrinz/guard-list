@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { getGroups } from '../../groups/storage/groups'
-import type { Group, Member } from '../../../shared/types'
+import { useGroups } from '../../groups/hooks/useGroups'
+import type { Member } from '../../../shared/types'
 import {
   type Availability,
   type AvailabilityOverrides,
@@ -14,8 +14,8 @@ import {
 
 /** Group choice, warrior/commander selection and session-only availability overrides. */
 export function useStandbySelection() {
-  const [groups] = useState<Group[]>(() => getGroups())
-  const [selectedGroupId, setSelectedGroupId] = useState<string>(() => getGroups()[0]?.id ?? '')
+  const groups = useGroups()
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(() => groups[0]?.id ?? '')
   const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set())
   const [selectedCommanderId, setSelectedCommanderId] = useState<string | null>(null)
   // Session-only availability overrides — does NOT modify saved group in localStorage
@@ -33,13 +33,13 @@ export function useStandbySelection() {
   const baseWarriors = warriors.filter((m) => getMemberAvailability(m) === 'base')
 
   // Initialize selected names and reset overrides when group changes
-  // groups is immutable after init, so only selectedGroupId is reactive
+  // Selection resets only when the chosen group changes, not when a sync rewrites the groups
   useEffect(() => {
     setLocalAvailabilityById({})
     setSelectedCommanderId(null)
     const currentGroup = groups.find((g) => g.id === selectedGroupId)
     setSelectedNames(new Set(initialSelectedNames(currentGroup?.members ?? [])))
-  }, [selectedGroupId]) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: effect resets selection only when group changes; getGroupById is a stable import, not a reactive value
+  }, [selectedGroupId]) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: reset on group change only, see above
 
   function toggleMember(name: string) {
     setSelectedNames((prev) => {

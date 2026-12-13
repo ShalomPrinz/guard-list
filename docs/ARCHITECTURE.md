@@ -4,19 +4,25 @@
 
 Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code. A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
 
-| Path                                                 | Holds                                                                                                                            |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                                           | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                    |
-| `src/features/groups/`                               | Group edit, commanders, the create-group modal, member parsing                                                                   |
-| `src/features/schedule/`                             | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                       |
-| `src/features/short-list/`                           | Short-list step 2, `ShortListWizardContext`, short-list generation                                                               |
-| `src/features/standby/`, `statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                      |
-| `src/shared/`                                        | `types.ts` (every persisted type), `ui/` primitives (check here before writing one), `hooks/`, `logic/formatting.ts`, `testing/` |
-| `src/services/`                                      | The KV client, startup sync, username and device, theme                                                                          |
-| `api/kv.ts`                                          | The Edge Function ([API](API.md))                                                                                                |
-| `scripts/`                                           | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                             |
+| Path                                                 | Holds                                                                                                                                                       |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                                           | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                               |
+| `src/features/groups/`                               | Group edit, commanders, the create-group modal, member parsing                                                                                              |
+| `src/features/schedule/`                             | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                  |
+| `src/features/short-list/`                           | Short-list step 2, `ShortListWizardContext`, short-list generation                                                                                          |
+| `src/features/standby/`, `statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                 |
+| `src/shared/`                                        | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/formatting.ts`, `testing/` |
+| `src/services/`                                      | The KV client, startup sync, username and device, theme                                                                                                     |
+| `api/kv.ts`                                          | The Edge Function ([API](API.md))                                                                                                                           |
+| `scripts/`                                           | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                        |
 
-`logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
+`logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests.
+
+## Data layer
+
+Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `useSchedules`, `useSchedule`, `useStationsConfig`, `useStatistics`, `useCitations`, `useCitationAuthorLinks`, `useLocalGroup` and the invitation hooks), never by calling a `storage/` getter in render or copying one into state. Each hook is `useStoredValue(key, parse)` from `src/shared/store/`, built on `useSyncExternalStore`: the key's raw string is the snapshot, so the value re-parses only when it changes. Every `storage/` write calls `notifyStorageChange()`, so a write anywhere, the startup sync included, re-renders every screen showing that key; no screen refreshes by hand.
+
+Getters are still fine for a read at the moment of an action (a click, a random pick) and for a form draft loaded once and saved back, as GroupEdit and CommandersSelect do, where a live value would fight the edit. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
 
 ## Routing
 

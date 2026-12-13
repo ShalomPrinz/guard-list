@@ -1,10 +1,10 @@
 import type { Group } from '../../../shared/types'
 import { kvSet, kvDel } from '../../../services/cloudStorage'
+import { notifyStorageChange } from '../../../shared/store/store'
 
-const KEY = 'groups'
+export const GROUPS_KEY = 'groups'
 
-export function getGroups(storage: Storage = window.localStorage): Group[] {
-  const raw = storage.getItem(KEY)
+export function parseGroups(raw: string | null): Group[] {
   if (!raw) return []
   try {
     const parsed = JSON.parse(raw) as Group[]
@@ -18,8 +18,13 @@ export function getGroups(storage: Storage = window.localStorage): Group[] {
   }
 }
 
+export function getGroups(storage: Storage = window.localStorage): Group[] {
+  return parseGroups(storage.getItem(GROUPS_KEY))
+}
+
 export function saveGroups(groups: Group[], storage: Storage = window.localStorage): void {
-  storage.setItem(KEY, JSON.stringify(groups))
+  storage.setItem(GROUPS_KEY, JSON.stringify(groups))
+  notifyStorageChange()
 }
 
 export function getGroupById(

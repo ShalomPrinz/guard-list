@@ -1,12 +1,12 @@
 import type { Statistics, ShiftRecord } from '../../../shared/types'
 import { kvSet } from '../../../services/cloudStorage'
+import { notifyStorageChange } from '../../../shared/store/store'
 
-const KEY = 'statistics'
+export const STATISTICS_KEY = 'statistics'
 
 const EMPTY: Statistics = { participants: {} }
 
-export function getStatistics(storage: Storage = window.localStorage): Statistics {
-  const raw = storage.getItem(KEY)
+export function parseStatistics(raw: string | null): Statistics {
   if (!raw) return structuredClone(EMPTY)
   try {
     return JSON.parse(raw) as Statistics
@@ -15,12 +15,18 @@ export function getStatistics(storage: Storage = window.localStorage): Statistic
   }
 }
 
+export function getStatistics(storage: Storage = window.localStorage): Statistics {
+  return parseStatistics(storage.getItem(STATISTICS_KEY))
+}
+
 export function saveStatistics(stats: Statistics, storage: Storage = window.localStorage): void {
-  storage.setItem(KEY, JSON.stringify(stats))
+  storage.setItem(STATISTICS_KEY, JSON.stringify(stats))
+  notifyStorageChange()
 }
 
 export function resetStatistics(storage: Storage = window.localStorage): void {
-  storage.removeItem(KEY)
+  storage.removeItem(STATISTICS_KEY)
+  notifyStorageChange()
 }
 
 export function recordShift(

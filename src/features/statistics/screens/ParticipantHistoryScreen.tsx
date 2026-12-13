@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom'
-import { getStatistics } from '../storage/statistics'
+import { useStatistics } from '../hooks/useStatistics'
 import { formatDate } from '../../../shared/logic/formatting'
 
 function formatDuration(minutes: number): string {
@@ -15,7 +15,7 @@ export default function ParticipantHistoryScreen() {
   const navigate = useNavigate()
 
   const name = participantName ? decodeURIComponent(participantName) : ''
-  const stats = getStatistics()
+  const stats = useStatistics()
   const participant = name ? stats.participants[name] : undefined
 
   const history = participant

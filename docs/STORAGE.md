@@ -5,7 +5,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 ## Rules
 
 - Components and logic never touch `localStorage` or KV directly; they use the typed helpers in each feature's `storage/` and in `src/services/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`, and the Header's theme toggle.
-- Every write helper updates localStorage, then fires a KV write without awaiting it. KV failures are swallowed.
+- Every write helper updates localStorage, calls `notifyStorageChange()` so screens re-read it ([ARCHITECTURE](ARCHITECTURE.md#data-layer)), then fires a KV write without awaiting it. KV failures are swallowed.
 - Fetch from KV only what the screen needs now, never data only a later action needs.
 - Timestamps a user could tamper with (`backupSuspendedUntil`) live in KV and are re-read inside the guarded action, never trusted from React state.
 

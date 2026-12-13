@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { getCitations, upsertCitation, deleteCitation } from '../storage/citations'
-import {
-  getCitationAuthorLinks,
-  saveCitationAuthorLink,
-  clearCitationAuthorLink,
-} from '../storage/citationAuthorLinks'
+import { upsertCitation, deleteCitation } from '../storage/citations'
+import { saveCitationAuthorLink, clearCitationAuthorLink } from '../storage/citationAuthorLinks'
 import { getUsername } from '../../../services/userStorage'
-import { getGroups } from '../../groups/storage/groups'
+import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../logic/citations'
 import { linkedMemberIdAfterFormat, resolveLinkedMemberId } from '../logic/citationSections'
 import useSyncedCitations from '../hooks/useSyncedCitations'
+import { useCitationAuthorLinks } from '../hooks/useCitationsStore'
 import useCitationSections from '../hooks/useCitationSections'
 import CitationCard from '../components/CitationCard'
 import CitationSection from '../components/CitationSection'
@@ -31,7 +28,7 @@ export default function CitationsScreen() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  const { citations, setCitations, loading } = useSyncedCitations()
+  const { citations, loading } = useSyncedCitations()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<EditState | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -41,8 +38,8 @@ export default function CitationsScreen() {
     search,
   )
 
-  const allMembers: Member[] = getGroups().flatMap((g) => g.members)
-  const [authorLinks, setAuthorLinks] = useState(() => getCitationAuthorLinks())
+  const allMembers: Member[] = useGroups().flatMap((g) => g.members)
+  const authorLinks = useCitationAuthorLinks()
 
   function handleInlineWarriorChange(citation: Citation, memberId: string) {
     if (!citation.author) return
@@ -51,7 +48,6 @@ export default function CitationsScreen() {
     } else {
       clearCitationAuthorLink(citation.author)
     }
-    setAuthorLinks(getCitationAuthorLinks())
   }
 
   function openEdit(citation: Citation) {
@@ -97,14 +93,11 @@ export default function CitationsScreen() {
       }
     }
 
-    setCitations(getCitations())
-    setAuthorLinks(getCitationAuthorLinks())
     setEditing(null)
   }
 
   function handleDelete(id: string) {
     deleteCitation(id)
-    setCitations(getCitations())
     setConfirmDeleteId(null)
     setEditing(null)
   }

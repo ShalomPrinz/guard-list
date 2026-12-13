@@ -1,5 +1,5 @@
 import { getUsername } from '../../../services/userStorage'
-import { getGroups } from '../../groups/storage/groups'
+import { useGroups } from '../../groups/hooks/useGroups'
 import type { Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import { useSharingCenter } from '../hooks/useSharingCenter'
@@ -17,7 +17,7 @@ export default function SharingCenterScreen() {
   const sharing = useSharingCenter()
   const inbox = useGuestInbox(currentUser)
 
-  const allMembers: Member[] = getGroups().flatMap((g) => g.members)
+  const allMembers: Member[] = useGroups().flatMap((g) => g.members)
 
   const { group, invitation } = sharing
   const { pendingGuest } = inbox

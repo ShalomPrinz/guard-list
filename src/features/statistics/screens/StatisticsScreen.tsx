@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getStatistics, resetStatistics } from '../storage/statistics'
-import { getCitations } from '../../citations/storage/citations'
-import { getCitationAuthorLinks } from '../../citations/storage/citationAuthorLinks'
-import { getGroups } from '../../groups/storage/groups'
+import { resetStatistics } from '../storage/statistics'
+import { useStatistics } from '../hooks/useStatistics'
+import { useCitationAuthorLinks, useCitations } from '../../citations/hooks/useCitationsStore'
+import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 
@@ -17,7 +17,7 @@ function formatDuration(totalMinutes: number): string {
 
 export default function StatisticsScreen() {
   const navigate = useNavigate()
-  const [stats, setStats] = useState(() => getStatistics())
+  const stats = useStatistics()
   const [confirmReset, setConfirmReset] = useState(false)
   const [activeTab, setActiveTab] = useState<'guard-time' | 'citations'>('guard-time')
 
@@ -29,9 +29,9 @@ export default function StatisticsScreen() {
 
   // ── Citations tab data ─────────────────────────────────────────────────────
 
-  const allCitations = getCitations()
-  const authorLinks = getCitationAuthorLinks()
-  const allMembers = getGroups().flatMap((g) => g.members)
+  const allCitations = useCitations()
+  const authorLinks = useCitationAuthorLinks()
+  const allMembers = useGroups().flatMap((g) => g.members)
 
   // Build per-member citation counts using links first, name-match fallback
   const memberCitationMap = new Map<string, { name: string; inDB: number; used: number }>()
@@ -62,7 +62,6 @@ export default function StatisticsScreen() {
 
   function handleReset() {
     resetStatistics()
-    setStats(getStatistics())
     setConfirmReset(false)
   }
 

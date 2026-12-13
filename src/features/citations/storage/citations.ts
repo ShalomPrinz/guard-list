@@ -2,11 +2,11 @@ import type { Citation } from '../../../shared/types'
 import { kvSet, kvDel } from '../../../services/cloudStorage'
 import { getLocalGroup, appendToDeleteLog } from './citationShare'
 import { getUsername } from '../../../services/userStorage'
+import { notifyStorageChange } from '../../../shared/store/store'
 
-const KEY = 'citations'
+export const CITATIONS_KEY = 'citations'
 
-export function getCitations(storage: Storage = window.localStorage): Citation[] {
-  const raw = storage.getItem(KEY)
+export function parseCitations(raw: string | null): Citation[] {
   if (!raw) return []
   try {
     return JSON.parse(raw) as Citation[]
@@ -15,8 +15,13 @@ export function getCitations(storage: Storage = window.localStorage): Citation[]
   }
 }
 
+export function getCitations(storage: Storage = window.localStorage): Citation[] {
+  return parseCitations(storage.getItem(CITATIONS_KEY))
+}
+
 export function saveCitations(citations: Citation[], storage: Storage = window.localStorage): void {
-  storage.setItem(KEY, JSON.stringify(citations))
+  storage.setItem(CITATIONS_KEY, JSON.stringify(citations))
+  notifyStorageChange()
 }
 
 export function upsertCitation(citation: Citation, storage: Storage = window.localStorage): void {
