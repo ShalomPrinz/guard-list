@@ -9,6 +9,7 @@ import {
   toScheduleStations,
   toWizardStations,
 } from '../logic/review'
+import { groupAvailabilityError } from '../logic/stationForms'
 import { useReviewStations, reviewCollisionDetection } from '../hooks/useReviewStations'
 import { useReviewCitation } from '../hooks/useReviewCitation'
 import { upsertSchedule } from '../storage/schedules'
@@ -55,6 +56,12 @@ export default function Step4_Review() {
   function handleCreate() {
     if (!session) return
     const name = scheduleName.trim() || defaultName
+
+    const availabilityError = groupAvailabilityError(group)
+    if (availabilityError) {
+      setError(availabilityError)
+      return
+    }
 
     const hasParticipants = stations.some((st) => st.items.length > 0)
     if (!hasParticipants) {

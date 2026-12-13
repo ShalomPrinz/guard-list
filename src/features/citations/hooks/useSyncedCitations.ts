@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { getCitations, upsertCitation, deleteCitationSilent } from '../storage/citations'
 import { getUsername } from '../../../services/userStorage'
 import { getLocalGroup } from '../storage/citationShare'
-import { kvCrossReadGroupMember } from '../../../services/cloudStorage'
+import { readGroupMemberCitations } from '../../../services/sharing'
 import { useCitations } from './useCitationsStore'
 
 /** Local citations, plus a one-off pull of the sharing group members' citations on mount. */
@@ -20,7 +20,7 @@ export default function useSyncedCitations() {
       const others = group.members.filter((m) => m !== currentUser)
       try {
         for (const member of others) {
-          const result = await kvCrossReadGroupMember(member)
+          const result = await readGroupMemberCitations(member)
           if (result === null) continue
           const localIds = new Set(getCitations().map((c) => c.id))
           for (const citation of result.citations) {

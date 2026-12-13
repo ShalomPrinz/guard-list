@@ -1,10 +1,12 @@
 import {
+  ALL_HOME_ERROR,
   buildShortListSession,
   buildStationConfigs,
   buildWizardSession,
   buildWizardStations,
   countBaseMembers,
   customStartTime,
+  groupAvailabilityError,
   defaultStationForm,
   initialStationCount,
   initialStationForms,
@@ -134,6 +136,17 @@ describe('countBaseMembers', () => {
   it('counts only members on base', () => {
     expect(countBaseMembers(makeGroup('g', ['base', 'home', 'base']))).toBe(2)
     expect(countBaseMembers(makeGroup('g', []))).toBe(0)
+  })
+})
+
+describe('groupAvailabilityError', () => {
+  it('blocks a group whose members are all home or empty', () => {
+    expect(groupAvailabilityError(makeGroup('g', ['home', 'home']))).toBe(ALL_HOME_ERROR)
+    expect(groupAvailabilityError(makeGroup('g', []))).toBe(ALL_HOME_ERROR)
+  })
+  it('allows a group with a base member or a missing group', () => {
+    expect(groupAvailabilityError(makeGroup('g', ['home', 'base']))).toBeNull()
+    expect(groupAvailabilityError(undefined)).toBeNull()
   })
 })
 

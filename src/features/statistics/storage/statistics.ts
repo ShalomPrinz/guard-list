@@ -1,5 +1,5 @@
 import type { Statistics, ShiftRecord } from '../../../shared/types'
-import { kvSet } from '../../../services/cloudStorage'
+import { backupParticipantStats } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const STATISTICS_KEY = 'statistics'
@@ -43,5 +43,5 @@ export function recordShift(
   p.totalMinutes += record.durationMinutes
   p.history.push(record)
   saveStatistics(stats, storage)
-  void kvSet('statistics:' + participantName, p)
+  void backupParticipantStats(participantName, p)
 }

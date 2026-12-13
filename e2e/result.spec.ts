@@ -1,4 +1,4 @@
-import { test, expect, seed, group } from './fixtures'
+import { test, expect, seed, group, member } from './fixtures'
 import type { Schedule } from '../src/shared/types'
 import {
   NIGHT_TEXT,
@@ -241,4 +241,37 @@ test('an unknown round offers the way home', async ({ page, user: _user }) => {
   await expect(page.getByText('לוח שמירה לא נמצא.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '← חזרה לדף הבית', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('back to editing blocks Create while every group member is home, saving nothing', async ({
+  page,
+  user,
+  kv,
+}) => {
+  await seed(page, {
+    groups: [
+      group(
+        'מחלקה א',
+        SQUAD.map((name) => member(name, { availability: 'home' })),
+        'g1',
+      ),
+    ],
+    schedules: [nightSchedule('g1')],
+  })
+  await page.goto('/schedule/s-night/result')
+  await page.getByRole('button', { name: '← חזרה לעריכה', exact: true }).click()
+  await expectStep(page, 4)
+
+  await page.getByPlaceholder('רשימת שמירה').fill('שם חדש')
+  await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+
+  await expect(
+    page.getByText('כל חברי הקבוצה מסומנים כ"בית". יש לסמן לפחות חבר אחד כ"בסיס".'),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/schedule\/new\/step4$/)
+  const saved = await kv.get<Schedule>(`${user}:schedules:g1:s-night`)
+  expect(saved === null || saved.name === 'סבב לילה').toBe(true)
+  const stored = await page.evaluate(() => localStorage.getItem('schedules'))
+  expect(stored).toContain('סבב לילה')
+  expect(stored).not.toContain('שם חדש')
 })

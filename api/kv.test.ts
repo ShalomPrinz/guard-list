@@ -7,7 +7,6 @@ const kvMock = vi.hoisted(() => ({
   del: vi.fn(),
   keys: vi.fn(),
   scan: vi.fn(),
-  mget: vi.fn(),
   pipeline: vi.fn(),
 }));
 
@@ -75,7 +74,6 @@ describe("api/kv handler", () => {
     kvMock.del.mockResolvedValue(1);
     kvMock.keys.mockResolvedValue([]);
     kvMock.scan.mockResolvedValue([0, []]);
-    kvMock.mget.mockResolvedValue([]);
     kvMock.pipeline.mockReturnValue({
       get: vi.fn().mockReturnThis(),
       exec: vi.fn().mockResolvedValue([]),
@@ -411,6 +409,46 @@ describe("api/kv handler", () => {
       // RAW_KEY_RE requires {1,128} chars after "device:", empty suffix fails
       const res = await handler(makeReq({ action: "rawGet", key: "device:" }));
       expect(res.status).toBe(400);
+    });
+  });
+
+  // ── mget action ────────────────────────────────────────────────────────────
+  describe("mget action", () => {
+    it("rejects an empty keys array with 400", async () => {
+      const res = await handler(makeReq({ action: "mget", username: "alice", keys: [] }));
+      expect(res.status).toBe(400);
+      expect(kvMock.pipeline).not.toHaveBeenCalled();
+    });
+
+    it("rejects more than 100 keys with 400", async () => {
+      const keys = Array.from({ length: 101 }, (_, i) => `alice:k${i}`);
+      const res = await handler(makeReq({ action: "mget", username: "alice", keys }));
+      expect(res.status).toBe(400);
+      expect(kvMock.pipeline).not.toHaveBeenCalled();
+    });
+
+    it("rejects a key outside the user namespace with 403", async () => {
+      const res = await handler(
+        makeReq({ action: "mget", username: "alice", keys: ["alice:a", "bob:b"] }),
+      );
+      expect(res.status).toBe(403);
+      expect(kvMock.pipeline).not.toHaveBeenCalled();
+    });
+
+    it("reads each key through the pipeline and returns values in input order", async () => {
+      const get = vi.fn().mockReturnThis();
+      kvMock.pipeline.mockReturnValueOnce({
+        get,
+        exec: vi.fn().mockResolvedValue(["one", null, { n: 3 }]),
+      });
+
+      const res = await handler(
+        makeReq({ action: "mget", username: "alice", keys: ["alice:a", "alice:b", "alice:c"] }),
+      );
+
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { values: unknown[] }).values).toEqual(["one", null, { n: 3 }]);
+      expect(get.mock.calls.map((c) => c[0])).toEqual(["alice:a", "alice:b", "alice:c"]);
     });
   });
 

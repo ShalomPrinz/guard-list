@@ -9,7 +9,7 @@ import {
   leaveGroup,
   loadSharingCenterUpdates,
 } from '../storage/citationShare'
-import { kvInvitationCancel } from '../../../services/cloudStorage'
+import { cancelSentInvitation } from '../../../services/sharing'
 import { sendInviteErrorMessage, type SharingNotification } from '../logic/sharingCenter'
 import { useLocalGroup, useLocalGroupInvitation, useOutgoingInvitation } from './useCitationsStore'
 
@@ -101,7 +101,7 @@ export function useSharingCenter() {
   async function handleCancelInvite() {
     if (!outgoing) return
     setLoadingAction('cancelInvite')
-    await kvInvitationCancel(outgoing.toUsername)
+    await cancelSentInvitation(outgoing.toUsername)
     clearOutgoingInvitation()
     setLoadingAction(null)
     toast.success('ההזמנה בוטלה')

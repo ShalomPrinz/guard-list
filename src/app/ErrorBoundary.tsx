@@ -1,6 +1,6 @@
 import React from 'react'
 import ErrorScreen from '@/app/ErrorScreen'
-import { kvSet } from '@/services/cloudStorage'
+import { backupErrorReport } from '@/services/backup'
 import type { AppErrorReport } from '@/shared/types'
 
 interface State {
@@ -23,7 +23,7 @@ export default class ErrorBoundary extends React.Component<React.PropsWithChildr
       url: window.location.href,
       timestamp: new Date().toISOString(),
     }
-    void kvSet(`errors:${Date.now()}`, report)
+    void backupErrorReport(report)
   }
 
   render() {

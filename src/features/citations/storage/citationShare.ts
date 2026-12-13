@@ -1,5 +1,22 @@
 import type { SharingGroup, GroupInvitation } from '../../../shared/types'
-import { kvSet, kvDel, kvGet } from '../../../services/cloudStorage'
+import {
+  backupDeleteLog,
+  clearAcceptNotification,
+  clearRejectionNotification,
+  createSharingGroup,
+  declineOwnGroupInvitation,
+  getSharingGroupMembers,
+  joinSharingGroup,
+  leaveSharingGroup,
+  notifyInvitationAccepted,
+  notifyInvitationRejected,
+  readAcceptNotification,
+  readGroupMemberCitations,
+  readOwnGroupInvitation,
+  readRejectionNotification,
+  removeDeleteLogBackup,
+  inviteToSharingGroup,
+} from '../../../services/sharing'
 import { getUsername } from '../../../services/userStorage'
 import { getCitations, deleteCitationSilent } from './citations'
 import { notifyStorageChange } from '../../../shared/store/store'
@@ -29,7 +46,7 @@ export function setLocalGroup(group: SharingGroup, storage: Storage = window.loc
   notifyStorageChange()
 }
 
-/** Clears local group state only — does NOT call KV. Group leave is done via kvGroupLeave(). */
+/** Clears local group state only — does NOT call KV. Group leave is done via leaveSharingGroup(). */
 export function clearLocalGroup(storage: Storage = window.localStorage): void {
   storage.removeItem(SHARE_GROUP_KEY)
   notifyStorageChange()
@@ -117,13 +134,13 @@ export function appendToDeleteLog(
   const updated = [...log, citationId]
   storage.setItem(KEY_DELETE_LOG, JSON.stringify(updated))
   notifyStorageChange()
-  void kvSet('share:deleteLog', updated)
+  void backupDeleteLog(updated)
 }
 
 export function clearDeleteLog(storage: Storage = window.localStorage): void {
   storage.removeItem(KEY_DELETE_LOG)
   notifyStorageChange()
-  void kvDel('share:deleteLog')
+  void removeDeleteLogBackup()
 }
 
 // ─── Group operations ─────────────────────────────────────────────────────────
@@ -148,8 +165,6 @@ export async function sendGroupInvitation(
   const normalized = targetUsername.toLowerCase()
   if (normalized === currentUser.toLowerCase()) return 'own_namespace'
 
-  const { kvGroupCreate, kvGroupLeave, kvCrossSet } = await import('../../../services/cloudStorage')
-
   // If no group yet, create one — track whether it was freshly created so we can
   // roll it back if the invite fails (avoids leaving a dangling solo group in KV).
   let groupId: string
@@ -158,14 +173,14 @@ export async function sendGroupInvitation(
   if (existing !== null) {
     groupId = existing.groupId
   } else {
-    const created = await kvGroupCreate()
+    const created = await createSharingGroup()
     if (!created) return 'error'
     groupId = created.groupId
     setLocalGroup({ groupId, members: [currentUser], joinedAt: Date.now() }, storage)
   }
 
   const sentAt = Date.now()
-  const result = await kvCrossSet(normalized, 'share:groupInvitation', {
+  const result = await inviteToSharingGroup(normalized, {
     groupId,
     fromUsername: currentUser,
     sentAt,
@@ -177,7 +192,7 @@ export async function sendGroupInvitation(
     // already existed before, leave it untouched.
     if (freshlyCreated) {
       clearLocalGroup(storage)
-      void kvGroupLeave(groupId)
+      void leaveSharingGroup(groupId)
     }
     if (result === 'target_not_found') return 'target_not_found'
     if (result === 'target_in_group') return 'target_in_group'
@@ -196,33 +211,25 @@ export async function acceptGroupInvitation(
   const currentUser = getUsername()
   if (!currentUser) return 'error'
 
-  const kvInvitation = await kvGet<GroupInvitation>('share:groupInvitation')
+  const kvInvitation = await readOwnGroupInvitation()
   if (kvInvitation === null) {
     clearLocalGroupInvitation(storage)
     return 'cancelled'
   }
 
-  const {
-    kvGroupJoin,
-    kvGroupGetMembers,
-    kvCrossSet,
-    kvCrossReadGroupMember,
-    kvInvitationDecline,
-  } = await import('../../../services/cloudStorage')
-
-  const joinResult = await kvGroupJoin(invitation.groupId)
+  const joinResult = await joinSharingGroup(invitation.groupId)
   if (joinResult !== 'ok') return 'error'
 
-  const members = await kvGroupGetMembers(invitation.groupId)
+  const members = await getSharingGroupMembers(invitation.groupId)
   if (members !== null) {
     setLocalGroup({ groupId: invitation.groupId, members, joinedAt: Date.now() }, storage)
   }
 
   clearLocalGroupInvitation(storage)
   // Delete the KV invitation key so loadSharingCenterUpdates doesn't re-add it
-  await kvInvitationDecline()
+  await declineOwnGroupInvitation()
 
-  void kvCrossSet(invitation.fromUsername, 'share:acceptNotification', {
+  void notifyInvitationAccepted(invitation.fromUsername, {
     byUsername: currentUser,
     groupId: invitation.groupId,
     at: Date.now(),
@@ -232,7 +239,7 @@ export async function acceptGroupInvitation(
   const otherMembers = (members ?? []).filter((m) => m !== currentUser)
   for (const member of otherMembers) {
     try {
-      const result = await kvCrossReadGroupMember(member)
+      const result = await readGroupMemberCitations(member)
       if (result !== null) {
         const { upsertCitation } = await import('./citations')
         const localIds = new Set(getCitations(storage).map((c) => c.id))
@@ -264,11 +271,10 @@ export async function declineGroupInvitation(
   clearLocalGroupInvitation(storage)
   if (!currentUser) return
   try {
-    const { kvCrossSet, kvInvitationDecline } = await import('../../../services/cloudStorage')
     // Delete the invitation key server-side to prevent re-appearance on next load
-    await kvInvitationDecline()
+    await declineOwnGroupInvitation()
     // Notify the inviter of the rejection
-    void kvCrossSet(invitation.fromUsername, 'share:rejectionNotification', {
+    void notifyInvitationRejected(invitation.fromUsername, {
       byUsername: currentUser,
       groupId: invitation.groupId,
       at: Date.now(),
@@ -296,12 +302,9 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
   } = {}
 
   try {
-    const acceptNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>(
-      'share:acceptNotification',
-    )
+    const acceptNotif = await readAcceptNotification()
     if (acceptNotif !== null) {
-      const { kvGroupGetMembers } = await import('../../../services/cloudStorage')
-      const freshMembers = await kvGroupGetMembers(acceptNotif.groupId)
+      const freshMembers = await getSharingGroupMembers(acceptNotif.groupId)
       const existing = getLocalGroup(storage)
       if (freshMembers !== null) {
         setLocalGroup(
@@ -315,7 +318,7 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
         result.freshMembers = freshMembers
       }
       clearOutgoingInvitation(storage)
-      await kvDel('share:acceptNotification')
+      await clearAcceptNotification()
       result.acceptedBy = acceptNotif.byUsername
     }
   } catch {
@@ -323,12 +326,10 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
   }
 
   try {
-    const rejectNotif = await kvGet<{ byUsername: string; groupId: string; at: number }>(
-      'share:rejectionNotification',
-    )
+    const rejectNotif = await readRejectionNotification()
     if (rejectNotif !== null) {
       clearOutgoingInvitation(storage)
-      await kvDel('share:rejectionNotification')
+      await clearRejectionNotification()
       result.rejectedBy = rejectNotif.byUsername
     }
   } catch {
@@ -337,7 +338,7 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
 
   try {
     const existingLocal = getLocalGroupInvitation(storage)
-    const remoteInvitation = await kvGet<GroupInvitation>('share:groupInvitation')
+    const remoteInvitation = await readOwnGroupInvitation()
     if (existingLocal === null && remoteInvitation !== null) {
       // Invitation arrived — save locally so the UI can render it
       setLocalGroupInvitation(remoteInvitation, storage)
@@ -354,8 +355,7 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
   try {
     const group = getLocalGroup(storage)
     if (group !== null) {
-      const { kvGroupGetMembers } = await import('../../../services/cloudStorage')
-      const freshMembers = await kvGroupGetMembers(group.groupId)
+      const freshMembers = await getSharingGroupMembers(group.groupId)
       if (freshMembers !== null) {
         const currentUser = getUsername() ?? ''
         const othersExist = freshMembers.some((m) => m !== currentUser)
@@ -379,8 +379,7 @@ export async function leaveGroup(storage: Storage = window.localStorage): Promis
   const group = getLocalGroup(storage)
   if (!group) return
 
-  const { kvGroupLeave } = await import('../../../services/cloudStorage')
-  await kvGroupLeave(group.groupId)
+  await leaveSharingGroup(group.groupId)
 
   // Remove citations owned by other group members
   const currentUser = getUsername()

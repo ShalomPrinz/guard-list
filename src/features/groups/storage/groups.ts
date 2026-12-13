@@ -1,5 +1,5 @@
 import type { Group } from '../../../shared/types'
-import { kvSet, kvDel } from '../../../services/cloudStorage'
+import { backupGroup, removeGroupBackup } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const GROUPS_KEY = 'groups'
@@ -43,7 +43,7 @@ export function upsertGroup(group: Group, storage: Storage = window.localStorage
     groups.push(group)
   }
   saveGroups(groups, storage)
-  void kvSet('groups:' + group.id, group)
+  void backupGroup(group)
 }
 
 export function deleteGroup(id: string, storage: Storage = window.localStorage): void {
@@ -51,5 +51,5 @@ export function deleteGroup(id: string, storage: Storage = window.localStorage):
     getGroups(storage).filter((g) => g.id !== id),
     storage,
   )
-  void kvDel('groups:' + id)
+  void removeGroupBackup(id)
 }

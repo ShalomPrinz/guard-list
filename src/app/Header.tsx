@@ -6,12 +6,12 @@ import { getUsername } from '../services/userStorage'
 import Modal from '../shared/ui/Modal'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
 import {
-  kvClearUserData,
-  kvDel,
-  kvGetBackupSuspension,
-  kvSetBackupSuspension,
-  kvClearBackupSuspension,
-} from '../services/cloudStorage'
+  removeAllBackup,
+  clearNoBackupFlag,
+  getBackupSuspension,
+  suspendBackupUntil,
+  clearBackupSuspension,
+} from '../services/backup'
 import { syncFromCloud, pushLocalToCloud } from '../services/syncFromCloud'
 
 export default function Header() {
@@ -29,7 +29,7 @@ export default function Header() {
 
   useEffect(() => {
     if (!noBackup) return
-    void kvGetBackupSuspension().then(setSuspendedUntil)
+    void getBackupSuspension().then(setSuspendedUntil)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: effect must run only on mount to fetch backup suspension status once; re-running on noBackup change would cause redundant KV fetches
 
   function handleHome() {
@@ -53,9 +53,9 @@ export default function Header() {
   async function handleRemoveBackup() {
     setShowRemoveConfirm(false)
     setLoading(true)
-    await kvClearUserData()
+    await removeAllBackup()
     // Fire-and-forget: must be called before localStorage.setItem('noBackup') so kvSet's guard passes
-    void kvSetBackupSuspension(Date.now() + 24 * 60 * 60 * 1000)
+    void suspendBackupUntil(Date.now() + 24 * 60 * 60 * 1000)
     localStorage.setItem('noBackup', '1')
     setNoBackup(true)
     setLoading(false)
@@ -81,7 +81,7 @@ export default function Header() {
 
   async function handleReenableBackup() {
     // Server-side guard: re-fetch from KV to prevent bypass via React DevTools
-    const suspension = await kvGetBackupSuspension()
+    const suspension = await getBackupSuspension()
     if (suspension !== null) {
       const hoursRemaining = Math.ceil((suspension - Date.now()) / (1000 * 60 * 60))
       setStatusMsg(`גיבוי מושהה — ניתן להפעיל מחדש בעוד ${hoursRemaining} שעות`)
@@ -90,8 +90,8 @@ export default function Header() {
     setShowReenableConfirm(false)
     setLoading(true)
     localStorage.removeItem('noBackup')
-    await kvDel('prefs:noBackup')
-    void kvClearBackupSuspension()
+    await clearNoBackupFlag()
+    void clearBackupSuspension()
     setNoBackup(false)
     setSuspendedUntil(null)
     setStatusMsg(null)

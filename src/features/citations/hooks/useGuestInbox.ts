@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { kvListGuestCitationsLatest, kvDeleteGuestCitation } from '../../../services/cloudStorage'
+import { listLatestGuestCitations, deleteGuestCitation } from '../../../services/sharing'
 import { upsertCitation } from '../storage/citations'
 import { saveCitationAuthorLink } from '../storage/citationAuthorLinks'
 import { citationFromGuestSubmission, withoutSubmission } from '../logic/sharingCenter'
@@ -18,13 +18,13 @@ export function useGuestInbox(currentUser: string) {
     setInboxLoading(true)
     setAcceptingId(null)
     setAcceptMemberIds({})
-    const submissions = await kvListGuestCitationsLatest(5)
+    const submissions = await listLatestGuestCitations(5)
     setPendingGuest(submissions)
     setInboxLoading(false)
   }
 
   function handleReject(submissionId: string) {
-    kvDeleteGuestCitation(submissionId)
+    deleteGuestCitation(submissionId)
     setPendingGuest((prev) => withoutSubmission(prev, submissionId))
     if (acceptingId === submissionId) setAcceptingId(null)
   }
@@ -32,7 +32,7 @@ export function useGuestInbox(currentUser: string) {
   function handleAcceptOne(submission: GuestCitationSubmission, memberId: string) {
     upsertCitation(citationFromGuestSubmission(submission, crypto.randomUUID(), currentUser))
     if (memberId) saveCitationAuthorLink(submission.author, memberId)
-    kvDeleteGuestCitation(submission.id)
+    deleteGuestCitation(submission.id)
     setPendingGuest((prev) => withoutSubmission(prev, submission.id))
     setAcceptingId(null)
   }
@@ -41,7 +41,7 @@ export function useGuestInbox(currentUser: string) {
     const list = pendingGuest ?? []
     for (const submission of list) {
       upsertCitation(citationFromGuestSubmission(submission, crypto.randomUUID(), currentUser))
-      kvDeleteGuestCitation(submission.id)
+      deleteGuestCitation(submission.id)
     }
     setPendingGuest([])
     setAcceptingId(null)
