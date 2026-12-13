@@ -7,10 +7,11 @@ export default function AvailabilityToggle({ status, onChange }: Props) {
   return (
     <button
       onClick={() => onChange(status === 'base' ? 'home' : 'base')}
-      className={`min-h-[36px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+      type="button"
+      className={`min-h-11 min-w-14 shrink-0 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${
         status === 'base'
-          ? 'bg-green-700 text-green-100'
-          : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-300'
+          ? 'bg-accent-soft text-accent-text'
+          : 'bg-surface-muted text-fg-muted ring-1 ring-inset ring-line'
       }`}
     >
       {status === 'base' ? 'בסיס' : 'בית'}

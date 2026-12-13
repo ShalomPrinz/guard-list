@@ -154,19 +154,19 @@ describe('Continuation schedule — parentScheduleId', () => {
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
 
     // Step1 → Step2
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 
     // Step 2: select fixed-duration mode, enter duration and proceed
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 3: proceed with auto-distributed participants
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 4: create
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedules = getSchedules()
@@ -182,12 +182,12 @@ describe('Continuation schedule — parentScheduleId', () => {
     renderApp('/schedule/sched1/continue')
 
     await user.click(screen.getByText('התחל סבב →'))
-    await user.click(screen.getByText('הבא →')) // Step1 → Step2
+    await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
@@ -208,7 +208,7 @@ describe('Continue Round — user start time override (E015)', () => {
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
 
     // Step1 → Step2
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 
     // Start time is pre-filled as 22:00 — user changes hours to 23, then blurs to commit
@@ -221,13 +221,13 @@ describe('Continue Round — user start time override (E015)', () => {
     // Use fixed-duration mode so no end time is required
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step3 → Step4
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Create the schedule
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedules = getSchedules()

@@ -45,7 +45,7 @@ test('a created round shows its WhatsApp text, is listed on home and is backed u
     '22:00–00:00',
     '00:00–02:00',
   ])
-  await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
 
   const id = await resultScheduleId(page)
   await expect(page.getByRole('button', { name: '🔒 סבב לילה', exact: true })).toBeVisible()
@@ -222,7 +222,7 @@ test('back to editing asks before dropping a custom text, then re-saves over the
     '00:00–02:00',
   ])
 
-  await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
   await expect(page).toHaveURL(/\/schedule\/s-night\/result$/)
   expect(await whatsAppText(page)).toBe(NIGHT_TEXT)
   await expect
@@ -263,7 +263,7 @@ test('back to editing blocks Create while every group member is home, saving not
   await expectStep(page, 4)
 
   await page.getByPlaceholder('רשימת שמירה').fill('שם חדש')
-  await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
 
   await expect(
     page.getByText('כל חברי הקבוצה מסומנים כ"בית". יש לסמן לפחות חבר אחד כ"בסיס".'),

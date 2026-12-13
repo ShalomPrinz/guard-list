@@ -89,12 +89,12 @@ function renderFullApp(initialPath = '/schedule/new/step1') {
 }
 
 async function runFullWizard(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
-  await user.click(screen.getByText('הבא →'))
-  await user.click(screen.getByText('צור לוח שמירה ✓'))
+  await user.click(screen.getByText('הבא'))
+  await user.click(screen.getByText('הבא'))
+  await user.click(screen.getByText('צור לוח שמירה'))
   // Wait for result screen
   await waitFor(() => {
     expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
@@ -140,12 +140,12 @@ describe('Back navigation — continuation result screen', () => {
 
     // Complete the continuation wizard (now goes through Step1 first)
     await user.click(screen.getByText('התחל סבב →'))
-    await user.click(screen.getByText('הבא →')) // Step1 → Step2
+    await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
@@ -159,12 +159,12 @@ describe('Back navigation — continuation result screen', () => {
     renderFullApp('/schedule/sched1/continue')
 
     await user.click(screen.getByText('התחל סבב →'))
-    await user.click(screen.getByText('הבא →')) // Step1 → Step2
+    await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
@@ -184,11 +184,11 @@ describe('Back navigation — within wizard', () => {
     renderFullApp()
 
     // Go to step2
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 
     // Back to step1
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
   })
 
@@ -197,13 +197,13 @@ describe('Back navigation — within wizard', () => {
     upsertGroup(makeGroup())
     renderFullApp()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('סדר שומרים')).toBeTruthy()
 
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
   })
 })

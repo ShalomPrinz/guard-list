@@ -11,10 +11,12 @@ What each screen does. Routes are in [ARCHITECTURE](ARCHITECTURE.md#routing); al
 
 ## Wizard
 
+Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a schedule, 2 for a short list) and ends with a `BottomBar`: "חזרה" (arrow pointing right) and the wider "הבא" (arrow pointing left), or the create button on the last step. A validation error shows in the bar, above the buttons.
+
 - **Step1_Stations:** station names and count; shared by both wizards.
 - **Step2_Time:** start time, end time or fixed duration, rounding, uneven-split mode, with a live duration preview. Next shows an error and stays when a field is missing or a duration is ≤ 0.
 - **Step3_Order:** drag participants between stations; the availability toggle sends a warrior to "לא משובצים"; shuffle on demand.
-- **Step4_Review:** reorder, rename a participant for this schedule only (the group is untouched), round name (default "רשימת שמירה"), date. Each station's ⚙️ button (`aria-label="הגדרות תזמון עמדה {name}"`) opens the timing modal: end-time mode (start, end, rounding) or constant-duration mode (start, minutes). Citation: manual (default; `autoFormatAuthor` and `saveToCollection` both default on), random or from the collection. Create is blocked, with Step 1's all-home error inline, when every member of the round's group is home. Otherwise it saves the schedule (re-saving overwrites by id), marks the citation used, records statistics, and opens the result.
+- **Step4_Review:** reorder, rename a participant for this schedule only (the group is untouched), round name (default "רשימת שמירה"), date. Each station's settings `IconButton` (`aria-label="הגדרות תזמון עמדה {name}"`) opens the timing modal: end-time mode (start, end, rounding) or constant-duration mode (start, minutes). Citation ("ציטוט אקראי" / "בחר מהאוסף" / "ציטוט ידני"): manual (default; `autoFormatAuthor` and `saveToCollection` both default on), random or from the collection. Create is blocked, with Step 1's all-home error inline, when every member of the round's group is home. Otherwise it saves the schedule (re-saving overwrites by id), marks the citation used, records statistics, and opens the result.
 - **ShortListStep2:** start time, minutes per warrior, warriors per station (max = base members ÷ stations), showing "סך הכל: X חיילים".
 
 ## Results

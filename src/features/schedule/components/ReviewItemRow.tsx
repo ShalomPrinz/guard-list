@@ -48,13 +48,13 @@ export default function ReviewItemRow({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+      className={`flex min-h-12 items-center gap-1 rounded-xl py-0.5 pl-0.5 pr-1 ${isDragging ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface-muted'}`}
     >
       {/* Drag handle */}
       <DragHandle attributes={attributes} listeners={listeners} label="גרור לסידור מחדש" />
 
       {/* Times */}
-      <div className="w-24 shrink-0 text-xs text-gray-500 dark:text-gray-400">
+      <div dir="ltr" className="w-[6.5rem] shrink-0 text-right text-sm tabular-nums text-fg-muted">
         {item.startTime}–{item.endTime}
       </div>
 
@@ -73,7 +73,7 @@ export default function ReviewItemRow({
             }
           }}
           autoFocus
-          className="min-w-0 flex-1 rounded bg-gray-200 px-2 py-0.5 text-sm text-gray-900 outline-none dark:bg-gray-600 dark:text-gray-100"
+          className="min-h-10 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2 text-base text-fg outline-none ring-2 ring-accent/30"
         />
       ) : (
         <button
@@ -81,7 +81,7 @@ export default function ReviewItemRow({
             setEditingName(true)
             setTimeout(() => nameInputRef.current?.select(), 0)
           }}
-          className="min-w-0 flex-1 truncate text-right text-sm text-gray-900 dark:text-gray-100"
+          className="min-h-11 min-w-0 flex-1 truncate rounded-lg px-1 text-right text-base text-fg active:bg-surface"
         >
           {item.name}
         </button>
@@ -104,7 +104,7 @@ export default function ReviewItemRow({
           autoFocus
           type="number"
           min={1}
-          className="w-14 rounded bg-gray-200 px-2 py-0.5 text-center text-xs text-gray-900 outline-none dark:bg-gray-600 dark:text-gray-100"
+          className="min-h-10 w-16 rounded-lg border border-accent bg-surface px-2 text-center text-base text-fg outline-none ring-2 ring-accent/30"
         />
       ) : (
         <button
@@ -112,7 +112,7 @@ export default function ReviewItemRow({
             setEditingDuration(true)
             setTimeout(() => durationInputRef.current?.select(), 0)
           }}
-          className="shrink-0 rounded px-2 py-0.5 text-xs text-gray-500 active:bg-gray-200 dark:text-gray-400 dark:active:bg-gray-600"
+          className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-sm tabular-nums text-fg-muted active:bg-surface"
           title="ערוך משך"
         >
           {item.durationMinutes}′

@@ -67,17 +67,17 @@ function renderApp() {
 }
 
 async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
 }
 
 async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
   await navigateToStep3(user)
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 }
 
@@ -354,11 +354,11 @@ describe('Step4_Review — multi-station DnD', () => {
 
   async function navigateToStep4TwoStations(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('button', { name: '2' })) // select 2 stations
-    await user.click(screen.getByText('הבא →')) // step1 → step2
+    await user.click(screen.getByText('הבא')) // step1 → step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →')) // step2 → step3
-    await user.click(screen.getByText('הבא →')) // step3 → step4
+    await user.click(screen.getByText('הבא')) // step2 → step3
+    await user.click(screen.getByText('הבא')) // step3 → step4
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
   }
 

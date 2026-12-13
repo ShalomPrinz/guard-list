@@ -67,13 +67,13 @@ function renderApp() {
  */
 async function navigateToStep4WithFixedDuration(user: ReturnType<typeof userEvent.setup>) {
   // Step 1 → 2
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   // Step 2: select fixed-duration mode, enter 60 min, go to step 3
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   // Step 3 → 4
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   await waitFor(() => expect(screen.getByText('סקירה ועריכה')).toBeTruthy())
 }
 

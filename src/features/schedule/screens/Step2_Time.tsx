@@ -10,8 +10,16 @@ import type {
 } from '../../../shared/types'
 import { calcStationDurations, distributeParticipants } from '../logic/scheduling'
 import { formatDate, computeEndDate } from '../../../shared/logic/formatting'
-import StepIndicator from '../components/StepIndicator'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
+import StepHeader from '../../../shared/ui/StepHeader'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
+import Field from '../../../shared/ui/Field'
+import Select from '../../../shared/ui/Select'
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
+import { cn } from '../../../shared/ui/cn'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -179,107 +187,77 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <StepIndicator current={2} total={4} />
-      <h1 className="mb-6 text-xl font-bold text-gray-900 dark:text-gray-100">הגדרת זמנים</h1>
+      <StepHeader step={2} total={4} title="הגדרת זמנים" />
 
-      {/* Start date */}
-      <div className="mb-4">
-        <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">תאריך התחלה</label>
-        <p className="mb-1 text-xs font-medium text-blue-600 dark:text-blue-400">
-          {formatDate(startDate)}
-        </p>
-        <input
+      <div className="flex flex-col gap-5">
+        <Field
+          label="תאריך התחלה"
           type="date"
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+          hint={formatDate(startDate)}
+          className="dark:[color-scheme:dark]"
         />
-      </div>
 
-      {/* Start time */}
-      <div className="mb-4">
-        <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שעת התחלה</label>
-        <TimePicker
-          value={startTime}
-          onChange={(v) => {
-            setStartTime(v)
-            setError('')
-          }}
-          className="w-full"
-        />
-      </div>
-
-      {/* Mode toggle */}
-      <div className="mb-4">
-        <div className="flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-          <button
-            type="button"
-            onClick={() => handleModeChange('end-time')}
-            className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-              timeMode === 'end-time'
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                : 'text-gray-500 dark:text-gray-400'
-            }`}
-          >
-            שעת סיום
-          </button>
-          <button
-            type="button"
-            onClick={() => handleModeChange('fixed-duration')}
-            className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-              timeMode === 'fixed-duration'
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                : 'text-gray-500 dark:text-gray-400'
-            }`}
-          >
-            זמן קבוע לכל לוחם
-          </button>
-        </div>
-      </div>
-
-      {/* End time — shown when mode is 'end-time' */}
-      {timeMode === 'end-time' && (
-        <div className="mb-4">
-          <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שעת סיום</label>
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-fg">שעת התחלה</p>
           <TimePicker
-            value={endTime}
+            label="שעת התחלה"
+            value={startTime}
             onChange={(v) => {
-              setEndTime(v)
+              setStartTime(v)
               setError('')
             }}
             className="w-full"
           />
-          {/* End date — shown when schedule crosses midnight, editable */}
-          {showEndDate && (
-            <div className="mt-2">
-              <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">
-                תאריך סיום
-              </label>
-              <p className="mb-1 text-xs font-medium text-blue-600 dark:text-blue-400">
-                {formatDate(userEditedEndDate.current ? endDate : autoEndDate)}
-              </p>
-              <input
+        </div>
+
+        <SegmentedControl<TimeInputMode>
+          label="אופן חישוב הזמנים"
+          value={timeMode}
+          onChange={handleModeChange}
+          options={[
+            { value: 'end-time', label: 'שעת סיום' },
+            { value: 'fixed-duration', label: 'זמן קבוע לכל לוחם' },
+          ]}
+        />
+
+        {timeMode === 'end-time' && (
+          <div className="flex flex-col gap-3">
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-fg">שעת סיום</p>
+              <TimePicker
+                label="שעת סיום"
+                value={endTime}
+                onChange={(v) => {
+                  setEndTime(v)
+                  setError('')
+                }}
+                className="w-full"
+              />
+            </div>
+            {/* End date: shown when the schedule crosses midnight, editable */}
+            {showEndDate && (
+              <Field
+                label="תאריך סיום"
                 type="date"
                 value={endDate}
                 onChange={(e) => {
                   userEditedEndDate.current = true
                   setEndDate(e.target.value)
                 }}
-                className="w-full rounded-xl bg-gray-100 px-4 py-2 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+                hint={formatDate(userEditedEndDate.current ? endDate : autoEndDate)}
+                className="animate-fadein dark:[color-scheme:dark]"
               />
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Fixed duration — shown when mode is 'fixed-duration' */}
-      {timeMode === 'fixed-duration' && (
-        <div className="mb-4">
-          <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">
-            משך קבוע לכל שומר <span className="text-gray-400 dark:text-gray-500">(דקות)</span>
-          </label>
-          <input
+        {timeMode === 'fixed-duration' && (
+          <Field
+            label="משך קבוע לכל שומר (דקות)"
             type="number"
+            inputMode="numeric"
             min={1}
             value={fixedDuration}
             onChange={(e) => {
@@ -287,119 +265,109 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
               setError('')
             }}
             placeholder="למשל: 90"
-            className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
           />
-        </div>
-      )}
+        )}
 
-      {/* Rounding algorithm */}
-      <div className="mb-5">
-        <label className="mb-2 block text-sm text-gray-500 dark:text-gray-400">
-          עיגול משך המשמרת
-        </label>
-        <select
+        <Select
+          label="עיגול משך המשמרת"
           value={rounding}
           onChange={(e) => setRounding(e.target.value as RoundingAlgorithm)}
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
-          style={{ minHeight: 44 }}
+          className="dark:[color-scheme:dark]"
         >
           <option value="round-up-10">עיגול למעלה ל-10 דקות (מומלץ)</option>
           <option value="round-up-5">עיגול למעלה ל-5 דקות</option>
           <option value="round-nearest">עיגול לדקה הקרובה</option>
-        </select>
-      </div>
+        </Select>
 
-      {/* Uneven distribution mode — only shown when relevant */}
-      {isUneven && (
-        <div className="mb-5">
-          <label className="mb-2 block text-sm text-gray-500 dark:text-gray-400">
-            חלוקה לא שווה — {baseCount} חיילים על {session.stations.length} עמדות
-          </label>
-          <div className="flex flex-col gap-2">
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-gray-100 px-4 py-3 dark:bg-gray-800">
-              <input
-                type="radio"
-                name="unevenMode"
-                checked={unevenMode === 'equal-duration'}
-                onChange={() => setUnevenMode('equal-duration')}
-                className="accent-blue-500"
-              />
-              <div>
-                <p className="text-sm text-gray-900 dark:text-gray-100">משך שווה לכולם</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  עמדה עם פחות שומרים מסיימת מוקדם יותר
-                </p>
-              </div>
-            </label>
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-gray-100 px-4 py-3 dark:bg-gray-800">
-              <input
-                type="radio"
-                name="unevenMode"
-                checked={unevenMode === 'equal-endtime'}
-                onChange={() => setUnevenMode('equal-endtime')}
-                className="accent-blue-500"
-              />
-              <div>
-                <p className="text-sm text-gray-900 dark:text-gray-100">סיום שווה לכולם</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  עמדה עם פחות שומרים — משמרת ארוכה יותר
-                </p>
-              </div>
-            </label>
-          </div>
-        </div>
-      )}
-
-      {/* Live preview */}
-      {durations.length > 0 && (
-        <div className="mb-5 rounded-2xl bg-gray-100 p-4 dark:bg-gray-800">
-          <p className="mb-3 text-xs font-semibold text-gray-500 dark:text-gray-400">
-            זמן שמירה בכל עמדה
-          </p>
-          <div className="flex flex-col gap-2">
-            {session.stations.map((station, i) => {
-              const d = durations[i]
-              return (
-                <div key={station.config.id} className="flex items-center justify-between">
-                  <span className="text-sm text-gray-700 dark:text-gray-300">
-                    {station.config.name}
-                  </span>
-                  <div className="text-left">
-                    <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      {formatDuration(d.roundedDurationMinutes)}
-                    </span>
-                    <span className="mr-2 text-xs text-gray-400 dark:text-gray-500">
-                      × {d.participantCount} שומרים
-                    </span>
+        {/* Uneven distribution mode: only shown when relevant */}
+        {isUneven && (
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-medium text-fg">
+              חלוקה לא שווה — {baseCount} חיילים על {session.stations.length} עמדות
+            </legend>
+            <div className="flex flex-col gap-2">
+              {(
+                [
+                  {
+                    value: 'equal-duration',
+                    title: 'משך שווה לכולם',
+                    note: 'עמדה עם פחות שומרים מסיימת מוקדם יותר',
+                  },
+                  {
+                    value: 'equal-endtime',
+                    title: 'סיום שווה לכולם',
+                    note: 'עמדה עם פחות שומרים — משמרת ארוכה יותר',
+                  },
+                ] as const
+              ).map((opt) => (
+                <label
+                  key={opt.value}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors duration-150',
+                    unevenMode === opt.value
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-line bg-surface',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="unevenMode"
+                    checked={unevenMode === opt.value}
+                    onChange={() => setUnevenMode(opt.value)}
+                    className="h-5 w-5 shrink-0 accent-accent"
+                  />
+                  <div>
+                    <p className="text-base text-fg">{opt.title}</p>
+                    <p className="text-sm text-fg-muted">{opt.note}</p>
                   </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
-      {error && (
-        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
-          {error}
-        </p>
-      )}
-
-      {/* Navigation */}
-      <div className="flex gap-3">
-        <button
-          onClick={() => navigate('/schedule/new/step1')}
-          className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-        >
-          ← חזרה
-        </button>
-        <button
-          onClick={handleNext}
-          className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-        >
-          הבא →
-        </button>
+        {/* Live preview */}
+        {durations.length > 0 && (
+          <Card>
+            <p className="mb-3 text-sm font-semibold text-fg-muted">זמן שמירה בכל עמדה</p>
+            <div className="flex flex-col gap-2">
+              {session.stations.map((station, i) => {
+                const d = durations[i]
+                return (
+                  <div key={station.config.id} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-base text-fg">
+                      {station.config.name}
+                    </span>
+                    <div className="shrink-0 text-left">
+                      <span className="text-base font-semibold tabular-nums text-fg">
+                        {formatDuration(d.roundedDurationMinutes)}
+                      </span>
+                      <span className="mr-2 text-sm text-fg-muted">
+                        × {d.participantCount} שומרים
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        )}
       </div>
+
+      <BottomBar error={error}>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={ChevronRight}
+          className="flex-1"
+          onClick={() => navigate('/schedule/new/step1')}
+        >
+          חזרה
+        </Button>
+        <Button size="lg" iconEnd={ChevronLeft} className="flex-[2]" onClick={handleNext}>
+          הבא
+        </Button>
+      </BottomBar>
     </div>
   )
 }

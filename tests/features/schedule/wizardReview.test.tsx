@@ -52,13 +52,13 @@ function renderApp() {
 
 async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
   // Step 1 → 2
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   // Step 2 → 3: select fixed-duration mode, enter duration
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   // Step 3 → 4
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 }
 
@@ -111,7 +111,7 @@ describe('Step4_Review — add participant', () => {
 
     const addInput = screen.getByPlaceholderText('הוסף משתתף...')
     await user.type(addInput, 'Dana')
-    await user.click(screen.getByText('+'))
+    await user.click(screen.getByRole('button', { name: 'הוסף' }))
 
     await waitFor(() => {
       expect(screen.getByText('Dana')).toBeTruthy()
@@ -126,7 +126,7 @@ describe('Step4_Review — schedule creation', () => {
     renderApp()
     await navigateToStep4(user)
 
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedules = getSchedules()
@@ -140,7 +140,7 @@ describe('Step4_Review — schedule creation', () => {
     renderApp()
     await navigateToStep4(user)
 
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       // Result screen shows the lock emoji and schedule name
@@ -163,7 +163,7 @@ describe('Step4_Review — back button ordering persistence', () => {
     expect(screen.getByText('Charlie')).toBeTruthy()
 
     // Click back button — should navigate to Step3 and persist ordering
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
 
     // Step3 should now be shown
     await waitFor(() => {
@@ -171,7 +171,7 @@ describe('Step4_Review — back button ordering persistence', () => {
     })
 
     // Navigate forward again to Step4 — participants should still be present
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     await waitFor(() => {
       expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
@@ -204,9 +204,9 @@ describe('Step4_Review — timing config modal', () => {
     await user.click(gearButton)
 
     expect(screen.getByText(/הגדרות תזמון —/)).toBeTruthy()
-    expect(screen.getByText('שעת התחלה:')).toBeTruthy()
-    expect(screen.getByText('שעת סיום:')).toBeTruthy()
-    expect(screen.getByText('עיגול משמרת:')).toBeTruthy()
+    expect(screen.getByText('שעת התחלה')).toBeTruthy()
+    expect(screen.getByText('שעת סיום')).toBeTruthy()
+    expect(screen.getByText('עיגול משמרת')).toBeTruthy()
   })
 
   it('closes timing modal on ביטול', async () => {
@@ -245,16 +245,16 @@ describe('Step4_Review — timing config modal', () => {
     renderApp()
 
     // Step 1 → 2
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     // Step 2: fixed duration 60 min, change start time to 23:00
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
     const hoursInput = screen.getAllByLabelText('שעות')[0]
     await user.clear(hoursInput)
     await user.type(hoursInput, '23')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     // Step 3 → 4
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
     await user.click(gearButton)
@@ -295,11 +295,11 @@ describe('Step4_Review — timing config modal', () => {
     })
 
     // Navigate back to Step3
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
     await waitFor(() => expect(screen.getByText('סדר שומרים')).toBeTruthy())
 
     // Navigate forward to Step4 again
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await waitFor(() => expect(screen.getByText('סקירה ועריכה')).toBeTruthy())
 
     // Verify the start time is still 22:00 (persisted through navigation)
@@ -331,7 +331,7 @@ describe('Step4_Review — timing config modal', () => {
     })
 
     // Create the schedule
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     // Verify the schedule was created and saved with the custom start time
     await waitFor(() => {

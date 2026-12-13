@@ -26,13 +26,11 @@ export default function UnassignedRow({
         zIndex: isDragging ? 10 : undefined,
         boxShadow: isDragging ? '0 4px 16px rgba(0,0,0,0.18)' : undefined,
       }}
-      className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : isHome ? 'bg-gray-50 dark:bg-gray-800/60' : 'bg-gray-100 dark:bg-gray-700'}`}
+      className={`flex items-center gap-1 rounded-xl py-0.5 pl-1.5 pr-1 ${isDragging ? 'bg-accent-soft ring-2 ring-accent' : isHome ? 'bg-surface' : 'bg-surface-muted'}`}
     >
       <DragHandle attributes={attributes} listeners={listeners} label="גרור לא משובץ" />
 
-      <span
-        className={`min-w-0 flex-1 truncate text-sm ${isHome ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}
-      >
+      <span className={`min-w-0 flex-1 truncate text-base ${isHome ? 'text-fg-muted' : 'text-fg'}`}>
         {item.name}
       </span>
 

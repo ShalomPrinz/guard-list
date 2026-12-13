@@ -18,7 +18,11 @@ import { markCitationUsed, upsertCitation } from '../../citations/storage/citati
 import { saveCitationAuthorLink } from '../../citations/storage/citationAuthorLinks'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
-import StepIndicator from '../components/StepIndicator'
+import { Check, ChevronRight } from 'lucide-react'
+import StepHeader from '../../../shared/ui/StepHeader'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
+import Field from '../../../shared/ui/Field'
 import ReviewStationCard from '../components/ReviewStationCard'
 import ReviewCitationSection from '../components/ReviewCitationSection'
 
@@ -144,19 +148,15 @@ export default function Step4_Review() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg touch-pan-y px-4 py-6">
-      <StepIndicator current={4} total={4} />
-      <h1 className="mb-6 text-xl font-bold text-gray-900 dark:text-gray-100">סקירה ועריכה</h1>
+      <StepHeader step={4} total={4} title="סקירה ועריכה" />
 
-      {/* Schedule name */}
-      <div className="mb-4">
-        <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שם לוח השמירה</label>
-        <input
-          value={scheduleName}
-          onChange={(e) => setScheduleName(e.target.value)}
-          placeholder={defaultName}
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
-        />
-      </div>
+      <Field
+        label="שם לוח השמירה"
+        value={scheduleName}
+        onChange={(e) => setScheduleName(e.target.value)}
+        placeholder={defaultName}
+        className="mb-5"
+      />
 
       {/* Stations */}
       <DndContext
@@ -188,27 +188,20 @@ export default function Step4_Review() {
         updateSession={updateSession}
       />
 
-      {error && (
-        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
-          {error}
-        </p>
-      )}
-
-      {/* Navigation */}
-      <div className="flex gap-3">
-        <button
+      <BottomBar error={error}>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={ChevronRight}
+          className="flex-1"
           onClick={handleBack}
-          className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
         >
-          ← חזרה
-        </button>
-        <button
-          onClick={handleCreate}
-          className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-        >
-          צור לוח שמירה ✓
-        </button>
-      </div>
+          חזרה
+        </Button>
+        <Button size="lg" icon={Check} className="flex-[2]" onClick={handleCreate}>
+          צור לוח שמירה
+        </Button>
+      </BottomBar>
     </div>
   )
 }

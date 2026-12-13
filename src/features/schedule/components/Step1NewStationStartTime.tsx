@@ -1,5 +1,6 @@
 import type { Schedule } from '../../../shared/types'
 import TimePicker from '../../../shared/ui/TimePicker'
+import Select from '../../../shared/ui/Select'
 import { customStartTime, type NewStationTime } from '../logic/stationForms'
 
 interface Props {
@@ -19,13 +20,11 @@ export default function Step1NewStationStartTime({
   onChange,
 }: Props) {
   return (
-    <div className="mt-3 border-t border-amber-200 pt-3 dark:border-amber-800">
-      <p className="mb-2 text-xs font-medium text-amber-700 dark:text-amber-400">
-        עמדה חדשה — יש לבחור שעת התחלה
-      </p>
-      <div className="flex flex-col gap-2">
+    <div className="mt-4 rounded-xl bg-warning-soft p-3">
+      <p className="mb-2 text-sm font-medium text-warning-text">עמדה חדשה — יש לבחור שעת התחלה</p>
+      <div className="flex flex-col gap-1">
         {/* Option A: custom time */}
-        <label className="flex cursor-pointer items-center gap-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
             type="radio"
             name={`new-station-type-${stationId}`}
@@ -33,13 +32,14 @@ export default function Step1NewStationStartTime({
             onChange={() =>
               onChange({ type: 'custom', time: customStartTime(sel, sessionStartTime) })
             }
-            className="shrink-0"
+            className="h-5 w-5 shrink-0 accent-accent"
           />
-          <span className="text-sm text-gray-800 dark:text-gray-200">שעת התחלה מותאמת אישית</span>
+          <span className="text-base text-fg">שעת התחלה מותאמת אישית</span>
         </label>
         {(!sel || sel.type === 'custom') && (
-          <div className="mr-5">
+          <div className="mb-2 mr-8">
             <TimePicker
+              label="שעת התחלה"
               value={customStartTime(sel, sessionStartTime)}
               onChange={(t) => onChange({ type: 'custom', time: t })}
             />
@@ -49,7 +49,7 @@ export default function Step1NewStationStartTime({
         {/* Option B: inherit from previous station */}
         {parentSchedule && parentSchedule.stations.length > 0 && (
           <>
-            <label className="flex cursor-pointer items-center gap-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
               <input
                 type="radio"
                 name={`new-station-type-${stationId}`}
@@ -60,15 +60,17 @@ export default function Step1NewStationStartTime({
                     stationConfigId: parentSchedule.stations[0].stationConfigId,
                   })
                 }
-                className="shrink-0"
+                className="h-5 w-5 shrink-0 accent-accent"
               />
-              <span className="text-sm text-gray-800 dark:text-gray-200">התחל לפי עמדה קיימת</span>
+              <span className="text-base text-fg">התחל לפי עמדה קיימת</span>
             </label>
             {sel?.type === 'inherit' && (
-              <select
+              <Select
+                label="עמדה קיימת"
+                hideLabel
                 value={sel.stationConfigId}
                 onChange={(e) => onChange({ type: 'inherit', stationConfigId: e.target.value })}
-                className="mr-5 rounded-xl bg-gray-200 px-3 py-2 text-sm text-gray-900 outline-none dark:bg-gray-700 dark:text-gray-100"
+                className="mr-8"
               >
                 {parentSchedule.stations.map((st) => {
                   const lastP = st.participants[st.participants.length - 1]
@@ -79,7 +81,7 @@ export default function Step1NewStationStartTime({
                     </option>
                   )
                 })}
-              </select>
+              </Select>
             )}
           </>
         )}

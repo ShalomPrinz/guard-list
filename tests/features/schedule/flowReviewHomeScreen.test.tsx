@@ -114,11 +114,11 @@ describe('Step4_Review — default schedule name', () => {
     upsertGroup(makeGroup())
     renderWizardApp()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
 
     const nameInput = screen.getByDisplayValue('רשימת שמירה')
     expect(nameInput).toBeTruthy()
@@ -130,11 +130,11 @@ describe('Step4_Review — quote and author persistence', () => {
     upsertGroup(makeGroup())
     renderWizardApp()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
 
     const quoteTextarea = screen.getByPlaceholderText('הוסף ציטוט...')
     await user.type(quoteTextarea, 'ציטוט לדוגמה')
@@ -149,7 +149,7 @@ describe('Step4_Review — quote and author persistence', () => {
     const user = userEvent.setup()
     await goToStep4WithQuote(user)
 
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedules = getSchedules()
@@ -163,7 +163,7 @@ describe('Step4_Review — quote and author persistence', () => {
     const user = userEvent.setup()
     await goToStep4WithQuote(user)
 
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       expect(screen.getByText(/חזרה לעריכה/)).toBeTruthy()
@@ -183,11 +183,11 @@ describe('Step4_Review — quote and author persistence', () => {
     upsertGroup(makeGroup())
     renderWizardApp()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
 
     await user.type(screen.getByPlaceholderText('הוסף ציטוט...'), 'ציטוט')
 
@@ -210,11 +210,11 @@ describe('Step4_Review — quote and author persistence', () => {
     upsertGroup(makeGroup())
     renderWizardApp()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
 
     await user.type(screen.getByPlaceholderText('הוסף ציטוט...'), 'ציטוט')
 
@@ -331,9 +331,9 @@ describe('ResultScreen — back button behavior', () => {
     await user.click(screen.getByText(/חזרה לעריכה/))
 
     await waitFor(() => {
-      expect(screen.getByText('צור לוח שמירה ✓')).toBeTruthy()
+      expect(screen.getByText('צור לוח שמירה')).toBeTruthy()
     })
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       // Should still be only 1 schedule (overwrite, not new)

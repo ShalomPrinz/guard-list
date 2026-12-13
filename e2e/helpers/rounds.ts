@@ -80,11 +80,11 @@ export async function continueToOrder(
   await page.getByRole('button', { name: 'התחל סבב →' }).click()
   await expect(page).toHaveURL(/\/schedule\/new\/step1$/)
   if (oneStation) await page.getByRole('button', { name: '1', exact: true }).click()
-  await page.getByRole('button', { name: 'הבא →' }).click()
+  await page.getByRole('button', { name: 'הבא' }).click()
   await expect(page).toHaveURL(/\/schedule\/new\/step2$/)
   await page.getByRole('button', { name: 'זמן קבוע לכל לוחם' }).click()
   await page.getByPlaceholder('למשל: 90').fill('60')
-  await page.getByRole('button', { name: 'הבא →' }).click()
+  await page.getByRole('button', { name: 'הבא' }).click()
   await expect(page).toHaveURL(/\/schedule\/new\/step3$/)
 }
 
@@ -108,7 +108,7 @@ export async function createShortList(
   await page.getByRole('button', { name: 'רשימה קצרה' }).click()
   await expect(page).toHaveURL(new RegExp(`/short-list/step1/${GROUP_ID}$`))
   await page.getByRole('button', { name: String(stations), exact: true }).click()
-  await page.getByRole('button', { name: 'הבא →' }).click()
+  await page.getByRole('button', { name: 'הבא' }).click()
   await expect(page).toHaveURL(/\/short-list\/step2$/)
   // The two number inputs have no label; minutes per warrior comes first (see report).
   const [minutesInput, perStationInput] = [
@@ -117,7 +117,7 @@ export async function createShortList(
   ]
   await minutesInput.fill(String(minutesPerWarrior))
   await perStationInput.fill(String(perStation))
-  await page.getByRole('button', { name: '✓ צור רשימה' }).click()
+  await page.getByRole('button', { name: 'צור רשימה' }).click()
   await expect(page).toHaveURL(/\/schedule\/[^/]+\/result$/)
   return scheduleIdFromUrl(page)
 }

@@ -147,7 +147,7 @@ describe('Continue round — new station detection', () => {
     })
 
     // Click Next without any interaction — custom time is default and valid
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Should navigate to Step2 (custom default applies)
     await waitFor(() => {
@@ -172,7 +172,7 @@ describe('Continue round — new station custom start time', () => {
     })
 
     // Custom time is pre-selected by default — just click Next
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Should navigate to Step2
     await waitFor(() => {
@@ -193,7 +193,7 @@ describe('Continue round — new station custom start time', () => {
     })
 
     // Proceed — custom time is default, so just Next
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     await waitFor(() => {
       expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
@@ -202,9 +202,9 @@ describe('Continue round — new station custom start time', () => {
     // Proceed through the wizard and create the schedule
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedules = getSchedules()
@@ -254,7 +254,7 @@ describe('Continue round — new station inherit start time', () => {
 
     await user.click(screen.getByLabelText('התחל לפי עמדה קיימת'))
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     await waitFor(() => {
       expect(screen.getByText('הגדרת זמנים')).toBeTruthy()

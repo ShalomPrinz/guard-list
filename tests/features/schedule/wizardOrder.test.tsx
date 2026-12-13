@@ -46,13 +46,13 @@ function renderApp() {
 
 async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
   // Step 1 → Step 2
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 
   // Step 2 → Step 3: select fixed-duration mode, enter duration
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
 }
 
@@ -173,7 +173,7 @@ describe('Step3_Order — navigation', () => {
     renderApp()
     await navigateToStep3(user)
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('שלב 4')).toBeTruthy()
   })
 
@@ -183,7 +183,7 @@ describe('Step3_Order — navigation', () => {
     renderApp()
     await navigateToStep3(user)
 
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
   })
 })
@@ -196,7 +196,7 @@ async function navigateToStep3WithEndTime(
   roundingMode: 'nearest-minute' | 'round-up-10' | 'round-up-5' = 'nearest-minute',
 ) {
   // Step 1 → Step 2
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 
   // Stay in end-time mode (default); set end time via the second "שעות" spinner
@@ -217,7 +217,7 @@ async function navigateToStep3WithEndTime(
     await userEvent.selectOptions(screen.getByRole('combobox'), selectValue)
   }
 
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
 }
 

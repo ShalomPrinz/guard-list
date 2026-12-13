@@ -12,13 +12,13 @@ export default function UnassignedSection({
   onToggleAvailability: (id: string, newStatus: 'base' | 'home') => void
 }) {
   return (
-    <div className="rounded-2xl border-2 border-dashed border-gray-300 p-4 dark:border-gray-600 overflow-visible">
-      <p className="mb-3 text-sm font-semibold text-gray-500 dark:text-gray-400">לא משובצים</p>
+    <div className="overflow-visible rounded-2xl border-2 border-dashed border-line p-4">
+      <p className="mb-3 text-sm font-semibold text-fg-muted">לא משובצים</p>
       <SortableContext items={unassigned.map((p) => p.id)} strategy={verticalListSortingStrategy}>
         <DroppableZone id="droppable-unassigned">
           <div className="flex flex-col gap-1.5">
             {unassigned.length === 0 && (
-              <p className="py-3 text-center text-xs text-gray-400 dark:text-gray-600">
+              <p className="py-3 text-center text-sm text-fg-muted">
                 גרור לוחם לכאן להוצאה מהרשימה
               </p>
             )}

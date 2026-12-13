@@ -53,18 +53,18 @@ function renderApp() {
 
 async function runFullWizard(user: ReturnType<typeof userEvent.setup>) {
   // Step 1: select group + default 1 station → Next
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
 
   // Step 2: select fixed-duration mode, enter duration → Next
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
 
   // Step 3: participants auto-distributed → Next
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
 
   // Step 4: create schedule
-  await user.click(screen.getByText('צור לוח שמירה ✓'))
+  await user.click(screen.getByText('צור לוח שמירה'))
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────

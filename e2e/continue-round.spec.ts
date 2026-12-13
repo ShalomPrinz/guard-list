@@ -44,12 +44,12 @@ test.describe('continue round', () => {
     await expect(page).toHaveURL(/\/schedule\/new\/step1$/)
     await expect(page.getByPlaceholder('עמדה 1', { exact: true })).toHaveValue('ש.ג')
     await expect(page.getByText('עמדה חדשה — יש לבחור שעת התחלה')).toHaveCount(0)
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
     await expect(page).toHaveURL(/\/schedule\/new\/step2$/)
 
     await page.getByRole('button', { name: 'זמן קבוע לכל לוחם' }).click()
     await page.getByPlaceholder('למשל: 90').fill('60')
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/new\/step3$/)
     // דני was not in the previous round so leads; the rest follow their earliest start;
@@ -61,10 +61,10 @@ test.describe('continue round', () => {
       'גדי',
       'הדס',
     ])
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/new\/step4$/)
-    await page.getByRole('button', { name: 'צור לוח שמירה ✓' }).click()
+    await page.getByRole('button', { name: 'צור לוח שמירה' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/[^/]+\/result$/)
     const childId = scheduleIdFromUrl(page)
@@ -136,16 +136,16 @@ test.describe('continue round', () => {
     await expect(page.getByText('עמדה חדשה — יש לבחור שעת התחלה')).toHaveCount(1)
     await page.getByRole('radio', { name: 'התחל לפי עמדה קיימת' }).check()
     await page.getByRole('combobox').selectOption({ label: 'סיור (16:30)' })
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/new\/step2$/)
     await page.getByRole('button', { name: 'זמן קבוע לכל לוחם' }).click()
     await page.getByPlaceholder('למשל: 90').fill('60')
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
     await expect(page).toHaveURL(/\/schedule\/new\/step3$/)
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
     await expect(page).toHaveURL(/\/schedule\/new\/step4$/)
-    await page.getByRole('button', { name: 'צור לוח שמירה ✓' }).click()
+    await page.getByRole('button', { name: 'צור לוח שמירה' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/[^/]+\/result$/)
     // אבי and גדי swap stations so neither repeats; בני takes the new one.
