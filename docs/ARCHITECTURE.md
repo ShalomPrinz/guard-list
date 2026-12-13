@@ -57,8 +57,8 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 ## UI rules
 
-- Tailwind only; inline `style` only for a value Tailwind can't express. Every color class has a `dark:` pair. Dark mode is the `dark` class on `<html>`, saved under `theme`.
-- RTL layout throughout; interactive elements at least 44px tall.
+- Tailwind only; inline `style` only for a value Tailwind can't express. Colors come from the semantic tokens in [DESIGN](DESIGN.md), which flip with dark mode by themselves; a raw palette class (`gray-*`, `blue-*`) still on a screen not yet redesigned needs its `dark:` pair. Dark mode is the `dark` class on `<html>`: it follows the system until the Header toggle saves a choice under `theme`.
+- Build UI from the `src/shared/ui` components ([DESIGN](DESIGN.md)) before writing classes by hand. RTL layout throughout; interactive elements at least 44px tall.
 - Every screen calls `window.scrollTo({ top: 0, behavior: 'instant' })` on mount.
 - Modals: `Modal` (backdrop `fixed inset-0 z-50`, panel `role="dialog"`, top-aligned, owns the scroll lock) for sheets; `ConfirmDialog` (built on `Modal`, takes `onCancel`) for yes/no. Ask before adding any other modal pattern. `UsernameGate`'s full-screen loader is not a modal.
 - Async buttons show `Spinner`; with several async buttons on one screen, track `loadingAction: 'a' | 'b' | null`, not a shared boolean.

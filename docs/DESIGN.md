@@ -1,0 +1,47 @@
+# Design system
+
+A calm slate base with one blue accent, Heebo, lucide icons and a small set of components in `src/shared/ui/`. Screens use these instead of hand-written color classes, so a look change happens in one place.
+
+## Color tokens
+
+Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark) and mapped in `tailwind.config.js`, so `bg-surface` or `text-fg-muted` needs no `dark:` pair. Each takes an opacity modifier (`bg-accent/90`).
+
+| Token                                     | Use                                                     |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `canvas`                                  | Page background (set on `<body>`)                       |
+| `surface`, `surface-muted`                | Cards, sheets, the header; pressed and subtle fills     |
+| `line`                                    | Borders and dividers                                    |
+| `fg`, `fg-muted`                          | Main and secondary text                                 |
+| `accent`, `accent-soft`, `accent-text`    | The one accent (blue): primary actions, icons, progress |
+| `success`, `success-soft`, `success-text` | WhatsApp and done states only                           |
+| `danger`, `danger-soft`, `danger-text`    | Delete and other destructive actions only               |
+| `warning`, `warning-soft`, `warning-text` | Warnings only                                           |
+
+`-soft` is a tinted background and `-text` the readable text color on it or on `surface`.
+
+## Type and icons
+
+- Heebo Variable, self-hosted through `@fontsource-variable/heebo` (imported in `src/index.css`).
+- Three sizes: titles `text-xl`/`text-lg` bold, body `text-base` (16px, also on inputs so iOS never zooms), small `text-sm` for secondary text.
+- Icons are `lucide-react`, always `aria-hidden`; a button's accessible name is its text or its `IconButton` label, never an emoji. Emoji stay only inside the WhatsApp text the app generates.
+- RTL: a "forward" arrow points left (`ChevronLeft`/`ArrowLeft`).
+
+## Components (`src/shared/ui/`)
+
+| Component                                                       | API and notes                                                                                                                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                        | `variant` primary / secondary / ghost / danger / danger-soft / success, `size` md (44px) / lg (52px), `icon`, `loading` (spinner, disabled, `aria-busy`), `fullWidth`. Defaults to `type="button"`. |
+| `IconButton`                                                    | 44×44, `icon` and required `label` (aria-label and tooltip), `variant` ghost / danger.                                                                                                              |
+| `Card`                                                          | A `div` with surface, border, radius and padding; takes any div props.                                                                                                                              |
+| `List`, `ListRow`                                               | A card-styled `ul` with dividers. A row takes `title`, `subtitle`, `icon`, `onClick` (makes the main area a button) and `actions` (buttons beside it, never nested).                                |
+| `Field`                                                         | Labelled text input: `label`, `hideLabel`, `hint`, `error` (sets `aria-invalid`), plus any input props.                                                                                             |
+| `SegmentedControl`                                              | One-of-N: `options`, `value`, `onChange`, `label`. Segments are buttons with `aria-pressed`, so tests find them by role and name.                                                                   |
+| `StepHeader`                                                    | Wizard header: "שלב X מתוך N", a progress bar and the title as `h1`; `step`, `total`, `title`, `subtitle`.                                                                                          |
+| `BottomBar`                                                     | Fixed bottom action bar with a spacer before it, safe-area padding and `z-40` (under the header and modals).                                                                                        |
+| `Modal`, `ConfirmDialog`, `Spinner`, `TimePicker`, `DragHandle` | As in [ARCHITECTURE](ARCHITECTURE.md#ui-rules).                                                                                                                                                     |
+
+`Button` exports `focusRing`, the shared keyboard focus style, for a one-off control such as Home's shortcut tiles.
+
+## Motion
+
+Only subtle transitions: color and a 0.98 press scale on buttons, the 0.18s `animate-fadein` on screens and modals, the progress bar's width. Nothing animates layout size, so nothing jumps. `prefers-reduced-motion` turns `animate-fadein` off.
