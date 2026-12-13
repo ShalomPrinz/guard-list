@@ -1,5 +1,5 @@
 import type { Citation } from '../../../shared/types'
-import { kvSet, kvDel } from '../../../services/cloudStorage'
+import { backupCitation, removeCitationBackup } from '../../../services/backup'
 import { getLocalGroup, appendToDeleteLog } from './citationShare'
 import { getUsername } from '../../../services/userStorage'
 import { notifyStorageChange } from '../../../shared/store/store'
@@ -33,7 +33,7 @@ export function upsertCitation(citation: Citation, storage: Storage = window.loc
     citations.push(citation)
   }
   saveCitations(citations, storage)
-  void kvSet('citations:' + citation.id, citation)
+  void backupCitation(citation)
 }
 
 export function deleteCitation(id: string, storage: Storage = window.localStorage): void {
@@ -48,7 +48,7 @@ export function deleteCitation(id: string, storage: Storage = window.localStorag
     getCitations(storage).filter((c) => c.id !== id),
     storage,
   )
-  void kvDel('citations:' + id)
+  void removeCitationBackup(id)
 }
 
 export function deleteCitationSilent(id: string, storage: Storage = window.localStorage): void {
@@ -71,6 +71,6 @@ export function markCitationUsed(
       usedInListIds: [...citations[idx].usedInListIds, scheduleId],
     }
     saveCitations(citations, storage)
-    void kvSet('citations:' + id, citations[idx])
+    void backupCitation(citations[idx])
   }
 }

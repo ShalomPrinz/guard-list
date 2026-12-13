@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { setUsername, getOrCreateDeviceId, isValidUsername } from '../services/userStorage'
-import { kvGetRaw, kvSetRaw } from '../services/cloudStorage'
+import { readDeviceRegistration, registerDevice } from '../services/device'
 import { pushLocalToCloud } from '../services/syncFromCloud'
 import { getGroups } from '../features/groups/storage/groups'
 import { getSchedules } from '../features/schedule/storage/schedules'
@@ -28,11 +28,10 @@ export default function UsernameGate({ onConfirmed }: Props) {
 
     const username = trimmed.toLowerCase()
     const deviceId = getOrCreateDeviceId()
-    const deviceKey = `device:${username}`
 
     setStatusMessage('בודק אם שם המשתמש פנוי...')
 
-    const registered = await kvGetRaw<string>(deviceKey)
+    const registered = await readDeviceRegistration(username)
 
     if (registered !== null && registered !== deviceId) {
       setStatusMessage(null)
@@ -42,7 +41,7 @@ export default function UsernameGate({ onConfirmed }: Props) {
 
     if (registered === null) {
       setStatusMessage('רושם אותך במערכת...')
-      await kvSetRaw(deviceKey, deviceId)
+      await registerDevice(username, deviceId)
     }
 
     setUsername(trimmed)

@@ -7,9 +7,8 @@ import {
   kvCrossReadGroupMember,
   kvGroupGetMembers,
   kvGetNoBackup,
-  kvGetRaw,
-  kvSetRaw,
 } from './cloudStorage'
+import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, upsertGroup } from '../features/groups/storage/groups'
 import { getStationsConfig, saveStationsConfig } from '../features/schedule/storage/stationsConfig'
@@ -22,6 +21,7 @@ import {
 import { getStatistics, saveStatistics } from '../features/statistics/storage/statistics'
 import { getTheme, saveTheme } from './theme'
 import { getLocalGroup, setLocalGroup } from '../features/citations/storage/citationShare'
+import { getCloudGroupId } from './sharing'
 
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
@@ -46,10 +46,9 @@ export async function syncFromCloud(): Promise<void> {
   if (!localStorage.getItem('deviceKeyHealed')) {
     try {
       const username = getUsername()!
-      const deviceKey = `device:${username}`
-      const existing = await kvGetRaw<string>(deviceKey)
+      const existing = await readDeviceRegistration(username)
       if (existing === null) {
-        await kvSetRaw(deviceKey, getOrCreateDeviceId())
+        await registerDevice(username, getOrCreateDeviceId())
       }
       localStorage.setItem('deviceKeyHealed', '1')
     } catch {
@@ -162,7 +161,7 @@ export async function syncFromCloud(): Promise<void> {
   // Without this, kvGroupJoin returns 400 "Already in a group" when accepting a new invitation.
   try {
     if (getLocalGroup() === null) {
-      const groupId = await kvGet<string>('share:groupId')
+      const groupId = await getCloudGroupId()
       if (groupId) {
         const members = await kvGroupGetMembers(groupId)
         if (members !== null && members.length > 0) {

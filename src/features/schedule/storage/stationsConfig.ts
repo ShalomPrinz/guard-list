@@ -1,5 +1,5 @@
 import type { StationConfig } from '../../../shared/types'
-import { kvSet } from '../../../services/cloudStorage'
+import { backupStationConfig } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const STATIONS_CONFIG_KEY = 'stations_config'
@@ -23,5 +23,5 @@ export function saveStationsConfig(
 ): void {
   storage.setItem(STATIONS_CONFIG_KEY, JSON.stringify(configs))
   notifyStorageChange()
-  configs.forEach((c) => void kvSet('stationConfigs:' + c.id, c))
+  configs.forEach((c) => void backupStationConfig(c))
 }

@@ -1,5 +1,5 @@
 import type { Schedule } from '../../../shared/types'
-import { kvSet, kvDel } from '../../../services/cloudStorage'
+import { backupSchedule, removeScheduleBackup } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const SCHEDULES_KEY = 'schedules'
@@ -33,7 +33,7 @@ export function addSchedule(schedule: Schedule, storage: Storage = window.localS
   const schedules = getSchedules(storage)
   schedules.push(schedule)
   saveSchedules(schedules, storage)
-  void kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
+  void backupSchedule(schedule)
 }
 
 export function deleteSchedule(id: string, storage: Storage = window.localStorage): void {
@@ -42,7 +42,7 @@ export function deleteSchedule(id: string, storage: Storage = window.localStorag
     getSchedules(storage).filter((s) => s.id !== id),
     storage,
   )
-  if (schedule) void kvDel('schedules:' + schedule.groupId + ':' + id)
+  if (schedule) void removeScheduleBackup(schedule.groupId, id)
 }
 
 export function updateScheduleName(
@@ -55,7 +55,7 @@ export function updateScheduleName(
     storage,
   )
   const updated = getScheduleById(id, storage)
-  if (updated) void kvSet('schedules:' + updated.groupId + ':' + id, updated)
+  if (updated) void backupSchedule(updated)
 }
 
 export function updateScheduleCustomText(
@@ -75,7 +75,7 @@ export function updateScheduleCustomText(
   })
   saveSchedules(schedules, storage)
   const updated = getScheduleById(id, storage)
-  if (updated) void kvSet('schedules:' + updated.groupId + ':' + id, updated)
+  if (updated) void backupSchedule(updated)
 }
 
 export function upsertSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {
@@ -87,5 +87,5 @@ export function upsertSchedule(schedule: Schedule, storage: Storage = window.loc
     schedules.push(schedule)
   }
   saveSchedules(schedules, storage)
-  void kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
+  void backupSchedule(schedule)
 }

@@ -1,0 +1,122 @@
+import type { GroupInvitation, GuestCitationSubmission } from '../shared/types'
+import {
+  kvCrossReadGroupMember,
+  kvCrossSet,
+  kvDel,
+  kvDeleteGuestCitation,
+  kvGet,
+  kvGroupCreate,
+  kvGroupGetMembers,
+  kvGroupJoin,
+  kvGroupLeave,
+  kvInvitationCancel,
+  kvInvitationDecline,
+  kvListGuestCitationsLatest,
+  kvSet,
+} from './cloudStorage'
+
+/** Citation-sharing KV calls: group membership, invitations, cross-user reads, guest inbox. */
+
+export type CrossSetResult = Awaited<ReturnType<typeof kvCrossSet>>
+
+export interface AcceptNotification {
+  byUsername: string
+  groupId: string
+  at: number
+}
+
+// Sharing group
+export function createSharingGroup(): Promise<{ groupId: string } | null> {
+  return kvGroupCreate()
+}
+
+export function joinSharingGroup(groupId: string): Promise<'ok' | 'error'> {
+  return kvGroupJoin(groupId)
+}
+
+export function leaveSharingGroup(groupId: string): Promise<'ok' | 'error'> {
+  return kvGroupLeave(groupId)
+}
+
+export function getSharingGroupMembers(groupId: string): Promise<string[] | null> {
+  return kvGroupGetMembers(groupId)
+}
+
+/** The group id the server holds for this user, or null. */
+export function getCloudGroupId(): Promise<string | null> {
+  return kvGet<string>('share:groupId')
+}
+
+export function readGroupMemberCitations(partnerUsername: string) {
+  return kvCrossReadGroupMember(partnerUsername)
+}
+
+// Invitations and their notifications
+export function inviteToSharingGroup(
+  targetUsername: string,
+  invitation: GroupInvitation,
+): Promise<CrossSetResult> {
+  return kvCrossSet(targetUsername, 'share:groupInvitation', invitation)
+}
+
+export function notifyInvitationAccepted(
+  targetUsername: string,
+  notification: AcceptNotification,
+): Promise<CrossSetResult> {
+  return kvCrossSet(targetUsername, 'share:acceptNotification', notification)
+}
+
+export function notifyInvitationRejected(
+  targetUsername: string,
+  notification: AcceptNotification,
+): Promise<CrossSetResult> {
+  return kvCrossSet(targetUsername, 'share:rejectionNotification', notification)
+}
+
+export function readOwnGroupInvitation(): Promise<GroupInvitation | null> {
+  return kvGet<GroupInvitation>('share:groupInvitation')
+}
+
+export function readAcceptNotification(): Promise<AcceptNotification | null> {
+  return kvGet<AcceptNotification>('share:acceptNotification')
+}
+
+export function readRejectionNotification(): Promise<AcceptNotification | null> {
+  return kvGet<AcceptNotification>('share:rejectionNotification')
+}
+
+export function clearAcceptNotification(): Promise<void> {
+  return kvDel('share:acceptNotification')
+}
+
+export function clearRejectionNotification(): Promise<void> {
+  return kvDel('share:rejectionNotification')
+}
+
+/** Deletes the caller's own pending invitation (decline, or consumed on accept). */
+export function declineOwnGroupInvitation(): Promise<void> {
+  return kvInvitationDecline()
+}
+
+/** Cancels an invitation the caller sent to targetUsername. */
+export function cancelSentInvitation(targetUsername: string): Promise<void> {
+  return kvInvitationCancel(targetUsername)
+}
+
+// Delete log (citation ids deleted while in a group)
+export function backupDeleteLog(ids: string[]): Promise<void> {
+  return kvSet('share:deleteLog', ids)
+}
+
+export function removeDeleteLogBackup(): Promise<void> {
+  return kvDel('share:deleteLog')
+}
+
+// Guest citation inbox
+export function listLatestGuestCitations(limit?: number): Promise<GuestCitationSubmission[]> {
+  return kvListGuestCitationsLatest(limit)
+}
+
+export function deleteGuestCitation(id: string): Promise<void> {
+  return kvDeleteGuestCitation(id)
+}

@@ -1,6 +1,6 @@
 # Storage
 
-localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, is a silent backup and the channel for citation sharing.
+localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device` and `sharing` own the key names; storage modules, hooks and app files call those), is a silent backup and the channel for citation sharing.
 
 ## Rules
 
@@ -41,4 +41,4 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Backup removal
 
-The Header's backup menu can remove the backup: `kvClearUserData()`, then `kvSetBackupSuspension(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds.
+The Header's backup menu can remove the backup: `removeAllBackup()`, then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds.
