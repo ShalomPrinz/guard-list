@@ -172,7 +172,9 @@ async function handleMget(
       return json({ error: "Key namespace violation" }, 403);
     }
   }
-  const values = await kv.mget(...keys);
+  const pipeline = kv.pipeline();
+  for (const k of keys) pipeline.get(k);
+  const values = await pipeline.exec();
   return json({ values });
 }
 
