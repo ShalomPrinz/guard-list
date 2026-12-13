@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { Plus, Settings2 } from 'lucide-react'
+import Card from '../../../shared/ui/Card'
+import IconButton from '../../../shared/ui/IconButton'
+import { inputClass } from '../../../shared/ui/Field'
+import { cn } from '../../../shared/ui/cn'
 import ReviewItemRow from './ReviewItemRow'
 import ReviewDroppableZone from './ReviewDroppableZone'
 import StationTimingModal from './StationTimingModal'
@@ -21,19 +26,21 @@ export default function ReviewStationCard({
   const [addName, setAddName] = useState('')
   const [timingModalOpen, setTimingModalOpen] = useState(false)
 
+  function addParticipant() {
+    if (!addName.trim()) return
+    onAdd(station.stationConfigId, addName.trim())
+    setAddName('')
+  }
+
   return (
-    <div className="rounded-2xl bg-white p-4 dark:bg-gray-800 overflow-visible">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-          {station.stationName}
-        </p>
-        <button
+    <Card className="overflow-visible">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-lg font-semibold text-fg">{station.stationName}</p>
+        <IconButton
+          icon={Settings2}
+          label={`הגדרות תזמון עמדה ${station.stationName}`}
           onClick={() => setTimingModalOpen(true)}
-          className="rounded-lg bg-gray-100 p-2 text-gray-500 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:active:bg-gray-600"
-          aria-label={`הגדרות תזמון עמדה ${station.stationName}`}
-        >
-          ⚙️
-        </button>
+        />
       </div>
 
       {timingModalOpen && (
@@ -68,26 +75,19 @@ export default function ReviewStationCard({
           value={addName}
           onChange={(e) => setAddName(e.target.value)}
           placeholder="הוסף משתתף..."
+          aria-label="הוסף משתתף"
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && addName.trim()) {
-              onAdd(station.stationConfigId, addName.trim())
-              setAddName('')
-            }
+            if (e.key === 'Enter') addParticipant()
           }}
-          className="min-w-0 flex-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+          className={cn(inputClass, 'min-w-0 flex-1')}
         />
-        <button
-          onClick={() => {
-            if (addName.trim()) {
-              onAdd(station.stationConfigId, addName.trim())
-              setAddName('')
-            }
-          }}
-          className="rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600"
-        >
-          +
-        </button>
+        <IconButton
+          icon={Plus}
+          label="הוסף"
+          onClick={addParticipant}
+          className="border border-line bg-surface text-accent-text"
+        />
       </div>
-    </div>
+    </Card>
   )
 }

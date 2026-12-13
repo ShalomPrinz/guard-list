@@ -4,7 +4,7 @@ Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `c
 
 ## Duration
 
-Per station, `Step2_Time` sets a global mode and `Step4_Review`'s ⚙️ modal can override each station:
+Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing modal can override each station:
 
 - **End time** (`endingHour`): `raw = (end − start) / participants`, then rounded by the station's algorithm: `round-up-10` (default), `round-up-5` or `round-nearest`. Rounding can push the real end past the stated one; that is expected.
 - **Fixed duration**: Step2's `fixed-duration` input is rounded too; Step4's `constantDuration` uses the minutes exactly as typed.

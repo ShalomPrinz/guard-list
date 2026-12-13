@@ -1,3 +1,5 @@
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
+import Field from '../../../shared/ui/Field'
 import { FIXED_COUNTS } from '../logic/stationForms'
 
 interface Props {
@@ -9,6 +11,8 @@ interface Props {
   onCustomChange: (val: string) => void
 }
 
+const CUSTOM = 'custom'
+
 export default function Step1StationCountSelector({
   stationCount,
   useCustom,
@@ -19,42 +23,29 @@ export default function Step1StationCountSelector({
 }: Props) {
   return (
     <div className="mb-6">
-      <label className="mb-2 block text-sm text-gray-500 dark:text-gray-400">מספר עמדות</label>
-      <div className="flex gap-2">
-        {FIXED_COUNTS.map((n) => (
-          <button
-            key={n}
-            onClick={() => onFixedCount(n)}
-            className={`h-10 w-10 rounded-xl text-sm font-semibold transition-colors ${
-              !useCustom && stationCount === n
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600'
-            }`}
-          >
-            {n}
-          </button>
-        ))}
-        <button
-          onClick={onCustomOpen}
-          className={`h-10 rounded-xl px-3 text-sm font-semibold transition-colors ${
-            useCustom
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-200 text-gray-700 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600'
-          }`}
-        >
-          אחר..
-        </button>
-      </div>
+      <p className="mb-1.5 text-sm font-medium text-fg">מספר עמדות</p>
+      <SegmentedControl<number | typeof CUSTOM>
+        label="מספר עמדות"
+        value={useCustom ? CUSTOM : stationCount}
+        onChange={(v) => (v === CUSTOM ? onCustomOpen() : onFixedCount(v))}
+        options={[
+          ...FIXED_COUNTS.map((n) => ({ value: n, label: String(n) })),
+          { value: CUSTOM, label: 'אחר' },
+        ]}
+      />
       {useCustom && (
-        <input
+        <Field
+          label="מספר עמדות אחר"
+          hideLabel
           type="number"
+          inputMode="numeric"
           min={5}
           max={10}
           value={customStr}
           onChange={(e) => onCustomChange(e.target.value)}
           placeholder="מספר עמדות"
           autoFocus
-          className="mt-2 w-32 rounded-xl bg-gray-100 px-4 py-2 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+          className="mt-3 w-40"
         />
       )}
     </div>

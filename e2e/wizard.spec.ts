@@ -19,7 +19,7 @@ test.describe('step 1 — stations', () => {
   test('without groups it points back home', async ({ page, user: _user }) => {
     await page.goto('/schedule/new/step1')
     await expect(page.getByText('אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.')).toBeVisible()
-    await page.getByRole('button', { name: '→ חזרה לדף הבית', exact: true }).click()
+    await page.getByRole('button', { name: 'לדף הבית', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
   })
 
@@ -51,7 +51,7 @@ test.describe('step 1 — stations', () => {
 
     // A custom count is clamped to 10 stations.
     const stationInputs = page.getByPlaceholder(/^עמדה \d+$/)
-    await page.getByRole('button', { name: 'אחר..', exact: true }).click()
+    await page.getByRole('button', { name: 'אחר', exact: true }).click()
     await page.getByPlaceholder('מספר עמדות').fill('12')
     await expect(page.getByPlaceholder('מספר עמדות')).toHaveValue('10')
     await expect(stationInputs).toHaveCount(10)

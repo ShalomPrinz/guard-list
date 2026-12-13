@@ -5,7 +5,10 @@ import { saveStationsConfig } from '../storage/stationsConfig'
 import { useSchedule, useStationsConfig } from '../hooks/useSchedules'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
-import StepIndicator from '../components/StepIndicator'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import StepHeader from '../../../shared/ui/StepHeader'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
 import Step1NoGroups from '../components/Step1NoGroups'
 import Step1GroupSelector from '../components/Step1GroupSelector'
 import Step1StationCountSelector from '../components/Step1StationCountSelector'
@@ -27,6 +30,7 @@ export default function Step1_Stations() {
   const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
 
   const isShortList = location.pathname.startsWith('/short-list')
+  const totalSteps = isShortList ? 2 : 4
 
   const groups = useGroups()
   const savedConfigs = useStationsConfig()
@@ -105,13 +109,12 @@ export default function Step1_Stations() {
   }
 
   if (groups.length === 0) {
-    return <Step1NoGroups onBack={() => navigate('/')} />
+    return <Step1NoGroups onBack={() => navigate('/')} total={totalSteps} />
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-6">
-      <StepIndicator current={1} total={4} />
-      <h1 className="mb-6 text-xl font-bold text-gray-900 dark:text-gray-100">הגדרת עמדות</h1>
+    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+      <StepHeader step={1} total={totalSteps} title="הגדרת עמדות" />
 
       <Step1GroupSelector
         groups={groups}
@@ -132,7 +135,7 @@ export default function Step1_Stations() {
       />
 
       {/* Station cards */}
-      <div className="mb-6 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {stationForms.map((station, i) => (
           <Step1StationCard
             key={station.id}
@@ -148,30 +151,23 @@ export default function Step1_Stations() {
         ))}
       </div>
 
-      {error && (
-        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
-          {error}
-        </p>
-      )}
-
-      {/* Navigation */}
-      <div className="flex gap-3">
-        <button
+      <BottomBar error={error}>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={ChevronRight}
+          className="flex-1"
           onClick={() => {
             if (isShortList) setShortListSession(null)
             navigate('/')
           }}
-          className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
         >
-          ← חזרה
-        </button>
-        <button
-          onClick={handleNext}
-          className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-        >
-          הבא →
-        </button>
-      </div>
+          חזרה
+        </Button>
+        <Button size="lg" iconEnd={ChevronLeft} className="flex-[2]" onClick={handleNext}>
+          הבא
+        </Button>
+      </BottomBar>
     </div>
   )
 }

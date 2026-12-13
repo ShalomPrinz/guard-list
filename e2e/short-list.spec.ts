@@ -19,7 +19,7 @@ test.describe('short list', () => {
     await page.getByRole('button', { name: '2', exact: true }).click()
     await page.getByPlaceholder('עמדה 1', { exact: true }).fill('ש.ג')
     await page.getByPlaceholder('עמדה 2', { exact: true }).fill('סיור')
-    await page.getByRole('button', { name: 'הבא →' }).click()
+    await page.getByRole('button', { name: 'הבא' }).click()
 
     await expect(page).toHaveURL(/\/short-list\/step2$/)
     await expect(page.getByRole('heading', { name: 'הגדרת רשימה קצרה' })).toBeVisible()
@@ -33,14 +33,14 @@ test.describe('short list', () => {
     // Three per station needs six, but only five are on base.
     await perStation.fill('3')
     await expect(page.getByText('סך הכל: 6 חיילים')).toBeVisible()
-    await page.getByRole('button', { name: '✓ צור רשימה' }).click()
+    await page.getByRole('button', { name: 'צור רשימה' }).click()
     await expect(page.getByText('סך הכל 6 חיילים נדרשים, אבל רק 5 זמינים')).toBeVisible()
     await expect(page).toHaveURL(/\/short-list\/step2$/)
 
     await perStation.fill('2')
     await minutes.fill('45')
     await expect(page.getByText('סך הכל: 4 חיילים')).toBeVisible()
-    await page.getByRole('button', { name: '✓ צור רשימה' }).click()
+    await page.getByRole('button', { name: 'צור רשימה' }).click()
 
     await expect(page).toHaveURL(/\/schedule\/[^/]+\/result$/)
     const id = scheduleIdFromUrl(page)

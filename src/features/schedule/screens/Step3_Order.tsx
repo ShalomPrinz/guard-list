@@ -8,7 +8,10 @@ import { calcStationDurations } from '../logic/scheduling'
 import { toWizardStations } from '../logic/orderBoard'
 import { useOrderBoard } from '../hooks/useOrderBoard'
 import type { WizardSession } from '../../../shared/types'
-import StepIndicator from '../components/StepIndicator'
+import { ChevronLeft, ChevronRight, Dices } from 'lucide-react'
+import StepHeader from '../../../shared/ui/StepHeader'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
 import StationCard from '../components/StationCard'
 import UnassignedSection from '../components/UnassignedSection'
 
@@ -73,16 +76,16 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg touch-pan-y px-4 py-6">
-      <StepIndicator current={3} total={4} />
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">סדר שומרים</h1>
-        <button
-          onClick={reLottery}
-          className="rounded-xl bg-gray-200 px-3 py-1.5 text-xs font-medium text-gray-800 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:active:bg-gray-600"
-        >
-          הגרלה מחדש
-        </button>
-      </div>
+      <StepHeader
+        step={3}
+        total={4}
+        title="סדר שומרים"
+        action={
+          <Button variant="secondary" icon={Dices} onClick={reLottery}>
+            הגרלה מחדש
+          </Button>
+        }
+      />
 
       <DndContext
         sensors={sensors}
@@ -112,20 +115,20 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
         </div>
       </DndContext>
 
-      <div className="mt-6 flex gap-3">
-        <button
+      <BottomBar>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={ChevronRight}
+          className="flex-1"
           onClick={() => navigate('/schedule/new/step2')}
-          className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
         >
-          ← חזרה
-        </button>
-        <button
-          onClick={handleNext}
-          className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-        >
-          הבא →
-        </button>
-      </div>
+          חזרה
+        </Button>
+        <Button size="lg" iconEnd={ChevronLeft} className="flex-[2]" onClick={handleNext}>
+          הבא
+        </Button>
+      </BottomBar>
     </div>
   )
 }

@@ -5,7 +5,12 @@ import { upsertSchedule } from '../../schedule/storage/schedules'
 import { recordShift } from '../../statistics/storage/statistics'
 import { useShortListWizard } from '../ShortListWizardContext'
 import { generateShortListSchedule } from '../logic/shortListGeneration'
+import { Check, X } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
+import StepHeader from '../../../shared/ui/StepHeader'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
+import Field from '../../../shared/ui/Field'
 
 export default function ShortListStep2() {
   const navigate = useNavigate()
@@ -53,8 +58,10 @@ export default function ShortListStep2() {
     setContextStartTime(hour, minute)
   }
 
+  // Editing a field clears its error, so its "סך הכל" hint comes back for the new value
   function handleSetMinutesPerWarrior(raw: string) {
     setMinutesPerWarriorStr(raw)
+    setMinutesError('')
     const val = parseInt(raw, 10)
     if (!isNaN(val)) {
       setContextMinutesPerWarrior(val)
@@ -63,6 +70,7 @@ export default function ShortListStep2() {
 
   function handleSetNumberOfWarriors(raw: string) {
     setNumberOfWarriorsStr(raw)
+    setNumberOfWarriorsError('')
     const val = parseInt(raw, 10)
     if (!isNaN(val)) {
       setContextNumberOfWarriors(val)
@@ -144,83 +152,63 @@ export default function ShortListStep2() {
     navigate(`/schedule/${schedule.id}/result`)
   }
 
+  const totalWarriors = (parseInt(numberOfWarriorsStr, 10) || 0) * session.stations.length
+
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <h1 className="mb-6 text-xl font-bold text-gray-900 dark:text-gray-100">הגדרת רשימה קצרה</h1>
+      <StepHeader step={2} total={2} title="הגדרת רשימה קצרה" />
 
-      {/* Start Time */}
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-          שעת התחלה
-        </label>
-        <TimePicker value={startTime} onChange={handleSetStartTime} />
-      </div>
+      <div className="flex flex-col gap-5">
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-fg">שעת התחלה</p>
+          <TimePicker label="שעת התחלה" value={startTime} onChange={handleSetStartTime} />
+        </div>
 
-      {/* Minutes Per Warrior */}
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-          זמן שמירה לחייל (דקות)
-        </label>
-        <input
+        <Field
+          label="זמן שמירה לחייל (דקות)"
           type="number"
+          inputMode="numeric"
           value={minutesPerWarriorStr}
           onChange={(e) => handleSetMinutesPerWarrior(e.target.value)}
           onFocus={(e) => e.target.select()}
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+          error={minutesError}
         />
-        {minutesError && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{minutesError}</p>
-        )}
-      </div>
 
-      {/* Number of Warriors Per Station */}
-      <div className="mb-6">
-        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-          מספר חיילים לעמדה
-        </label>
-        <input
+        <Field
+          label="מספר חיילים לעמדה"
           type="number"
+          inputMode="numeric"
           value={numberOfWarriorsStr}
           onChange={(e) => handleSetNumberOfWarriors(e.target.value)}
           onFocus={(e) => e.target.select()}
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+          error={numberOfWarriorsError}
+          hint={session.stations.length ? `סך הכל: ${totalWarriors} חיילים` : undefined}
         />
-        {session?.stations.length ? (
-          <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-            סך הכל: {(parseInt(numberOfWarriorsStr, 10) || 0) * session.stations.length} חיילים
-          </p>
-        ) : null}
-        {numberOfWarriorsError && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{numberOfWarriorsError}</p>
-        )}
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-900/40 dark:text-red-300">
-          {error}
-        </div>
-      )}
-
-      {/* Navigation */}
-      <div className="flex gap-3">
-        <button
+      <BottomBar error={error}>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={X}
+          className="flex-1"
           onClick={() => {
             clearSession()
             navigate('/')
           }}
-          className="flex-1 rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
         >
-          ← ביטול
-        </button>
-        <button
+          ביטול
+        </Button>
+        <Button
+          size="lg"
+          icon={Check}
+          loading={isLoading}
+          className="flex-[2]"
           onClick={handleCreate}
-          disabled={isLoading}
-          className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white disabled:opacity-50 active:bg-blue-700"
         >
-          {isLoading ? 'יוצר...' : '✓ צור רשימה'}
-        </button>
-      </div>
+          צור רשימה
+        </Button>
+      </BottomBar>
     </div>
   )
 }

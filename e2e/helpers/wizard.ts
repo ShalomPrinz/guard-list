@@ -16,11 +16,11 @@ export async function startWizard(page: Page): Promise<void> {
 }
 
 export async function next(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'הבא →', exact: true }).click()
+  await page.getByRole('button', { name: 'הבא', exact: true }).click()
 }
 
 export async function back(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '← חזרה', exact: true }).click()
+  await page.getByRole('button', { name: 'חזרה', exact: true }).click()
 }
 
 /**

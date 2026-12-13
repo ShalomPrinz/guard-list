@@ -1,4 +1,6 @@
 import type { Schedule } from '../../../shared/types'
+import Card from '../../../shared/ui/Card'
+import Field from '../../../shared/ui/Field'
 import type { NewStationTime, StationForm } from '../logic/stationForms'
 import Step1NewStationStartTime from './Step1NewStationStartTime'
 
@@ -24,16 +26,12 @@ export default function Step1StationCard({
   onStartTimeChange,
 }: Props) {
   return (
-    <div className="rounded-2xl bg-gray-100 p-4 dark:bg-gray-800">
-      <p className="mb-3 text-xs font-semibold text-gray-500 dark:text-gray-400">
-        עמדה {index + 1}
-      </p>
-      <input
-        type="text"
+    <Card>
+      <Field
+        label={`עמדה ${index + 1}`}
         value={station.name}
         onChange={(e) => onNameChange(e.target.value)}
         placeholder={`עמדה ${index + 1}`}
-        className="w-full rounded-xl bg-gray-200 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
       />
 
       {isNewStation && (
@@ -45,6 +43,6 @@ export default function Step1StationCard({
           onChange={onStartTimeChange}
         />
       )}
-    </div>
+    </Card>
   )
 }

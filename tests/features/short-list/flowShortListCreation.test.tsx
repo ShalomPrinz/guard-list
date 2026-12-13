@@ -85,6 +85,15 @@ afterEach(() => {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('Short-List Creation Flow', () => {
+  it("counts two wizard steps, not the full schedule wizard's four", async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp('/short-list/step1/g1')
+    expect(screen.getByText('שלב 1 מתוך 2')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'הבא' }))
+    expect(screen.getByText('שלב 2 מתוך 2')).toBeTruthy()
+  })
+
   describe('One Station — Happy Path', () => {
     it('navigates from HomeScreen to Step1_Stations on short-list button click', async () => {
       const user = userEvent.setup()
@@ -106,7 +115,7 @@ describe('Short-List Creation Flow', () => {
       renderApp('/short-list/step1/g1')
 
       // Station count should default to 1
-      const nextBtn = screen.getByText('הבא →')
+      const nextBtn = screen.getByText('הבא')
       expect(nextBtn).toBeTruthy()
 
       await user.click(nextBtn)
@@ -121,13 +130,13 @@ describe('Short-List Creation Flow', () => {
       renderApp('/short-list/step1/g1')
 
       // Proceed to Step2
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       // Fill in parameters using the helper
       fillShortListStep2(14, 90, 5)
 
-      // Click "✓ צור רשימה"
-      const createBtn = screen.getByText('✓ צור רשימה')
+      // Click "צור רשימה"
+      const createBtn = screen.getByText('צור רשימה')
       await user.click(createBtn)
 
       // Should navigate to ResultScreen (back button is always present there)
@@ -142,13 +151,13 @@ describe('Short-List Creation Flow', () => {
       renderApp('/short-list/step1/g1')
 
       // Navigate to Step2
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       // Fill in parameters using the helper
       fillShortListStep2(14, 90, 5)
 
       // Create schedule
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       // Wait for navigation and verify localStorage
       await waitFor(() => {
@@ -177,11 +186,11 @@ describe('Short-List Creation Flow', () => {
       renderApp('/short-list/step1/g1')
 
       // Complete the flow
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       fillShortListStep2(14, 90, 5)
 
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       await waitFor(() => {
         const backBtn = screen.getByText('← חזרה לעריכה')
@@ -213,7 +222,7 @@ describe('Short-List Creation Flow', () => {
       await user.click(twoBtn)
 
       // Proceed to Step2
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       // Set parameters using the helper (numberOfWarriors=10 sets total to 20)
       fillShortListStep2(10, 60, 10)
@@ -222,7 +231,7 @@ describe('Short-List Creation Flow', () => {
       const totalWarriors = screen.getByText(/סך הכל:/)
       expect(totalWarriors.textContent).toContain('20 חיילים')
 
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       await waitFor(() => {
         const schedules = getSchedules()
@@ -259,10 +268,10 @@ describe('Short-List Creation Flow', () => {
       expect(screen.getByDisplayValue('עמדה 3')).toBeTruthy()
 
       // Go to Step2
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       // Cancel and go back
-      const cancelBtn = screen.getByText('← ביטול')
+      const cancelBtn = screen.getByText('ביטול')
       await user.click(cancelBtn)
 
       // Should be back at home
@@ -274,11 +283,11 @@ describe('Short-List Creation Flow', () => {
       upsertGroup(makeGroup())
       renderApp('/short-list/step1/g1')
 
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       fillShortListStep2(14, 90, 5)
 
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       await waitFor(() => {
         const backBtn = screen.getByText('← חזרה לעריכה')
@@ -313,12 +322,12 @@ describe('Short-List Creation Flow', () => {
 
       // Select 2 stations
       await user.click(screen.getByText('2'))
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       // 2 warriors per station, total = 2 × 2 = 4 > 3 available
       fillShortListStep2(14, 60, 2)
 
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       // Should show error message
       await waitFor(() => {
@@ -336,13 +345,13 @@ describe('Short-List Creation Flow', () => {
 
       // Should show fallback or error
       // Navigate to Step2 and expect an error
-      const nextBtn = screen.queryByText('הבא →')
+      const nextBtn = screen.queryByText('הבא')
       if (nextBtn) {
         await user.click(nextBtn)
       }
 
       // If we can get to Step2, it should error on creation due to no group
-      const createBtn = screen.queryByText('✓ צור רשימה')
+      const createBtn = screen.queryByText('צור רשימה')
       if (createBtn) {
         await user.click(createBtn)
         await waitFor(() => {
@@ -358,11 +367,11 @@ describe('Short-List Creation Flow', () => {
       upsertGroup(makeGroup())
       renderApp('/short-list/step1/g1')
 
-      await user.click(screen.getByText('הבא →'))
+      await user.click(screen.getByText('הבא'))
 
       fillShortListStep2(14, 90, 5)
 
-      await user.click(screen.getByText('✓ צור רשימה'))
+      await user.click(screen.getByText('צור רשימה'))
 
       // Wait for navigation to complete (check for result screen elements)
       await waitFor(() => {

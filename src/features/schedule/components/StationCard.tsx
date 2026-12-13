@@ -1,4 +1,7 @@
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { Clock, Shuffle } from 'lucide-react'
+import Card from '../../../shared/ui/Card'
+import Button from '../../../shared/ui/Button'
 import DroppableZone from './DroppableZone'
 import SortableRow from './SortableRow'
 import type { StationState } from '../logic/orderBoard'
@@ -17,21 +20,21 @@ export default function StationCard({
   onRemove: (id: string) => void
 }) {
   return (
-    <div className="rounded-2xl bg-gray-50 p-4 dark:bg-gray-800 overflow-visible">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="font-semibold text-gray-900 dark:text-gray-100">{station.stationName}</p>
-        <button
-          onClick={onShuffle}
-          className="rounded-lg bg-gray-200 px-2.5 py-1 text-xs text-gray-700 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600"
-        >
+    <Card className="overflow-visible">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold text-fg">{station.stationName}</p>
+          {durationMinutes > 0 && (
+            <p className="flex items-center gap-1 text-sm text-fg-muted">
+              <Clock aria-hidden className="h-4 w-4" />
+              זמן שמירה לכל לוחם: {durationMinutes} דקות
+            </p>
+          )}
+        </div>
+        <Button variant="ghost" icon={Shuffle} onClick={onShuffle} className="text-accent-text">
           ערבב
-        </button>
+        </Button>
       </div>
-      {durationMinutes > 0 && (
-        <p className="mb-2 w-full text-right text-xs text-gray-500 dark:text-gray-400">
-          זמן שמירה לכל לוחם: {durationMinutes} דקות
-        </p>
-      )}
 
       <SortableContext
         items={station.participants.map((p) => p.id)}
@@ -40,9 +43,7 @@ export default function StationCard({
         <DroppableZone id={`droppable-${station.stationConfigId}`}>
           <div className="flex flex-col gap-1.5">
             {station.participants.length === 0 && (
-              <p className="py-3 text-center text-xs text-gray-400 dark:text-gray-600">
-                גרור שומר לכאן
-              </p>
+              <p className="py-3 text-center text-sm text-fg-muted">גרור שומר לכאן</p>
             )}
             {station.participants.map((item) => (
               <SortableRow
@@ -58,6 +59,6 @@ export default function StationCard({
           </div>
         </DroppableZone>
       </SortableContext>
-    </div>
+    </Card>
   )
 }

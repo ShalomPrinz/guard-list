@@ -43,7 +43,7 @@ function renderApp() {
 }
 
 async function navigateToStep2(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByText('הבא →'))
+  await user.click(screen.getByText('הבא'))
   // Now at Step2
   expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
 }
@@ -79,7 +79,7 @@ describe('Step2_Time — validation', () => {
     await navigateToStep2(user)
 
     // Default mode is 'end-time'; click Next without setting end time
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     expect(screen.getByText('יש להזין שעת סיום')).toBeTruthy()
   })
@@ -91,7 +91,7 @@ describe('Step2_Time — validation', () => {
     await navigateToStep2(user)
 
     await switchToFixedDurationMode(user)
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     expect(screen.getByText('יש להזין משך קבוע')).toBeTruthy()
   })
@@ -106,7 +106,7 @@ describe('Step2_Time — validation', () => {
     const durationInput = screen.getByPlaceholderText('למשל: 90')
     await user.clear(durationInput)
     await user.type(durationInput, '0')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     expect(screen.getByText('משך חייב להיות מספר חיובי')).toBeTruthy()
   })
@@ -163,7 +163,7 @@ describe('Step2_Time — navigation', () => {
 
     await switchToFixedDurationMode(user)
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     expect(screen.getByText('שלב 3')).toBeTruthy()
   })
@@ -174,7 +174,7 @@ describe('Step2_Time — navigation', () => {
     renderApp()
     await navigateToStep2(user)
 
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByText('חזרה'))
 
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
   })
@@ -205,7 +205,7 @@ describe('Step2_Time — time mode toggle', () => {
     // Start time is 20:00 by default. Switch to fixed-duration mode.
     await switchToFixedDurationMode(user)
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Navigate to step3 — start time must have been preserved
     expect(screen.getByText('שלב 3')).toBeTruthy()
@@ -234,7 +234,7 @@ describe('Step2_Time — time mode toggle', () => {
     await navigateToStep2(user)
 
     // Already in end-time mode; click Next without entering end time
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('יש להזין שעת סיום')).toBeTruthy()
   })
 })

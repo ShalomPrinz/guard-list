@@ -157,7 +157,7 @@ describe('ShortListStep2', () => {
     const numberOfWarriorsInput = screen.getByDisplayValue('1') as HTMLInputElement
     fireEvent.change(numberOfWarriorsInput, { target: { value: '' } })
 
-    const createButton = screen.getByRole('button', { name: /✓ צור רשימה/ })
+    const createButton = screen.getByRole('button', { name: /צור רשימה/ })
     fireEvent.click(createButton)
 
     await waitFor(() => {
@@ -200,7 +200,7 @@ describe('ShortListStep2', () => {
     const minutesInput = screen.getByDisplayValue('60') as HTMLInputElement
     fireEvent.change(minutesInput, { target: { value: '' } })
 
-    const createButton = screen.getByRole('button', { name: /✓ צור רשימה/ })
+    const createButton = screen.getByRole('button', { name: /צור רשימה/ })
     fireEvent.click(createButton)
 
     await waitFor(() => {
@@ -244,12 +244,17 @@ describe('ShortListStep2', () => {
     const numberOfWarriorsInput = screen.getByDisplayValue('1') as HTMLInputElement
     fireEvent.change(numberOfWarriorsInput, { target: { value: '5' } })
 
-    const createButton = screen.getByRole('button', { name: /✓ צור רשימה/ })
+    const createButton = screen.getByRole('button', { name: /צור רשימה/ })
     fireEvent.click(createButton)
 
     await waitFor(() => {
       expect(screen.getByText(/סך הכל 5 חיילים נדרשים, אבל רק 2 זמינים/)).toBeTruthy()
     })
+
+    // Editing the field clears its error and brings the total back
+    fireEvent.change(numberOfWarriorsInput, { target: { value: '2' } })
+    expect(screen.queryByText(/חיילים נדרשים/)).toBeNull()
+    expect(screen.getByText('סך הכל: 2 חיילים')).toBeTruthy()
   })
 
   it('removes gray helper text below field labels', async () => {
@@ -327,8 +332,8 @@ describe('ShortListStep2', () => {
       expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy()
     })
 
-    // Click "✓ צור רשימה" button
-    const createButton = screen.getByRole('button', { name: /✓ צור רשימה/ })
+    // Click "צור רשימה" button
+    const createButton = screen.getByRole('button', { name: /צור רשימה/ })
     fireEvent.click(createButton)
 
     // Wait for the schedule to be created
@@ -477,8 +482,8 @@ describe('ShortListStep2', () => {
     fireEvent.change(minutesSpinner, { target: { value: '30' } })
     fireEvent.blur(minutesSpinner)
 
-    // Click "✓ צור רשימה"
-    const createButton = screen.getByRole('button', { name: /✓ צור רשימה/ })
+    // Click "צור רשימה"
+    const createButton = screen.getByRole('button', { name: /צור רשימה/ })
     fireEvent.click(createButton)
 
     // Assert the created schedule has first participant starting at 14:30

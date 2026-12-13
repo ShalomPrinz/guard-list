@@ -1,6 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { X } from 'lucide-react'
 import DragHandle from '../../../shared/ui/DragHandle'
+import IconButton from '../../../shared/ui/IconButton'
 import AvailabilityToggle from '../../groups/components/AvailabilityToggle'
 import type { ParticipantItem } from '../logic/orderBoard'
 
@@ -26,23 +28,15 @@ export default function SortableRow({
         zIndex: isDragging ? 10 : undefined,
         boxShadow: isDragging ? '0 4px 16px rgba(0,0,0,0.18)' : undefined,
       }}
-      className={`flex items-center gap-2 rounded-xl px-3 py-2.5 ${isDragging ? 'bg-blue-50 ring-2 ring-blue-400 dark:bg-blue-900/30 dark:ring-blue-500' : 'bg-gray-100 dark:bg-gray-700'}`}
+      className={`flex items-center gap-1 rounded-xl py-0.5 pl-0.5 pr-1 ${isDragging ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface-muted'}`}
     >
       <DragHandle attributes={attributes} listeners={listeners} />
 
-      <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">
-        {item.name}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-base text-fg">{item.name}</span>
 
       <AvailabilityToggle status={item.availability} onChange={onToggleAvailability} />
 
-      <button
-        onClick={onRemove}
-        className="shrink-0 text-gray-400 active:text-red-500 dark:text-gray-600 dark:active:text-red-400"
-        aria-label="הסר"
-      >
-        ✕
-      </button>
+      <IconButton icon={X} label="הסר" variant="danger" onClick={onRemove} />
     </div>
   )
 }

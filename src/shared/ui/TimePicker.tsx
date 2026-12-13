@@ -1,9 +1,13 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
+import { inputClass } from './Field'
+import { cn } from './cn'
 
 interface TimePickerProps {
   value: string // "HH:MM"
   onChange: (value: string) => void
   className?: string
+  /** Accessible name of the picker, since a visible label beside it isn't linked to it. */
+  label?: string
 }
 
 // True on touch-primary devices (Android/iOS); false on mouse-primary (desktop)
@@ -84,14 +88,14 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
       onKeyDown={handleKeyDown}
       onWheel={handleWheel}
       maxLength={2}
-      className="w-10 select-all bg-transparent text-center text-base tabular-nums text-gray-900 outline-none dark:text-gray-100"
+      className="w-10 select-all bg-transparent text-center text-base tabular-nums text-fg outline-none"
     />
   )
 }
 
 // ─── TimePicker ───────────────────────────────────────────────────────────────
 
-export default function TimePicker({ value, onChange, className = '' }: TimePickerProps) {
+export default function TimePicker({ value, onChange, className, label }: TimePickerProps) {
   const [hours, minutes] = parseHHMM(value)
 
   const emit = useCallback(
@@ -108,7 +112,8 @@ export default function TimePicker({ value, onChange, className = '' }: TimePick
         type="time"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:[color-scheme:dark] dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600 ${className}`}
+        aria-label={label}
+        className={cn(inputClass, 'dark:[color-scheme:dark]', className)}
       />
     )
   }
@@ -117,7 +122,9 @@ export default function TimePicker({ value, onChange, className = '' }: TimePick
   return (
     <div
       dir="ltr"
-      className="inline-flex items-center rounded-xl bg-gray-100 px-3 py-2 ring-1 ring-gray-300 focus-within:ring-blue-500 dark:bg-gray-800 dark:ring-gray-600"
+      role="group"
+      aria-label={label}
+      className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30"
     >
       <Spinner
         value={hours}
@@ -127,9 +134,7 @@ export default function TimePicker({ value, onChange, className = '' }: TimePick
         label="שעות"
         aria-label="שעות"
       />
-      <span className="select-none px-0.5 text-base font-bold text-gray-500 dark:text-gray-400">
-        :
-      </span>
+      <span className="select-none px-0.5 text-base font-bold text-fg-muted">:</span>
       <Spinner
         value={minutes}
         min={0}

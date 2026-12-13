@@ -14,6 +14,11 @@ describe('StepHeader', () => {
     expect(bar.getAttribute('aria-valuemax')).toBe('4')
     expect((bar.firstChild as HTMLElement).style.width).toBe('50%')
   })
+
+  it('renders an action beside the title', () => {
+    render(<StepHeader title="סדר" step={3} total={4} action={<button>הגרלה</button>} />)
+    expect(screen.getByRole('button', { name: 'הגרלה' })).toBeTruthy()
+  })
 })
 
 describe('BottomBar', () => {
@@ -27,6 +32,16 @@ describe('BottomBar', () => {
     expect(spacer.getAttribute('aria-hidden')).toBe('true')
     expect(bar.className).toContain('fixed')
     expect(screen.getByRole('button', { name: 'הבא' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('announces an error above its actions', () => {
+    render(
+      <BottomBar error="יש להזין שעת סיום">
+        <button>הבא</button>
+      </BottomBar>,
+    )
+    expect(screen.getByRole('alert').textContent).toBe('יש להזין שעת סיום')
   })
 })
 

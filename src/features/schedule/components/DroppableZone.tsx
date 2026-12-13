@@ -6,7 +6,7 @@ export default function DroppableZone({ id, children }: { id: string; children: 
   return (
     <div
       ref={setNodeRef}
-      className={`min-h-8 rounded-xl transition-colors overflow-visible ${isOver ? 'ring-1 ring-blue-500/40' : ''}`}
+      className={`min-h-11 overflow-visible rounded-xl transition-[box-shadow] duration-150 ${isOver ? 'ring-2 ring-accent/40' : ''}`}
     >
       {children}
     </div>

@@ -20,6 +20,12 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
+  it('puts an end icon after the label without changing its name', () => {
+    render(<Button iconEnd={Plus}>הבא</Button>)
+    const button = screen.getByRole('button', { name: 'הבא' })
+    expect(button.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+  })
+
   it('is disabled and busy while loading', async () => {
     const onClick = vi.fn()
     render(

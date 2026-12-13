@@ -116,17 +116,17 @@ describe('Header visibility across screens', () => {
     renderFullApp('/schedule/new/step1')
 
     // Step 2
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('רשימת שמירה')).toBeTruthy()
 
     // Step 3
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('רשימת שמירה')).toBeTruthy()
 
     // Step 4
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('רשימת שמירה')).toBeTruthy()
   })
 
@@ -152,10 +152,10 @@ describe('Header home navigation', () => {
     renderFullApp('/schedule/new/step1')
 
     // Navigate to step 3
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('סדר שומרים')).toBeTruthy()
 
     // Click the header home button
@@ -174,11 +174,11 @@ describe('Header home navigation', () => {
     renderFullApp('/schedule/new/step1')
 
     // Advance into the wizard (step 3 has an active session with stations)
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 
     // Click header → HomeScreen

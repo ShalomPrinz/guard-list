@@ -64,18 +64,18 @@ describe('Two time-based stations', () => {
 
     // Step 1: select 2 stations
     await user.click(screen.getByRole('button', { name: '2' }))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 2: select fixed-duration mode, enter duration
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 3: click Next (auto-distributed 2+2)
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 4: create
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedule = getSchedules()[0]
@@ -90,22 +90,22 @@ describe('Two time-based stations', () => {
 
     // Step 1: 2 stations
     await user.click(screen.getByRole('button', { name: '2' }))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 2: select fixed-duration mode, enter duration
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 3: both stations should have 2 participants each
     // The two station cards should each show 2 participant rows
     expect(screen.getByText('עמדה 1')).toBeTruthy()
     expect(screen.getByText('עמדה 2')).toBeTruthy()
 
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
 
     // Step 4: create
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedule = getSchedules()[0]
@@ -123,12 +123,12 @@ describe('Two time-based stations', () => {
     renderApp()
 
     await user.click(screen.getByRole('button', { name: '2' }))
-    await user.click(screen.getByText('הבא →'))
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('הבא →'))
-    await user.click(screen.getByText('צור לוח שמירה ✓'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
       const schedule = getSchedules()[0]

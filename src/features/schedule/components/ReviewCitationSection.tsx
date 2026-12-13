@@ -1,8 +1,14 @@
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   saveCitationAuthorLink,
   clearCitationAuthorLink,
 } from '../../citations/storage/citationAuthorLinks'
+import { ChevronLeft, Dices, Library } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
+import Select from '../../../shared/ui/Select'
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import ManualCitationFields from './ManualCitationFields'
 import type { Member, WizardSession } from '../../../shared/types'
 import type { ReviewCitation } from '../hooks/useReviewCitation'
@@ -26,97 +32,76 @@ export default function ReviewCitationSection({
     setCitationLinkedMemberId,
   } = citation
 
+  const openCollection = () => navigate('/citations', { state: { selectionMode: true } })
+
   return (
-    <div className="mb-6">
-      <label className="mb-2 block text-sm text-gray-500 dark:text-gray-400">ציטוט</label>
+    <section className="mb-6">
+      <p className="mb-1.5 text-sm font-medium text-fg">ציטוט</p>
 
-      {/* Mode toggle */}
-      <div className="mb-3 flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-        {(['random', 'collection', 'manual'] as const).map((mode) => (
-          <button
-            key={mode}
-            onClick={() => setCitationMode(mode)}
-            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
-              citationMode === mode
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                : 'text-gray-500 active:text-gray-700 dark:text-gray-400'
-            }`}
-          >
-            {mode === 'random'
-              ? 'ציטוט אקראי'
-              : mode === 'collection'
-                ? 'בחר מהאוסף'
-                : 'ציטוט ידני'}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="סוג ציטוט"
+        value={citationMode}
+        onChange={setCitationMode}
+        options={[
+          { value: 'random', label: 'ציטוט אקראי' },
+          { value: 'collection', label: 'בחר מהאוסף' },
+          { value: 'manual', label: 'ציטוט ידני' },
+        ]}
+      />
 
-      {/* Random mode */}
-      {citationMode === 'random' && (
-        <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/50">
-          {selectedCitation ? (
-            <>
-              <p className="mb-1 text-sm text-gray-900 dark:text-gray-100">
-                ״{selectedCitation.text}״
-              </p>
-              {selectedCitation.author && (
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  — {selectedCitation.author}
-                </p>
-              )}
-              <button
+      <div className="mt-3">
+        {/* Random mode */}
+        {citationMode === 'random' &&
+          (selectedCitation ? (
+            <CitationCard text={selectedCitation.text} author={selectedCitation.author}>
+              <Button
+                variant="ghost"
+                icon={Dices}
                 onClick={handleRerollCitation}
-                className="mt-3 text-xs text-blue-600 dark:text-blue-400"
+                className="text-accent-text"
               >
                 הגרל שוב
-              </button>
-            </>
+              </Button>
+            </CitationCard>
           ) : (
-            <p className="text-sm text-gray-500 dark:text-gray-400">אין ציטוטים זמינים.</p>
-          )}
-        </div>
-      )}
+            <Card>
+              <p className="text-base text-fg-muted">אין ציטוטים זמינים.</p>
+            </Card>
+          ))}
 
-      {/* Collection mode */}
-      {citationMode === 'collection' && (
-        <>
-          {selectedCitation ? (
-            <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/50">
-              <p className="mb-1 text-sm text-gray-900 dark:text-gray-100">
-                ״{selectedCitation.text}״
-              </p>
-              {selectedCitation.author && (
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  — {selectedCitation.author}
-                </p>
-              )}
-              <button
-                onClick={() => navigate('/citations', { state: { selectionMode: true } })}
-                className="mt-3 text-xs text-blue-600 dark:text-blue-400"
+        {/* Collection mode */}
+        {citationMode === 'collection' &&
+          (selectedCitation ? (
+            <CitationCard text={selectedCitation.text} author={selectedCitation.author}>
+              <Button
+                variant="ghost"
+                icon={Library}
+                onClick={openCollection}
+                className="text-accent-text"
               >
                 שנה בחירה
-              </button>
-            </div>
+              </Button>
+            </CitationCard>
           ) : (
-            <button
-              onClick={() => navigate('/citations', { state: { selectionMode: true } })}
-              className="w-full rounded-xl border border-dashed border-gray-300 py-4 text-sm text-blue-600 dark:border-gray-600 dark:text-blue-400"
+            <Button
+              variant="secondary"
+              size="lg"
+              fullWidth
+              icon={Library}
+              iconEnd={ChevronLeft}
+              onClick={openCollection}
+              className="border-dashed text-accent-text"
             >
-              בחר מהאוסף →
-            </button>
-          )}
-        </>
-      )}
+              פתח את האוסף
+            </Button>
+          ))}
 
-      {/* Warrior link — shown when a DB citation with an author is selected (random or collection) */}
-      {(citationMode === 'random' || citationMode === 'collection') &&
-        selectedCitation?.author &&
-        groupMembers.length > 0 && (
-          <div className="mt-3">
-            <label className="mb-1 block text-xs text-gray-400 dark:text-gray-500">
-              לוחם מקושר (אופציונלי)
-            </label>
-            <select
+        {/* Warrior link: shown when a DB citation with an author is selected (random or collection) */}
+        {(citationMode === 'random' || citationMode === 'collection') &&
+          selectedCitation?.author &&
+          groupMembers.length > 0 && (
+            <Select
+              label="לוחם מקושר (אופציונלי)"
               value={citationLinkedMemberId}
               onChange={(e) => {
                 const val = e.target.value
@@ -124,7 +109,7 @@ export default function ReviewCitationSection({
                 if (val) saveCitationAuthorLink(selectedCitation.author, val)
                 else clearCitationAuthorLink(selectedCitation.author)
               }}
-              className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none dark:bg-gray-800 dark:text-gray-100"
+              className="mt-3"
             >
               <option value="">ללא שיוך</option>
               {groupMembers.map((m) => (
@@ -132,18 +117,36 @@ export default function ReviewCitationSection({
                   {m.name}
                 </option>
               ))}
-            </select>
-          </div>
-        )}
+            </Select>
+          )}
 
-      {/* Manual mode */}
-      {citationMode === 'manual' && (
-        <ManualCitationFields
-          citation={citation}
-          groupMembers={groupMembers}
-          updateSession={updateSession}
-        />
-      )}
-    </div>
+        {/* Manual mode */}
+        {citationMode === 'manual' && (
+          <ManualCitationFields
+            citation={citation}
+            groupMembers={groupMembers}
+            updateSession={updateSession}
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+
+function CitationCard({
+  text,
+  author,
+  children,
+}: {
+  text: string
+  author: string | undefined
+  children: ReactNode
+}) {
+  return (
+    <Card>
+      <p className="text-base text-fg">״{text}״</p>
+      {author && <p className="mt-1 text-sm text-fg-muted">— {author}</p>}
+      <div className="-mb-2 -mr-2 mt-1">{children}</div>
+    </Card>
   )
 }

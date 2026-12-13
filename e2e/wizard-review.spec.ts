@@ -123,7 +123,7 @@ test.describe('step 4 — review', () => {
     await expect(timeRanges(page)).toHaveText(['20:00–20:30', '20:30–21:30', '21:30–22:30'])
 
     await page.getByPlaceholder('הוסף משתתף...').fill('זאב')
-    await page.getByRole('button', { name: '+', exact: true }).click()
+    await page.getByRole('button', { name: 'הוסף', exact: true }).click()
     await expect(timeRanges(page)).toHaveText([
       '20:00–20:30',
       '20:30–21:30',
@@ -131,7 +131,7 @@ test.describe('step 4 — review', () => {
       '22:30–23:30',
     ])
 
-    await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+    await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
     await resultScheduleId(page)
     expect(await whatsAppText(page)).toBe(
       [
@@ -173,14 +173,14 @@ test.describe('step 4 — review', () => {
     await expect(page.getByText('״קום והתהלך בארץ״', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'בחר מהאוסף', exact: true }).click()
-    await page.getByRole('button', { name: 'בחר מהאוסף →', exact: true }).click()
+    await page.getByRole('button', { name: 'פתח את האוסף', exact: true }).click()
     await expect(page).toHaveURL(/\/citations$/)
     await expect(page.getByRole('heading', { name: 'בחר ציטוט' })).toBeVisible()
     await page.getByRole('button', { name: /אין דבר העומד בפני הרצון/ }).click()
 
     await expectStep(page, 4)
     await expect(page.getByText('״אין דבר העומד בפני הרצון״', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+    await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
     const id = await resultScheduleId(page)
     const lines = (await whatsAppText(page)).split('\n')
     expect(lines[lines.length - 1]).toBe('"אין דבר העומד בפני הרצון" (ת. הרצל)')
@@ -225,7 +225,7 @@ test.describe('step 4 — review', () => {
 
     await expectStep(page, 4)
     await expect(timeRanges(page)).toHaveCount(0)
-    await page.getByRole('button', { name: 'צור לוח שמירה ✓', exact: true }).click()
+    await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
     await expect(page.getByText('יש להוסיף לפחות משתתף אחד', { exact: true })).toBeVisible()
     await expectStep(page, 4)
   })
