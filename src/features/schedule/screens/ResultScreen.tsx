@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { updateScheduleName, updateScheduleCustomText } from '../storage/schedules'
 import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
-import { getStationsConfig } from '../storage/stationsConfig'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
@@ -54,12 +53,12 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
 function buildShortListSessionFromSchedule(schedule: Schedule): ShortListWizardSession | null {
   if (!schedule.createdFromShortList) return null
 
-  // Reconstruct stations from schedule
-  const stationIds = schedule.stations.map((st) => st.stationConfigId)
-  const allConfigs = getStationsConfig()
-  const stations: StationConfig[] = stationIds
-    .map((id) => allConfigs.find((cfg) => cfg.id === id))
-    .filter((cfg): cfg is StationConfig => cfg !== undefined)
+  // The schedule carries each station's id and name; the short list never saves stations_config.
+  const stations: StationConfig[] = schedule.stations.map((st) => ({
+    id: st.stationConfigId,
+    name: st.stationName,
+    type: 'time-based',
+  }))
 
   if (stations.length === 0) return null
 

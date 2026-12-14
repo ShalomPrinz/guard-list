@@ -177,6 +177,42 @@ describe('Short-list back navigation fix', () => {
     })
   })
 
+  it('back from a reopened short list works without a saved stations config', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    upsertSchedule({
+      id: 'sched3',
+      name: 'רשימה קצרה',
+      groupId: 'g1',
+      createdAt: new Date().toISOString(),
+      date: '2026-04-05',
+      createdFromShortList: true,
+      stations: [
+        {
+          stationConfigId: 'sl-st1',
+          stationName: 'עמדה 1',
+          stationType: 'time-based',
+          participants: [
+            {
+              name: 'Alice',
+              startTime: '14:00',
+              endTime: '14:45',
+              date: '2026-04-05',
+              durationMinutes: 45,
+            },
+          ],
+        },
+      ],
+      unevenDistributionMode: 'equal-duration',
+    })
+
+    renderFullApp('/schedule/sched3/result')
+    await user.click(await screen.findByRole('button', { name: /חזרה לעריכה/ }))
+
+    await waitFor(() => expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy())
+    expect(screen.getByText('סך הכל: 1 חיילים')).toBeTruthy()
+  })
+
   it('clears session when clicking cancel in Step2', async () => {
     const user = userEvent.setup()
 
