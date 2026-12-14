@@ -38,6 +38,7 @@ import {
   acceptGroupInvitation,
   declineGroupInvitation,
   leaveGroup,
+  mergeMemberCitations,
 } from './citationShare'
 import {
   kvCrossSet,
@@ -422,6 +423,24 @@ describe('citationShare storage', () => {
 
   // ─── leaveGroup ───────────────────────────────────────────────────────────────
 
+  describe('mergeMemberCitations', () => {
+    it("removes a citation the member deleted from the own backup too", () => {
+      const partnerCitation: Citation = {
+        id: 'c2',
+        text: 'partner',
+        author: 'B',
+        usedInListIds: [],
+        createdByUsername: 'bob',
+      }
+      storage.setItem('citations', JSON.stringify([partnerCitation]))
+
+      mergeMemberCitations({ citations: [], deleteLog: ['c2'] }, storage)
+
+      expect(JSON.parse(storage.getItem('citations') ?? '[]')).toEqual([])
+      expect(vi.mocked(kvDel)).toHaveBeenCalledWith('citations:c2')
+    })
+  })
+
   describe('leaveGroup', () => {
     it('calls kvGroupLeave and clears local group state', async () => {
       setLocalGroup({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }, storage)
@@ -453,6 +472,22 @@ describe('citationShare storage', () => {
       const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
       expect(stored.find((c) => c.id === 'c1')).toBeDefined()
       expect(stored.find((c) => c.id === 'c2')).toBeUndefined()
+    })
+
+    it("removes other members' citations from the own backup", async () => {
+      setLocalGroup({ groupId: 'grp_1', members: ['alice', 'bob'], joinedAt: 1000 }, storage)
+      const partnerCitation: Citation = {
+        id: 'c2',
+        text: 'partner',
+        author: 'B',
+        usedInListIds: [],
+        createdByUsername: 'bob',
+      }
+      storage.setItem('citations', JSON.stringify([partnerCitation]))
+
+      await leaveGroup(storage)
+
+      expect(vi.mocked(kvDel)).toHaveBeenCalledWith('citations:c2')
     })
 
     it('keeps citations with undefined createdByUsername (legacy)', async () => {
