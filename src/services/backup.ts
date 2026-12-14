@@ -10,7 +10,11 @@ import {
   kvClearBackupSuspension,
   kvClearUserData,
   kvDel,
+  kvGet,
   kvGetBackupSuspension,
+  kvGetNoBackup,
+  kvList,
+  kvMGet,
   kvSet,
   kvSetBackupSuspension,
 } from './cloudStorage'
@@ -49,8 +53,67 @@ export function backupParticipantStats(name: string, stats: ParticipantStats): P
   return kvSet('statistics:' + name, stats)
 }
 
+export function backupTheme(theme: 'dark' | 'light'): Promise<void> {
+  return kvSet('prefs:global', { theme })
+}
+
 export function backupErrorReport(report: AppErrorReport): Promise<void> {
   return kvSet(`errors:${Date.now()}`, report)
+}
+
+// Restore reads: each returns the backups whose id is not in the local set, batch-read in one kvMGet.
+
+async function readMissingBackups<T>(
+  prefix: string,
+  localIds: Set<string>,
+  idOf: (key: string) => string = (key) => key.slice(prefix.length),
+): Promise<{ id: string; value: T }[]> {
+  const keys = (await kvList(prefix)).filter((key) => !localIds.has(idOf(key)))
+  if (keys.length === 0) return []
+  const values = await kvMGet<T>(keys)
+  return keys.flatMap((key, i) => {
+    const value = values[i]
+    return value ? [{ id: idOf(key), value }] : []
+  })
+}
+
+const valuesOf = <T>(entries: { value: T }[]): T[] => entries.map((e) => e.value)
+
+export async function readMissingGroupBackups(localIds: Set<string>): Promise<Group[]> {
+  return valuesOf(await readMissingBackups<Group>('groups:', localIds))
+}
+
+export async function readMissingStationConfigBackups(
+  localIds: Set<string>,
+): Promise<StationConfig[]> {
+  return valuesOf(await readMissingBackups<StationConfig>('stationConfigs:', localIds))
+}
+
+export async function readMissingScheduleBackups(localIds: Set<string>): Promise<Schedule[]> {
+  // Keys are schedules:{groupId}:{id}, so the id is the last segment.
+  const idOf = (key: string) => key.slice(key.lastIndexOf(':') + 1)
+  return valuesOf(await readMissingBackups<Schedule>('schedules:', localIds, idOf))
+}
+
+export async function readMissingCitationBackups(localIds: Set<string>): Promise<Citation[]> {
+  return valuesOf(await readMissingBackups<Citation>('citations:', localIds))
+}
+
+/** Per-participant stats missing locally, keyed by participant name. */
+export function readMissingParticipantStatsBackups(
+  localNames: Set<string>,
+): Promise<{ id: string; value: ParticipantStats }[]> {
+  return readMissingBackups<ParticipantStats>('statistics:', localNames)
+}
+
+export async function readThemeBackup(): Promise<'dark' | 'light' | null> {
+  const prefs = await kvGet<{ theme: 'dark' | 'light' }>('prefs:global')
+  return prefs?.theme ?? null
+}
+
+/** Whether the durable noBackup flag is set in the cloud. */
+export function isNoBackupSet(): Promise<boolean> {
+  return kvGetNoBackup()
 }
 
 /** Deletes every cloud key of the user and sets the durable noBackup flag. */

@@ -1,13 +1,18 @@
-import type { Group, StationConfig, Schedule, Citation, ParticipantStats } from '../shared/types'
 import {
-  kvGet,
-  kvList,
-  kvMGet,
-  kvSet,
-  kvCrossReadGroupMember,
-  kvGroupGetMembers,
-  kvGetNoBackup,
-} from './cloudStorage'
+  backupCitation,
+  backupGroup,
+  backupParticipantStats,
+  backupSchedule,
+  backupStationConfig,
+  backupTheme,
+  isNoBackupSet,
+  readMissingCitationBackups,
+  readMissingGroupBackups,
+  readMissingParticipantStatsBackups,
+  readMissingScheduleBackups,
+  readMissingStationConfigBackups,
+  readThemeBackup,
+} from './backup'
 import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, upsertGroup } from '../features/groups/storage/groups'
@@ -21,7 +26,7 @@ import {
   setLocalGroup,
   mergeMemberCitations,
 } from '../features/citations/storage/citationShare'
-import { getCloudGroupId } from './sharing'
+import { getCloudGroupId, getSharingGroupMembers, readGroupMemberCitations } from './sharing'
 
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
@@ -33,7 +38,7 @@ export async function syncFromCloud(): Promise<void> {
   if (getUsername() === null) return
   // Check opt-out: fast path via localStorage, durable path via KV
   if (localStorage.getItem('noBackup')) return
-  const noBackup = await kvGetNoBackup()
+  const noBackup = await isNoBackupSet()
   if (noBackup) {
     localStorage.setItem('noBackup', '1')
     return
@@ -60,31 +65,18 @@ export async function syncFromCloud(): Promise<void> {
 
   // Groups
   try {
-    const keys = await kvList('groups:')
-    const localIds = new Set(getGroups().map((g) => g.id))
-    const missingKeys = keys.filter((key) => !localIds.has(key.replace('groups:', '')))
-    if (missingKeys.length > 0) {
-      const values = await kvMGet<Group>(missingKeys)
-      for (const group of values) {
-        if (group) upsertGroup(group)
-      }
-    }
+    const missing = await readMissingGroupBackups(new Set(getGroups().map((g) => g.id)))
+    for (const group of missing) upsertGroup(group)
   } catch {
     /* silent */
   }
 
   // Station configs
   try {
-    const keys = await kvList('stationConfigs:')
     const localConfigs = getStationsConfig()
-    const localIds = new Set(localConfigs.map((c) => c.id))
-    const missingKeys = keys.filter((key) => !localIds.has(key.replace('stationConfigs:', '')))
-    if (missingKeys.length > 0) {
-      const values = await kvMGet<StationConfig>(missingKeys)
-      const newConfigs = values.filter((v): v is StationConfig => v !== null)
-      if (newConfigs.length > 0) {
-        saveStationsConfig([...localConfigs, ...newConfigs])
-      }
+    const newConfigs = await readMissingStationConfigBackups(new Set(localConfigs.map((c) => c.id)))
+    if (newConfigs.length > 0) {
+      saveStationsConfig([...localConfigs, ...newConfigs])
     }
   } catch {
     /* silent */
@@ -92,56 +84,28 @@ export async function syncFromCloud(): Promise<void> {
 
   // Schedules
   try {
-    const keys = await kvList('schedules:')
-    const localIds = new Set(getSchedules().map((s) => s.id))
-    const missingKeys = keys.filter((key) => {
-      const parts = key.split(':')
-      const id = parts[parts.length - 1]
-      return !localIds.has(id)
-    })
-    if (missingKeys.length > 0) {
-      const values = await kvMGet<Schedule>(missingKeys)
-      for (const schedule of values) {
-        if (schedule) upsertSchedule(schedule)
-      }
-    }
+    const missing = await readMissingScheduleBackups(new Set(getSchedules().map((s) => s.id)))
+    for (const schedule of missing) upsertSchedule(schedule)
   } catch {
     /* silent */
   }
 
   // Citations
   try {
-    const keys = await kvList('citations:')
-    const localIds = new Set(getCitations().map((c) => c.id))
-    const missingKeys = keys.filter((key) => !localIds.has(key.replace('citations:', '')))
-    if (missingKeys.length > 0) {
-      const values = await kvMGet<Citation>(missingKeys)
-      for (const citation of values) {
-        if (citation) upsertCitation(citation)
-      }
-    }
+    const missing = await readMissingCitationBackups(new Set(getCitations().map((c) => c.id)))
+    for (const citation of missing) upsertCitation(citation)
   } catch {
     /* silent */
   }
 
   // Statistics (per-participant)
   try {
-    const keys = await kvList('statistics:')
     const stats = getStatistics()
-    const missingKeys = keys.filter((key) => !stats.participants[key.replace('statistics:', '')])
-    if (missingKeys.length > 0) {
-      const values = await kvMGet<ParticipantStats>(missingKeys)
-      let changed = false
-      for (let i = 0; i < missingKeys.length; i++) {
-        const participantStats = values[i]
-        if (participantStats) {
-          const name = missingKeys[i].replace('statistics:', '')
-          stats.participants[name] = participantStats
-          changed = true
-        }
-      }
-      if (changed) saveStatistics(stats)
-    }
+    const missing = await readMissingParticipantStatsBackups(
+      new Set(Object.keys(stats.participants)),
+    )
+    for (const { id: name, value } of missing) stats.participants[name] = value
+    if (missing.length > 0) saveStatistics(stats)
   } catch {
     /* silent */
   }
@@ -149,8 +113,8 @@ export async function syncFromCloud(): Promise<void> {
   // Prefs (theme)
   try {
     if (getTheme() === null) {
-      const prefs = await kvGet<{ theme: 'dark' | 'light' }>('prefs:global')
-      if (prefs?.theme) saveTheme(prefs.theme)
+      const theme = await readThemeBackup()
+      if (theme) saveTheme(theme)
     }
   } catch {
     /* silent */
@@ -163,7 +127,7 @@ export async function syncFromCloud(): Promise<void> {
     if (getLocalGroup() === null) {
       const groupId = await getCloudGroupId()
       if (groupId) {
-        const members = await kvGroupGetMembers(groupId)
+        const members = await getSharingGroupMembers(groupId)
         if (members !== null && members.length > 0) {
           setLocalGroup({ groupId, members, joinedAt: Date.now() })
         }
@@ -181,7 +145,7 @@ export async function syncFromCloud(): Promise<void> {
       const otherMembers = group.members.filter((m) => m !== currentUser)
       for (const member of otherMembers) {
         try {
-          const result = await kvCrossReadGroupMember(member)
+          const result = await readGroupMemberCitations(member)
           if (result !== null) mergeMemberCitations(result)
           // null means member may have left — skip silently, Sharing Center handles refresh
         } catch {
@@ -207,33 +171,33 @@ export async function pushLocalToCloud(): Promise<void> {
 
   // Groups
   for (const group of getGroups()) {
-    await kvSet('groups:' + group.id, group)
+    await backupGroup(group)
   }
 
   // Station configs
   for (const config of getStationsConfig()) {
-    await kvSet('stationConfigs:' + config.id, config)
+    await backupStationConfig(config)
   }
 
   // Schedules
   for (const schedule of getSchedules()) {
-    await kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
+    await backupSchedule(schedule)
   }
 
   // Citations
   for (const citation of getCitations()) {
-    await kvSet('citations:' + citation.id, citation)
+    await backupCitation(citation)
   }
 
   // Statistics
   const stats = getStatistics()
   for (const [name, participantStats] of Object.entries(stats.participants)) {
-    await kvSet('statistics:' + name, participantStats as ParticipantStats)
+    await backupParticipantStats(name, participantStats)
   }
 
   // Prefs
   const theme = getTheme()
   if (theme) {
-    await kvSet('prefs:global', { theme })
+    await backupTheme(theme)
   }
 }

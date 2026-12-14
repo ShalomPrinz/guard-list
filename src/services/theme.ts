@@ -1,4 +1,4 @@
-import { kvSet } from './cloudStorage'
+import { backupTheme } from './backup'
 
 const THEME_KEY = 'theme'
 
@@ -10,5 +10,5 @@ export function getTheme(storage: Storage = window.localStorage): 'dark' | 'ligh
 
 export function saveTheme(theme: 'dark' | 'light', storage: Storage = window.localStorage): void {
   storage.setItem(THEME_KEY, theme)
-  void kvSet('prefs:global', { theme })
+  void backupTheme(theme)
 }

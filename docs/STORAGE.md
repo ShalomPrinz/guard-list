@@ -1,6 +1,6 @@
 # Storage
 
-localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device` and `sharing` own the key names; storage modules, hooks and app files call those), is a silent backup and the channel for citation sharing.
+localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device` and `sharing` own every key name; storage modules, hooks and app files call those), is a silent backup and the channel for citation sharing.
 
 ## Rules
 
