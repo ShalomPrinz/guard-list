@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useStatistics } from '../hooks/useStatistics'
 import { formatDate } from '../../../shared/logic/formatting'
+import { List } from '../../../shared/ui/ListRow'
+import PageHeader from '../../../shared/ui/PageHeader'
 
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
@@ -28,49 +30,39 @@ export default function ParticipantHistoryScreen() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <div className="mb-6 flex items-center gap-3">
-        <button
-          onClick={() => navigate('/statistics')}
-          className="min-h-[44px] px-1 text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200"
-        >
-          ←
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{name}</h1>
-          {participant && (
-            <p className="text-xs text-gray-500">
-              {participant.totalShifts} משמרות · {formatDuration(participant.totalMinutes)}
-            </p>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={name}
+        subtitle={
+          participant &&
+          `${participant.totalShifts} משמרות · ${formatDuration(participant.totalMinutes)}`
+        }
+        onBack={() => navigate('/statistics')}
+      />
 
       {!participant || history.length === 0 ? (
-        <p className="text-center text-sm text-gray-500">אין היסטוריה למשתתף זה.</p>
+        <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-fg-muted">
+          אין היסטוריה למשתתף זה.
+        </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <List>
           {history.map((record, i) => (
-            <div key={i} className="rounded-2xl bg-white dark:bg-gray-800 px-4 py-3">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                  {formatDate(record.date)}
-                </span>
-                <span className="text-xs text-gray-500">{record.stationName}</span>
+            <li key={i} className="px-4 py-3">
+              <div className="mb-1 flex items-center justify-between gap-3 text-sm text-fg-muted">
+                <span className="font-medium">{formatDate(record.date)}</span>
+                <span className="truncate">{record.stationName}</span>
               </div>
-              <div className="flex items-baseline justify-between">
-                <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-base font-medium tabular-nums text-fg">
                   {record.startTime} – {record.endTime}
                 </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
+                <span className="text-sm text-fg-muted">
                   {formatDuration(record.durationMinutes)}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-600">
-                {record.scheduleName}
-              </p>
-            </div>
+              <p className="mt-0.5 truncate text-sm text-fg-muted">{record.scheduleName}</p>
+            </li>
           ))}
-        </div>
+        </List>
       )}
     </div>
   )

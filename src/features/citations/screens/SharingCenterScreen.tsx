@@ -1,7 +1,12 @@
 import { getUsername } from '../../../services/userStorage'
 import { useGroups } from '../../groups/hooks/useGroups'
 import type { Member } from '../../../shared/types'
+import { ChevronLeft, Inbox, Info } from 'lucide-react'
+import { focusRing } from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import Spinner from '../../../shared/ui/Spinner'
+import { cn } from '../../../shared/ui/cn'
 import { useSharingCenter } from '../hooks/useSharingCenter'
 import { useGuestInbox } from '../hooks/useGuestInbox'
 import SharingCenterHeader from '../components/SharingCenterHeader'
@@ -26,7 +31,10 @@ export default function SharingCenterScreen() {
     return (
       <div className="animate-fadein mx-auto max-w-lg px-4 py-6" dir="rtl">
         <SharingCenterHeader />
-        <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">טוען...</p>
+        <p className="flex items-center justify-center gap-2 py-8 text-sm text-fg-muted">
+          <Spinner className="h-5 w-5" />
+          טוען...
+        </p>
       </div>
     )
   }
@@ -37,8 +45,8 @@ export default function SharingCenterScreen() {
 
       {/* Cancelled invitation banner */}
       {sharing.inviteCancelledBy && (
-        <div className="mb-4 rounded-2xl bg-red-50 px-4 py-3 dark:bg-red-900/20">
-          <p className="text-sm text-red-700 dark:text-red-300">
+        <div className="animate-fadein mb-4 rounded-2xl bg-danger-soft px-4 py-3">
+          <p className="text-sm text-danger-text">
             המשתמש &quot;{sharing.inviteCancelledBy}&quot; ביטל את ההזמנה לקבוצה שלו
           </p>
         </div>
@@ -54,19 +62,25 @@ export default function SharingCenterScreen() {
       <SharingGuestLinkCard />
 
       {/* Guest citations inbox */}
-      <div className="mb-4">
-        <button
-          onClick={inbox.openInbox}
-          className="relative min-h-[44px] w-full rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-700"
-        >
-          לבחירת ציטוטים שהתקבלו מהטופס
-          {pendingGuest !== null && pendingGuest.length > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
-              {pendingGuest.length}
-            </span>
-          )}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={inbox.openInbox}
+        className={cn(
+          'mb-4 flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 text-start shadow-sm transition-colors duration-150 hover:bg-surface-muted/60 active:bg-surface-muted',
+          focusRing,
+        )}
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+          <Inbox aria-hidden className="h-5 w-5" />
+        </span>
+        <span className="flex-1 font-medium text-fg">לבחירת ציטוטים שהתקבלו מהטופס</span>
+        {pendingGuest !== null && pendingGuest.length > 0 && (
+          <span className="flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-white">
+            {pendingGuest.length}
+          </span>
+        )}
+        <ChevronLeft aria-hidden className="h-5 w-5 shrink-0 text-fg-muted" />
+      </button>
 
       {invitation !== null && (
         <SharingInvitationCard
@@ -79,12 +93,12 @@ export default function SharingCenterScreen() {
 
       {/* Auto-left lone group message */}
       {sharing.autoLeftMsg && group === null && (
-        <div className="mb-4 rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-          <p className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-            <span className="mt-0.5 shrink-0">💡</span>
+        <Card className="mb-4">
+          <p className="flex items-start gap-2 text-sm text-fg-muted">
+            <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
             <span>מצטערים, נשארת לבד בקבוצת השיתוף ולכן סגרנו אותה עבורך</span>
           </p>
-        </div>
+        </Card>
       )}
 
       {group !== null && invitation === null && (

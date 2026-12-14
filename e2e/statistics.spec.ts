@@ -48,7 +48,7 @@ test.describe('statistics', () => {
     await expect(page.getByText('1 ש\u05F3', { exact: true })).toBeVisible()
     await expect(page.getByText('15/01/2026', { exact: true })).toHaveCount(2)
 
-    await page.getByRole('button', { name: '←', exact: true }).click()
+    await page.getByRole('button', { name: 'חזרה', exact: true }).click()
     await expect(page).toHaveURL(/\/statistics$/)
     await page.getByRole('button', { name: 'איפוס כל הסטטיסטיקות' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'איפוס', exact: true }).click()
@@ -70,8 +70,7 @@ test.describe('statistics', () => {
     await page.goto('/statistics')
 
     await page.getByRole('button', { name: 'ציטוטים', exact: true }).click()
-    // Rows have no role: the innermost block holding the warrior's name is the row.
-    const row = page.locator('div').filter({ hasText: 'יוסי לוי' }).last()
+    const row = page.getByRole('listitem').filter({ hasText: 'יוסי לוי' })
     await expect(row.getByText('2', { exact: true })).toBeVisible()
     await expect(row.getByText('1', { exact: true })).toBeVisible()
     await expect(page.getByText('דנה')).toHaveCount(0)

@@ -1,3 +1,6 @@
+import { UserPlus } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import type { SharingLoadingAction } from '../hooks/useSharingCenter'
 import SharingInviteForm from './SharingInviteForm'
 
@@ -19,15 +22,17 @@ export default function SharingNoGroupCard({
   onSendInvite,
 }: Props) {
   return (
-    <div className="rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-      <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">אינך חלק מקבוצת שיתוף ציטוטים</p>
+    <Card>
+      <p className="mb-4 text-sm text-fg-muted">אינך חלק מקבוצת שיתוף ציטוטים</p>
 
-      <button
+      <Button
+        icon={UserPlus}
+        fullWidth
         onClick={onToggleInviteInput}
-        className="min-h-[44px] w-full rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700"
+        aria-expanded={showInviteInput}
       >
         הזמן חבר לשיתוף אוסף ציטוטים
-      </button>
+      </Button>
 
       {showInviteInput && (
         <SharingInviteForm
@@ -37,6 +42,6 @@ export default function SharingNoGroupCard({
           onSend={onSendInvite}
         />
       )}
-    </div>
+    </Card>
   )
 }

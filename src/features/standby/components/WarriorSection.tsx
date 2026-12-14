@@ -1,6 +1,9 @@
+import { CheckCheck, X } from 'lucide-react'
 import type { Member } from '../../../shared/types'
-import AvailabilityToggle from '../../groups/components/AvailabilityToggle'
+import Button from '../../../shared/ui/Button'
+import { List } from '../../../shared/ui/ListRow'
 import type { Availability } from '../logic/standbyMembers'
+import MemberRow from './MemberRow'
 
 interface Props {
   warriors: Member[]
@@ -28,66 +31,59 @@ export default function WarriorSection({
   onAvailabilityToggle,
 }: Props) {
   return (
-    <div className="mb-4">
-      {hasCommanders && (
-        <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">לוחמים</h3>
-      )}
-
-      {/* Select all / Deselect all */}
-      {hasBaseWarriors && (
-        <div className="mb-3 flex justify-end">
-          <button
-            onClick={allWarriorsSelected ? onDeselectAll : onSelectAll}
-            className="min-h-[36px] rounded-xl bg-gray-100 px-3 py-2 text-xs font-medium text-gray-700 active:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:active:bg-gray-600"
-          >
-            {allWarriorsSelected ? 'בטל הכל' : 'בחר הכל'}
-          </button>
+    <section className="mb-6">
+      {(hasCommanders || hasBaseWarriors) && (
+        <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
+          {hasCommanders ? (
+            <h2 className="text-sm font-semibold text-fg-muted">לוחמים</h2>
+          ) : (
+            <span />
+          )}
+          {hasBaseWarriors && (
+            <Button
+              variant="ghost"
+              icon={allWarriorsSelected ? X : CheckCheck}
+              onClick={allWarriorsSelected ? onDeselectAll : onSelectAll}
+              className="-me-2"
+            >
+              {allWarriorsSelected ? 'בטל הכל' : 'בחר הכל'}
+            </Button>
+          )}
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        {warriors.map((member) => {
-          const effectiveAvailability = getMemberAvailability(member)
-          const isBase = effectiveAvailability === 'base'
-          return (
-            <div
-              key={member.id}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${
-                isBase ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 opacity-50 dark:bg-gray-850'
-              }`}
-            >
-              {isBase ? (
-                <input
-                  type="checkbox"
-                  checked={selectedNames.has(member.name)}
-                  onChange={() => onToggleMember(member.name)}
-                  className="h-5 w-5 rounded accent-blue-600"
-                  aria-label={member.name}
-                />
-              ) : (
-                <div className="h-5 w-5 shrink-0" aria-hidden />
-              )}
-              <span
-                className={`flex-1 text-sm ${
-                  isBase ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'
-                }`}
-              >
-                {member.name}
-              </span>
-              <AvailabilityToggle
-                status={effectiveAvailability}
-                onChange={(s) => onAvailabilityToggle(member.id, s)}
+      {warriors.length > 0 && (
+        <List>
+          {warriors.map((member) => {
+            const availability = getMemberAvailability(member)
+            return (
+              <MemberRow
+                key={member.id}
+                member={member}
+                availability={availability}
+                onAvailabilityToggle={onAvailabilityToggle}
+                control={
+                  availability === 'base' ? (
+                    <input
+                      type="checkbox"
+                      checked={selectedNames.has(member.name)}
+                      onChange={() => onToggleMember(member.name)}
+                      className="h-5 w-5 shrink-0 rounded accent-accent"
+                      aria-label={member.name}
+                    />
+                  ) : null
+                }
               />
-            </div>
-          )
-        })}
+            )
+          })}
+        </List>
+      )}
 
-        {warriors.length === 0 && !hasCommanders && (
-          <p className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-gray-700 dark:text-gray-500">
-            אין חברים בקבוצה
-          </p>
-        )}
-      </div>
-    </div>
+      {warriors.length === 0 && !hasCommanders && (
+        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-fg-muted">
+          אין חברים בקבוצה
+        </p>
+      )}
+    </section>
   )
 }

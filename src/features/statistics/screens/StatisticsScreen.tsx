@@ -5,7 +5,27 @@ import { useStatistics } from '../hooks/useStatistics'
 import { useCitationAuthorLinks, useCitations } from '../../citations/hooks/useCitationsStore'
 import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
+import { History, RotateCcw } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import IconButton from '../../../shared/ui/IconButton'
+import PageHeader from '../../../shared/ui/PageHeader'
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
+
+type Tab = 'guard-time' | 'citations'
+
+const tabs = [
+  { value: 'guard-time' as const, label: 'זמני שמירה' },
+  { value: 'citations' as const, label: 'ציטוטים' },
+]
+
+const tableHead =
+  'grid items-center gap-x-3 border-b border-line px-4 py-2.5 text-sm font-medium text-fg-muted'
+const tableRow = 'grid min-h-[56px] items-center gap-x-3 px-4 py-1.5 text-base'
+const numCell = 'text-center tabular-nums text-fg-muted'
+const emptyNote =
+  'rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-fg-muted'
 
 function formatDuration(totalMinutes: number): string {
   const h = Math.floor(totalMinutes / 60)
@@ -19,7 +39,7 @@ export default function StatisticsScreen() {
   const navigate = useNavigate()
   const stats = useStatistics()
   const [confirmReset, setConfirmReset] = useState(false)
-  const [activeTab, setActiveTab] = useState<'guard-time' | 'citations'>('guard-time')
+  const [activeTab, setActiveTab] = useState<Tab>('guard-time')
 
   // ── Guard-time tab data ────────────────────────────────────────────────────
 
@@ -67,128 +87,77 @@ export default function StatisticsScreen() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <div className="mb-6 flex items-center gap-3">
-        <button
-          onClick={() => navigate('/')}
-          className="min-h-[44px] px-1 text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200"
-        >
-          ←
-        </button>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">סטטיסטיקות</h1>
+      <PageHeader title="סטטיסטיקות" onBack={() => navigate('/')} />
+
+      <div className="mb-4">
+        <SegmentedControl label="תצוגה" options={tabs} value={activeTab} onChange={setActiveTab} />
       </div>
 
-      {/* Tab selector */}
-      <div className="mb-4 flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-        <button
-          onClick={() => setActiveTab('guard-time')}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-            activeTab === 'guard-time'
-              ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-              : 'text-gray-500 dark:text-gray-400'
-          }`}
-        >
-          זמני שמירה
-        </button>
-        <button
-          onClick={() => setActiveTab('citations')}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-            activeTab === 'citations'
-              ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-              : 'text-gray-500 dark:text-gray-400'
-          }`}
-        >
-          ציטוטים
-        </button>
-      </div>
-
-      {/* Guard-time tab */}
       {activeTab === 'guard-time' && (
         <>
           {guardRows.length === 0 ? (
-            <p className="text-center text-sm text-gray-500">
+            <p className={`${emptyNote} mb-6`}>
               אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.
             </p>
           ) : (
-            <div className="mb-6 overflow-hidden rounded-2xl bg-white dark:bg-gray-800">
-              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 border-b border-gray-200 dark:border-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
+            <Card className="mb-6 overflow-hidden p-0">
+              <div className={`${tableHead} grid-cols-[1fr_2.5rem_4rem_2.75rem]`}>
                 <span>שם</span>
                 <span className="text-center">משמרות</span>
-                <span className="text-center">זמן שמירה</span>
+                <span className="text-center">זמן</span>
                 <span />
               </div>
-              {guardRows.map((row, i) => (
-                <div
-                  key={row.name}
-                  className={`grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 px-4 py-3 text-sm ${
-                    i < guardRows.length - 1
-                      ? 'border-b border-gray-100 dark:border-gray-700/50'
-                      : ''
-                  }`}
-                >
-                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">
-                    {row.name}
-                  </span>
-                  <span className="w-10 text-center tabular-nums text-gray-700 dark:text-gray-300">
-                    {row.totalShifts}
-                  </span>
-                  <span className="w-16 text-center tabular-nums text-gray-700 dark:text-gray-300">
-                    {formatDuration(row.totalMinutes)}
-                  </span>
-                  <button
-                    onClick={() => navigate(`/statistics/${encodeURIComponent(row.name)}`)}
-                    className="rounded-lg bg-gray-100 dark:bg-gray-700 px-2.5 py-1 text-xs text-gray-700 dark:text-gray-300 active:bg-gray-200 dark:active:bg-gray-600"
-                  >
-                    היסטוריה
-                  </button>
-                </div>
-              ))}
-            </div>
+              <ul className="divide-y divide-line">
+                {guardRows.map((row) => (
+                  <li key={row.name} className={`${tableRow} grid-cols-[1fr_2.5rem_4rem_2.75rem]`}>
+                    <span className="truncate font-medium text-fg">{row.name}</span>
+                    <span className={numCell}>{row.totalShifts}</span>
+                    <span className={numCell}>{formatDuration(row.totalMinutes)}</span>
+                    <IconButton
+                      icon={History}
+                      label="היסטוריה"
+                      onClick={() => navigate(`/statistics/${encodeURIComponent(row.name)}`)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-          <button
+          <Button
+            variant="danger-soft"
+            icon={RotateCcw}
+            fullWidth
             onClick={() => setConfirmReset(true)}
-            className="w-full rounded-2xl border border-red-300 dark:border-red-800 py-3 text-sm font-medium text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20"
           >
             איפוס כל הסטטיסטיקות
-          </button>
+          </Button>
         </>
       )}
 
-      {/* Citations tab */}
       {activeTab === 'citations' && (
         <>
           {citationRows.length === 0 ? (
-            <p className="text-center text-sm text-gray-500 dark:text-gray-400">
+            <p className={emptyNote}>
               אין ציטוטים משויכים עדיין. לאחר שימוש בציטוט מהאוסף, תישאל לשייך אותו ללוחם — ואז
               הנתונים יופיעו כאן.
             </p>
           ) : (
-            <div className="overflow-hidden rounded-2xl bg-white dark:bg-gray-800">
-              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-gray-200 dark:border-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
+            <Card className="overflow-hidden p-0">
+              <div className={`${tableHead} grid-cols-[1fr_3.5rem_3.5rem]`}>
                 <span>לוחם</span>
                 <span className="text-center">באוסף</span>
                 <span className="text-center">בשימוש</span>
               </div>
-              {citationRows.map((row, i) => (
-                <div
-                  key={row.name}
-                  className={`grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-4 py-3 text-sm ${
-                    i < citationRows.length - 1
-                      ? 'border-b border-gray-100 dark:border-gray-700/50'
-                      : ''
-                  }`}
-                >
-                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">
-                    {row.name}
-                  </span>
-                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">
-                    {row.inDB}
-                  </span>
-                  <span className="w-12 text-center tabular-nums text-gray-700 dark:text-gray-300">
-                    {row.used}
-                  </span>
-                </div>
-              ))}
-            </div>
+              <ul className="divide-y divide-line">
+                {citationRows.map((row) => (
+                  <li key={row.name} className={`${tableRow} grid-cols-[1fr_3.5rem_3.5rem]`}>
+                    <span className="truncate font-medium text-fg">{row.name}</span>
+                    <span className={numCell}>{row.inDB}</span>
+                    <span className={numCell}>{row.used}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </>
       )}

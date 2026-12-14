@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Button from '../../../shared/ui/Button'
 
 interface Props {
   label: string
@@ -17,20 +18,13 @@ export default function CitationSection({
 }: Props) {
   return (
     <section className="mb-6">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-        {label}
-      </h2>
-      <ul className="mb-2 flex flex-col gap-2">
-        {children}
-        <div ref={onSentinel} className="h-4" />
-      </ul>
+      <h2 className="mb-2 text-sm font-semibold text-fg-muted">{label}</h2>
+      <ul className="flex flex-col gap-2">{children}</ul>
+      <div ref={onSentinel} className="h-4" />
       {hasMore && (
-        <button
-          onClick={onLoadMore}
-          className="mb-4 min-h-[44px] w-full rounded-2xl border border-gray-300 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400"
-        >
+        <Button variant="secondary" fullWidth onClick={onLoadMore}>
           טען עוד ציטוטים
-        </button>
+        </Button>
       )}
     </section>
   )

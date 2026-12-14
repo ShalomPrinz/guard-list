@@ -8,8 +8,10 @@ import GroupPicker from '../components/GroupPicker'
 import NoteSection from '../components/NoteSection'
 import CommanderSection from '../components/CommanderSection'
 import WarriorSection from '../components/WarriorSection'
-import WhatsAppPreview from '../components/WhatsAppPreview'
-import ShareButtons from '../components/ShareButtons'
+import Field from '../../../shared/ui/Field'
+import PageHeader from '../../../shared/ui/PageHeader'
+import ShareBar from '../../../shared/ui/ShareBar'
+import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
 
 export { formatStandbyText }
 
@@ -32,25 +34,25 @@ export default function StandbyScreen() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+      <PageHeader
+        title="כיתת כוננות"
+        subtitle={selection.groups.length === 1 ? selection.group?.name : undefined}
+        onBack={() => navigate('/')}
+      />
+
       <GroupPicker
         groups={selection.groups}
-        group={selection.group}
         selectedGroupId={selection.selectedGroupId}
         onSelect={selection.setSelectedGroupId}
       />
 
-      {/* Title input */}
-      <div className="mb-4">
-        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-          כותרת
-        </label>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-        />
-      </div>
+      <Field
+        label="כותרת"
+        type="text"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        className="mb-4"
+      />
 
       <NoteSection
         noteEnabled={note.noteEnabled}
@@ -63,7 +65,6 @@ export default function StandbyScreen() {
         onNoteTextChange={note.setNoteText}
       />
 
-      {/* Commander section — shown only when group has commanders */}
       {commanders.length > 0 && (
         <CommanderSection
           commanders={commanders}
@@ -89,7 +90,8 @@ export default function StandbyScreen() {
 
       {hasOutput && (
         <WhatsAppPreview
-          displayedText={output.displayedText}
+          caption="תצוגה מקדימה - כך זה ייראה בוואצאפ"
+          text={output.displayedText}
           isEditing={output.isEditing}
           editDraft={output.editDraft}
           onEditDraftChange={output.setEditDraft}
@@ -101,20 +103,7 @@ export default function StandbyScreen() {
         />
       )}
 
-      <ShareButtons
-        hasOutput={hasOutput}
-        copied={output.copied}
-        onCopy={output.handleCopy}
-        onWhatsApp={output.handleWhatsApp}
-      />
-
-      {/* Back button */}
-      <button
-        onClick={() => navigate('/')}
-        className="w-full rounded-2xl border border-gray-300 py-3 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-      >
-        ← חזרה לדף הבית
-      </button>
+      <ShareBar text={output.displayedText} disabled={!hasOutput} />
     </div>
   )
 }

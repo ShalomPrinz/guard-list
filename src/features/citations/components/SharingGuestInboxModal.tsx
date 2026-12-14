@@ -1,3 +1,5 @@
+import { CheckCheck } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import type { GuestCitationSubmission, Member } from '../../../shared/types'
 import SharingGuestSubmissionCard from './SharingGuestSubmissionCard'
@@ -32,20 +34,15 @@ export default function SharingGuestInboxModal({
   return (
     <Modal onClose={onClose} title="ציטוטים ממבקרים">
       {loading ? (
-        <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">טוען...</p>
+        <p className="py-4 text-center text-sm text-fg-muted">טוען...</p>
       ) : pendingGuest === null || pendingGuest.length === 0 ? (
-        <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
-          אין ציטוטים ממתינים
-        </p>
+        <p className="py-4 text-center text-sm text-fg-muted">אין ציטוטים ממתינים</p>
       ) : (
         <div className="flex flex-col gap-3">
           {pendingGuest.length > 1 && (
-            <button
-              onClick={onAcceptAll}
-              className="min-h-[44px] w-full rounded-2xl bg-green-600 text-sm font-semibold text-white active:bg-green-700"
-            >
+            <Button icon={CheckCheck} fullWidth onClick={onAcceptAll}>
               קבל הכל
-            </button>
+            </Button>
           )}
           {pendingGuest.map((submission) => (
             <SharingGuestSubmissionCard

@@ -220,7 +220,7 @@ describe('SharingCenterScreen — notifications', () => {
     })
   })
 
-  it('dismisses notification banner on ✕ click', async () => {
+  it('dismisses notification banner on close click', async () => {
     mockKvGet.mockImplementation((key: string) => {
       if (key === 'share:rejectionNotification')
         return Promise.resolve({ byUsername: 'eve', groupId: 'group-1', at: Date.now() })
@@ -231,7 +231,7 @@ describe('SharingCenterScreen — notifications', () => {
     renderSharingCenter()
 
     await waitFor(() => screen.getByText(/eve.*דחה/))
-    await user.click(screen.getByText('✕'))
+    await user.click(screen.getByRole('button', { name: 'סגור הודעה' }))
 
     expect(screen.queryByText(/eve.*דחה/)).toBeNull()
   })
@@ -481,11 +481,11 @@ function makeSubmission(
 }
 
 describe('SharingCenterScreen — guest link section', () => {
-  it('shows "העתק קישור" and "שתף בוואטסאפ" buttons', async () => {
+  it('shows "העתק קישור" and "שתף בוואצאפ" buttons', async () => {
     renderSharingCenter()
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '📋 העתק קישור' })).toBeTruthy()
-      expect(screen.getByRole('button', { name: '📤 שתף בוואטסאפ' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'העתק קישור' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'שתף בוואצאפ' })).toBeTruthy()
     })
   })
 
@@ -495,8 +495,8 @@ describe('SharingCenterScreen — guest link section', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     renderSharingCenter()
 
-    await waitFor(() => screen.getByRole('button', { name: '📋 העתק קישור' }))
-    await user.click(screen.getByRole('button', { name: '📋 העתק קישור' }))
+    await waitFor(() => screen.getByRole('button', { name: 'העתק קישור' }))
+    await user.click(screen.getByRole('button', { name: 'העתק קישור' }))
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/guest/currentuser'))
@@ -513,8 +513,8 @@ describe('SharingCenterScreen — guest link section', () => {
     setUsername('יהונתן כהן')
     renderSharingCenter()
 
-    await waitFor(() => screen.getByRole('button', { name: '📋 העתק קישור' }))
-    await user.click(screen.getByRole('button', { name: '📋 העתק קישור' }))
+    await waitFor(() => screen.getByRole('button', { name: 'העתק קישור' }))
+    await user.click(screen.getByRole('button', { name: 'העתק קישור' }))
 
     await waitFor(() => {
       const url: string = writeText.mock.calls[0][0] as string
@@ -532,11 +532,11 @@ describe('SharingCenterScreen — guest link section', () => {
     })
     renderSharingCenter()
 
-    await waitFor(() => screen.getByRole('button', { name: '📋 העתק קישור' }))
-    await user.click(screen.getByRole('button', { name: '📋 העתק קישור' }))
+    await waitFor(() => screen.getByRole('button', { name: 'העתק קישור' }))
+    await user.click(screen.getByRole('button', { name: 'העתק קישור' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '✓ הועתק!' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'הועתק!' })).toBeTruthy()
     })
   })
 })

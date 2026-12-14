@@ -7,16 +7,16 @@ export default function ErrorScreen() {
 
   return (
     <div
-      className="fixed inset-0 flex flex-col items-center justify-center cursor-pointer bg-white dark:bg-gray-900 px-8"
+      className="animate-fadein fixed inset-0 flex cursor-pointer flex-col items-center justify-center bg-canvas px-8"
       onClick={() => {
         window.location.href = '/'
       }}
       dir="rtl"
     >
-      <img src="/app-icon.png" alt="app icon" className="w-24 h-24 rounded-2xl mb-6" />
-      <p className="text-center text-red-500 dark:text-red-400 text-2xl font-bold mb-4">שגיאה!</p>
-      <p className="text-center text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
-        התקרית הזאת מדווחת ותטופל בהקדם, סליחה על הבלאגן 😢
+      <img src="/app-icon.png" alt="app icon" className="mb-6 h-24 w-24 rounded-2xl" />
+      <p className="mb-4 text-center text-2xl font-bold text-danger-text">שגיאה!</p>
+      <p className="text-center text-lg leading-relaxed text-fg">
+        התקרית הזאת מדווחת ותטופל בהקדם, סליחה על הבלאגן
         <br />
         לחיצה בכל מקום במסך תחזיר אותך למסך הבית
       </p>

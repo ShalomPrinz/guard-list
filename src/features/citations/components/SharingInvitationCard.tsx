@@ -1,5 +1,7 @@
+import { Check, X } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import type { SharingLoadingAction } from '../hooks/useSharingCenter'
-import SharingButtonSpinner from './SharingButtonSpinner'
 
 interface Props {
   fromUsername: string
@@ -14,27 +16,33 @@ export default function SharingInvitationCard({
   onAccept,
   onDecline,
 }: Props) {
+  const busy = loadingAction !== null
   return (
-    <div className="mb-4 rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-      <p className="mb-4 text-sm text-gray-800 dark:text-gray-200">
+    <Card className="mb-4">
+      <p className="mb-4 text-base text-fg">
         קיבלת הזמנה לקבוצת שיתוף מאת <span className="font-semibold">{fromUsername}</span>
       </p>
       <div className="flex gap-3">
-        <button
+        <Button
+          icon={Check}
           onClick={onAccept}
-          disabled={loadingAction !== null}
-          className="min-h-[44px] flex-1 rounded-2xl bg-green-600 text-sm font-semibold text-white active:bg-green-700 disabled:opacity-50 dark:bg-green-700 dark:active:bg-green-800"
+          disabled={busy}
+          loading={loadingAction === 'accept'}
+          className="flex-1"
         >
-          {loadingAction === 'accept' ? <SharingButtonSpinner /> : 'אשר'}
-        </button>
-        <button
+          אשר
+        </Button>
+        <Button
+          variant="danger-soft"
+          icon={X}
           onClick={onDecline}
-          disabled={loadingAction !== null}
-          className="min-h-[44px] flex-1 rounded-2xl bg-red-600 text-sm font-semibold text-white active:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:active:bg-red-800"
+          disabled={busy}
+          loading={loadingAction === 'decline'}
+          className="flex-1"
         >
-          {loadingAction === 'decline' ? <SharingButtonSpinner /> : 'דחה'}
-        </button>
+          דחה
+        </Button>
       </div>
-    </div>
+    </Card>
   )
 }

@@ -10,12 +10,12 @@ export default function FallbackScreen() {
 
   return (
     <div
-      className="fixed inset-0 flex flex-col items-center justify-center cursor-pointer bg-white dark:bg-gray-900 px-8"
+      className="animate-fadein fixed inset-0 flex cursor-pointer flex-col items-center justify-center bg-canvas px-8"
       onClick={() => navigate('/')}
       dir="rtl"
     >
-      <img src="/app-icon.png" alt="app icon" className="w-24 h-24 rounded-2xl mb-6" />
-      <p className="text-center text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
+      <img src="/app-icon.png" alt="app icon" className="mb-6 h-24 w-24 rounded-2xl" />
+      <p className="text-center text-lg leading-relaxed text-fg">
         לא ברור איך הגעת לפה, בוא נחזור לדף הבית ונמשיך משם. תלחץ איפה שבא לך בשביל לחזור למסך הבית
       </p>
     </div>

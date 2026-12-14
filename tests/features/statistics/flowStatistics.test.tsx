@@ -169,7 +169,7 @@ describe('StatisticsScreen — history drill-down', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByText('היסטוריה'))
+    await user.click(screen.getByRole('button', { name: 'היסטוריה' }))
 
     expect(screen.getByText('Alice')).toBeTruthy()
     expect(screen.getByText('שמירה ראשונה')).toBeTruthy()

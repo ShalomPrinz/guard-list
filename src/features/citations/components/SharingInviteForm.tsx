@@ -1,5 +1,7 @@
+import { Send } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import { inputClass } from '../../../shared/ui/Field'
 import type { SharingLoadingAction } from '../hooks/useSharingCenter'
-import SharingButtonSpinner from './SharingButtonSpinner'
 
 interface Props {
   inviteTarget: string
@@ -15,21 +17,24 @@ export default function SharingInviteForm({
   onSend,
 }: Props) {
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="animate-fadein mt-3 flex flex-col gap-3">
       <input
         dir="rtl"
+        aria-label="שם המשתמש להזמנה"
         value={inviteTarget}
         onChange={(e) => onInviteTargetChange(e.target.value)}
         placeholder="שם משתמש..."
-        className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+        className={inputClass}
       />
-      <button
+      <Button
+        icon={Send}
+        fullWidth
         onClick={onSend}
         disabled={loadingAction !== null || !inviteTarget.trim()}
-        className="min-h-[44px] w-full rounded-2xl bg-blue-600 text-sm font-semibold text-white active:bg-blue-700 disabled:opacity-50"
+        loading={loadingAction === 'sendInvite'}
       >
-        {loadingAction === 'sendInvite' ? <SharingButtonSpinner /> : 'שלח הזמנה'}
-      </button>
+        שלח הזמנה
+      </Button>
     </div>
   )
 }

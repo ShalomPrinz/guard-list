@@ -12,7 +12,14 @@ import useCitationSections from '../hooks/useCitationSections'
 import CitationCard from '../components/CitationCard'
 import CitationSection from '../components/CitationSection'
 import CitationEditModal, { type EditState } from '../components/CitationEditModal'
+import { Plus, Search, Users } from 'lucide-react'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import { inputClass } from '../../../shared/ui/Field'
+import PageHeader from '../../../shared/ui/PageHeader'
+import Spinner from '../../../shared/ui/Spinner'
+import { cn } from '../../../shared/ui/cn'
 import type { Citation, Member } from '../../../shared/types'
 
 export default function CitationsScreen() {
@@ -122,53 +129,52 @@ export default function CitationsScreen() {
 
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
-        <button
-          onClick={() => navigate(selectionMode ? '/schedule/new/step4' : '/')}
-          className="min-h-[44px] px-1 text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200"
-        >
-          ←
-        </button>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-          {selectionMode ? 'בחר ציטוט' : 'ציטוטים'}
-        </h1>
-      </div>
+      <PageHeader
+        title={selectionMode ? 'בחר ציטוט' : 'ציטוטים'}
+        onBack={() => navigate(selectionMode ? '/schedule/new/step4' : '/')}
+      />
 
-      {/* Search */}
-      <div className="mb-4">
+      <div className="relative mb-4">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-muted"
+        />
         <input
+          type="search"
+          aria-label="חיפוש ציטוטים"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="חיפוש לפי טקסט או מחבר..."
-          className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+          className={cn(inputClass, 'pr-10')}
         />
       </div>
 
-      {/* Sharing center button (non-selection mode only) */}
       {!selectionMode && (
-        <button
+        <Button
+          variant="secondary"
+          icon={Users}
+          fullWidth
           onClick={() => navigate('/sharing-center')}
-          className="mb-4 min-h-[44px] w-full rounded-2xl border border-gray-300 py-3 text-sm font-medium text-gray-700 active:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-700"
+          className="mb-4"
         >
-          🤝 מרכז השיתוף
-        </button>
+          מרכז השיתוף
+        </Button>
       )}
 
-      {/* Loading indicator */}
       {loading && (
-        <div className="mb-2 text-center text-xs text-gray-400 dark:text-gray-500">
+        <p className="mb-2 flex items-center justify-center gap-2 text-sm text-fg-muted">
+          <Spinner />
           מסנכרן ציטוטים...
-        </div>
+        </p>
       )}
 
       {/* Citations list */}
       {citations.length === 0 && !loading ? (
-        <p className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-gray-700 dark:text-gray-500">
+        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-fg-muted">
           אין ציטוטים עדיין.
         </p>
       ) : sections.length === 0 && search ? (
-        <p className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-gray-700 dark:text-gray-500">
+        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-fg-muted">
           אין תוצאות לחיפוש זה.
         </p>
       ) : (
@@ -207,12 +213,11 @@ export default function CitationsScreen() {
 
       {/* Add button (non-selection mode only) */}
       {!selectionMode && (
-        <button
-          onClick={openNew}
-          className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-        >
-          + הוסף ציטוט
-        </button>
+        <BottomBar>
+          <Button size="lg" icon={Plus} fullWidth onClick={openNew}>
+            הוסף ציטוט
+          </Button>
+        </BottomBar>
       )}
 
       {/* Edit / Add modal */}
