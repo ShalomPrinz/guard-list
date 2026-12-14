@@ -26,7 +26,7 @@ Types `SharingGroup` and `GroupInvitation` live in `src/shared/types.ts`. All `s
 
 ## SharingCenterScreen
 
-Notification banner, the guest link card ("📋 העתק קישור", "📤 שתף בוואטסאפ"), the guest inbox (badge, opens a modal), and group management. Guest citations are fetched with `kvListGuestCitationsLatest` only when the inbox opens. Buttons use `loadingAction: 'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null`; accept, decline and cancel toast success, leave navigates to `/citations`.
+Notification banner, the guest link card ("העתק קישור", "שתף בוואצאפ"), the guest inbox (badge, opens a modal), and group management. Guest citations are fetched with `kvListGuestCitationsLatest` only when the inbox opens. Buttons use `loadingAction` (the busy one shows `Button`'s `loading` spinner, the rest are disabled): `'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null`; accept, decline and cancel toast success, leave navigates to `/citations`.
 
 ## Guest submissions
 

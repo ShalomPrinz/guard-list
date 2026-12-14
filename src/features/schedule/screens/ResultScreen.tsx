@@ -199,7 +199,7 @@ export default function ResultScreen() {
       </div>
 
       <WhatsAppPreview
-        caption="תצוגה מקדימה - כך זה ייראה בווטסאפ"
+        caption="תצוגה מקדימה - כך זה ייראה בוואצאפ"
         text={displayedText}
         isEditing={isEditing}
         editDraft={editDraft}
