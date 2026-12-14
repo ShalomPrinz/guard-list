@@ -183,10 +183,6 @@ test.describe('cloud backup menu', () => {
   })
 
   test('"חדש גיבוי" uploads the device data, as its confirmation says', async ({ page, kv }) => {
-    test.fail(
-      true,
-      'Header re-enable never calls pushLocalToCloud, so nothing uploads until an edit',
-    )
     const user = await optedOutDevice(page, kv)
     await reenable(page)
     await expect.poll(() => kv.get(`${user}:groups:g1`)).toEqual(group('צוות', ['אורי'], 'g1'))

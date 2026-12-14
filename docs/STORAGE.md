@@ -41,4 +41,4 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Backup removal
 
-The Header's backup menu can remove the backup: `removeAllBackup()`, then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds.
+The Header's backup menu can remove the backup: `removeAllBackup()`, then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds; once allowed, it clears `noBackup` and then uploads the device data with `pushLocalToCloud()`.
