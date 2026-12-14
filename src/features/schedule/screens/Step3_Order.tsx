@@ -58,9 +58,10 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
     toggleAvailabilityInUnassigned,
   } = useOrderBoard(session, allMembers, previousSchedule)
 
-  function handleNext() {
+  // Both directions save the board, so Step 3 reopens with the order the user set.
+  function leaveTo(path: string) {
     updateStations(toWizardStations(session.stations, orderState.stations))
-    navigate('/schedule/new/step4')
+    navigate(path)
   }
 
   const { stations, unassigned } = orderState
@@ -121,11 +122,16 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
           size="lg"
           icon={ChevronRight}
           className="flex-1"
-          onClick={() => navigate('/schedule/new/step2')}
+          onClick={() => leaveTo('/schedule/new/step2')}
         >
           חזרה
         </Button>
-        <Button size="lg" iconEnd={ChevronLeft} className="flex-[2]" onClick={handleNext}>
+        <Button
+          size="lg"
+          iconEnd={ChevronLeft}
+          className="flex-[2]"
+          onClick={() => leaveTo('/schedule/new/step4')}
+        >
           הבא
         </Button>
       </BottomBar>

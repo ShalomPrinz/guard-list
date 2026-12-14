@@ -74,10 +74,6 @@ test.describe('short list', () => {
     page,
     user: _user,
   }) => {
-    test.fail(
-      true,
-      'buildShortListSessionFromSchedule looks stations up in stations_config, which the short list never saves, so Back lands on /fallback',
-    )
     await seed(page, { groups: [roster] })
     await createShortList(page, { stations: 2, perStation: 2, minutesPerWarrior: 45 })
 

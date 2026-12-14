@@ -190,10 +190,6 @@ test.describe('step 4 — review', () => {
   })
 
   test('Back from step 4 keeps the round name and quote', async ({ page, user: _user }) => {
-    test.fail(
-      true,
-      'Step4 Back saves only stations and timing, so step 4 reopens with the name reset to "רשימת שמירה" and an empty quote',
-    )
     await seed(page, { groups: [group('מחלקה א', TRIO, 'g1')] })
     await toStep4(page, { end: '23:00' })
     await page.getByPlaceholder('רשימת שמירה').fill('סבב לילה')

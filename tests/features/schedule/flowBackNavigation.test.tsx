@@ -206,4 +206,43 @@ describe('Back navigation — within wizard', () => {
     await user.click(screen.getByText('חזרה'))
     expect(screen.getByText('הגדרת זמנים')).toBeTruthy()
   })
+
+  it('back from step3 keeps the board the user set', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderFullApp()
+
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+    await user.click(screen.getByText('הבא'))
+    expect(screen.getAllByRole('button', { name: 'הסר' })).toHaveLength(2)
+    await user.click(screen.getAllByRole('button', { name: 'הסר' })[0])
+
+    await user.click(screen.getByText('חזרה'))
+    await user.click(screen.getByText('הבא'))
+    expect(screen.getByText('סדר שומרים')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'הסר' })).toHaveLength(1)
+  })
+
+  it('back from step4 keeps the round name and quote', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderFullApp()
+
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    const name = screen.getByPlaceholderText('רשימת שמירה')
+    await user.clear(name)
+    await user.type(name, 'סבב לילה')
+    await user.type(screen.getByPlaceholderText('הוסף ציטוט...'), 'שומר ישראל')
+
+    await user.click(screen.getByText('חזרה'))
+    await user.click(screen.getByText('הבא'))
+    expect(screen.getByPlaceholderText('רשימת שמירה')).toHaveProperty('value', 'סבב לילה')
+    expect(screen.getByPlaceholderText('הוסף ציטוט...')).toHaveProperty('value', 'שומר ישראל')
+  })
 })

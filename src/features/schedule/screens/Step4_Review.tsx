@@ -52,7 +52,7 @@ export default function Step4_Review() {
 
   function handleBack() {
     if (!session) return
-    updateSession(durationSettings(stations))
+    updateSession({ scheduleName, ...citation.sessionDraft(), ...durationSettings(stations) })
     updateStations(toWizardStations(session.stations, stations))
     navigate('/schedule/new/step3')
   }
