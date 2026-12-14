@@ -51,11 +51,13 @@ export function deleteCitation(id: string, storage: Storage = window.localStorag
   void removeCitationBackup(id)
 }
 
+/** Deletes without logging, for applying a member's delete or dropping their citations; the own backup copy goes too. */
 export function deleteCitationSilent(id: string, storage: Storage = window.localStorage): void {
   saveCitations(
     getCitations(storage).filter((c) => c.id !== id),
     storage,
   )
+  void removeCitationBackup(id)
 }
 
 export function markCitationUsed(
