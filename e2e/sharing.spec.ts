@@ -149,10 +149,6 @@ test.describe('sharing invitations', () => {
     user: _user,
     partner,
   }) => {
-    test.fail(
-      true,
-      'loadSharingCenterUpdates auto-closes the solo group a pending invitation needs',
-    )
     await page.goto('/sharing-center')
     await inviteFromScratch(page, partner.username)
     await expect(page.getByText(`הזמנה נשלחה ל-${partner.username}`)).toBeVisible()

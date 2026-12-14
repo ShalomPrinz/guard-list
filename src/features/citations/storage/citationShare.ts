@@ -359,7 +359,9 @@ export async function loadSharingCenterUpdates(storage: Storage = window.localSt
       if (freshMembers !== null) {
         const currentUser = getUsername() ?? ''
         const othersExist = freshMembers.some((m) => m !== currentUser)
-        if (!othersExist) {
+        // An inviter waits alone in the group they made until the invitee answers.
+        const awaitingInvitee = getOutgoingInvitation(storage)?.groupId === group.groupId
+        if (!othersExist && !awaitingInvitee) {
           await leaveGroup(storage)
           result.autoLeftLoneGroup = true
           return result
