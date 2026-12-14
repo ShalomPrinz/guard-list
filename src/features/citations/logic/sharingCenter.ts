@@ -1,5 +1,6 @@
 import type { Citation, GuestCitationSubmission } from '../../../shared/types'
 import type { sendGroupInvitation } from '../storage/citationShare'
+import { formatAuthorName } from './citations'
 
 export type SendInviteResult = Awaited<ReturnType<typeof sendGroupInvitation>>
 
@@ -24,7 +25,7 @@ export function citationFromGuestSubmission(
   return {
     id,
     text: submission.text,
-    author: submission.author,
+    author: formatAuthorName(submission.author),
     usedInListIds: [],
     createdByUsername: currentUser || undefined,
   }

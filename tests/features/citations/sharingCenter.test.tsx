@@ -695,7 +695,7 @@ describe('SharingCenterScreen — guest inbox', () => {
       const saved = getCitations()
       expect(saved).toHaveLength(1)
       expect(saved[0].text).toBe('ציטוט שהתקבל')
-      expect(saved[0].author).toBe('מחבר א')
+      expect(saved[0].author).toBe('מ. א')
       expect(screen.getByText('אין ציטוטים ממתינים')).toBeTruthy()
     })
     expect(mockKvDeleteGuestCitation).toHaveBeenCalledWith('s1')

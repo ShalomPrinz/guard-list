@@ -46,6 +46,11 @@ describe('citationFromGuestSubmission', () => {
     })
   })
 
+  it('formats a full author name to initial + family name, as other citations are saved', () => {
+    const submission = { ...sub('a'), author: '  יוסי ישראלי ' }
+    expect(citationFromGuestSubmission(submission, 'cid', 'dan').author).toBe('י. ישראלי')
+  })
+
   it('leaves createdByUsername undefined for an empty user', () => {
     expect(citationFromGuestSubmission(sub('a'), 'cid', '').createdByUsername).toBeUndefined()
   })
