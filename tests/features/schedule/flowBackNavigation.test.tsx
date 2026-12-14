@@ -18,6 +18,8 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import ContinueRoundScreen from '@/features/schedule/screens/ContinueRoundScreen'
+import CitationsScreen from '@/features/citations/screens/CitationsScreen'
+import { upsertCitation } from '@/features/citations/storage/citations'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { addSchedule } from '@/features/schedule/storage/schedules'
 import type { Group, Schedule } from '@/shared/types'
@@ -82,6 +84,7 @@ function renderFullApp(initialPath = '/schedule/new/step1') {
           <Route path="/schedule/new/step4" element={<Step4_Review />} />
           <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
           <Route path="/schedule/:scheduleId/continue" element={<ContinueRoundScreen />} />
+          <Route path="/citations" element={<CitationsScreen />} />
         </Routes>
       </MemoryRouter>
     </WizardProvider>,
@@ -243,6 +246,32 @@ describe('Back navigation — within wizard', () => {
     await user.click(screen.getByText('חזרה'))
     await user.click(screen.getByText('הבא'))
     expect(screen.getByPlaceholderText('רשימת שמירה')).toHaveProperty('value', 'סבב לילה')
+    expect(screen.getByPlaceholderText('הוסף ציטוט...')).toHaveProperty('value', 'שומר ישראל')
+  })
+
+  it('picking a quote from the collection keeps the typed round name and manual quote', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    upsertCitation({ id: 'c1', text: 'קום והתהלך בארץ', author: 'א. אבינו', usedInListIds: [] })
+    renderFullApp()
+
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('הבא'))
+    const name = screen.getByPlaceholderText('רשימת שמירה')
+    await user.clear(name)
+    await user.type(name, 'סבב לילה')
+    await user.type(screen.getByPlaceholderText('הוסף ציטוט...'), 'שומר ישראל')
+
+    await user.click(screen.getByRole('button', { name: 'בחר מהאוסף' }))
+    await user.click(screen.getByRole('button', { name: 'פתח את האוסף' }))
+    await user.click(await screen.findByRole('button', { name: /קום והתהלך בארץ/ }))
+
+    expect(await screen.findByText('״קום והתהלך בארץ״')).toBeTruthy()
+    expect(screen.getByPlaceholderText('רשימת שמירה')).toHaveProperty('value', 'סבב לילה')
+    await user.click(screen.getByRole('button', { name: 'ציטוט ידני' }))
     expect(screen.getByPlaceholderText('הוסף ציטוט...')).toHaveProperty('value', 'שומר ישראל')
   })
 })

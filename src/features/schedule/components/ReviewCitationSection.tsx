@@ -17,10 +17,12 @@ export default function ReviewCitationSection({
   citation,
   groupMembers,
   updateSession,
+  saveDraft,
 }: {
   citation: ReviewCitation
   groupMembers: Member[]
   updateSession: (patch: Partial<WizardSession>) => void
+  saveDraft: () => void
 }) {
   const navigate = useNavigate()
   const {
@@ -32,7 +34,10 @@ export default function ReviewCitationSection({
     setCitationLinkedMemberId,
   } = citation
 
-  const openCollection = () => navigate('/citations', { state: { selectionMode: true } })
+  const openCollection = () => {
+    saveDraft()
+    navigate('/citations', { state: { selectionMode: true } })
+  }
 
   return (
     <section className="mb-6">
