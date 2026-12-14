@@ -73,7 +73,7 @@ export default function ReviewItemRow({
             }
           }}
           autoFocus
-          className="min-h-10 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2 text-base text-fg outline-none ring-2 ring-accent/30"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2 text-base text-fg outline-none ring-2 ring-accent/30"
         />
       ) : (
         <button
@@ -104,7 +104,7 @@ export default function ReviewItemRow({
           autoFocus
           type="number"
           min={1}
-          className="min-h-10 w-16 rounded-lg border border-accent bg-surface px-2 text-center text-base text-fg outline-none ring-2 ring-accent/30"
+          className="min-h-11 w-16 rounded-lg border border-accent bg-surface px-2 text-center text-base text-fg outline-none ring-2 ring-accent/30"
         />
       ) : (
         <button

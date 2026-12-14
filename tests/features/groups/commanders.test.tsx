@@ -266,7 +266,7 @@ describe('StandbyScreen — commander selection', () => {
     expect((aliceRadio as HTMLInputElement).checked).toBe(true)
 
     // Copy to clipboard
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
 
     expect(clipboardText).toContain('מפקד: Alice')
     expect(clipboardText).toContain('Bob')
@@ -296,7 +296,7 @@ describe('StandbyScreen — commander selection', () => {
     renderStandby()
 
     // Do not select any commander — just copy
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
 
     expect(clipboardText).not.toContain('מפקד:')
     expect(clipboardText).toContain('Bob')
@@ -328,7 +328,7 @@ describe('StandbyScreen — commander selection', () => {
     const aliceRadio = screen.getByRole('radio', { name: 'Commander Alice' })
     await user.click(aliceRadio)
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
 
     expect(clipboardText).toBe(
       '*כיתת כוננות* - החל מהשעה 22:00\n\nמפקד: Commander Alice\n\n1. Warrior Bob',
@@ -371,7 +371,7 @@ describe('StandbyScreen — commander deselection when toggled home', () => {
 
     // Copy — should not include commander line
     await waitFor(async () => {
-      await user.click(screen.getByText('📋 העתק לווטסאפ'))
+      await user.click(screen.getByText('העתק לוואצאפ'))
       expect(clipboardText).not.toContain('מפקד:')
     })
   })

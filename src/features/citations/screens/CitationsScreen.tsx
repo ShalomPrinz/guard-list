@@ -163,7 +163,7 @@ export default function CitationsScreen() {
 
       {loading && (
         <p className="mb-2 flex items-center justify-center gap-2 text-sm text-fg-muted">
-          <Spinner className="h-4 w-4" />
+          <Spinner />
           מסנכרן ציטוטים...
         </p>
       )}

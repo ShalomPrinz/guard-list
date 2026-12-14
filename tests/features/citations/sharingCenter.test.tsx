@@ -481,7 +481,7 @@ function makeSubmission(
 }
 
 describe('SharingCenterScreen — guest link section', () => {
-  it('shows "העתק קישור" and "שתף בוואטסאפ" buttons', async () => {
+  it('shows "העתק קישור" and "שתף בוואצאפ" buttons', async () => {
     renderSharingCenter()
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'העתק קישור' })).toBeTruthy()
