@@ -21,7 +21,7 @@ Types `SharingGroup` and `GroupInvitation` live in `src/shared/types.ts`. All `s
 - `acceptGroupInvitation()` returns `'ok' | 'cancelled' | 'error'`; it first checks the KV invitation still exists and returns `cancelled` if not.
 - `declineGroupInvitation()` clears the local invitation, deletes the KV one (`kvInvitationDecline`, so it can't come back on reload), then notifies the sender. Cancelling an outgoing invite awaits `kvInvitationCancel` before clearing it locally.
 - `leaveGroup()` removes other members' citations locally, clears the group, and calls `kvGroupLeave`.
-- `deleteCitation()` appends to `share:deleteLog` while in a group so members apply the delete; `deleteCitationSilent()` skips the log and is only for applying a remote log.
+- `deleteCitation()` appends to `share:deleteLog` while in a group so members apply the delete; `deleteCitationSilent()` skips the log and is only for applying a remote log. Every member pull (startup sync, CitationsScreen mount, joining) goes through `mergeMemberCitations()`, which also skips ids in the user's own `share:deleteLog`, because a member's KV copy of a citation outlives its owner's delete.
 - `loadSharingCenterUpdates()` is the one place that syncs sharing state from KV into localStorage, run only on SharingCenterScreen mount: accept and reject notifications, the incoming invitation (and its cancellation), fresh member list, and auto-leaving a group left with one member, unless that member is waiting on their own pending invitation to it (callers then refresh). Any new sharing state the screen shows is fetched here.
 
 ## SharingCenterScreen

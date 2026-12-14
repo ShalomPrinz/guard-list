@@ -243,10 +243,6 @@ test.describe('sharing group', () => {
     kv,
     partner,
   }) => {
-    test.fail(
-      true,
-      "a partner's KV copy of a deleted citation is pulled back into its owner's list",
-    )
     const doomed = citation('b1', 'ציטוט שיימחק', 'ד. כהן', partner.username)
     const group = await createSharingGroup(kv, [user, partner.username])
     await seedSharing(partner.page, kv, partner.username, { citations: [doomed], group })

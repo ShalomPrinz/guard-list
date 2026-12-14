@@ -1,4 +1,4 @@
-import type { SharingGroup, GroupInvitation } from '../../../shared/types'
+import type { SharingGroup, GroupInvitation, Citation } from '../../../shared/types'
 import {
   backupDeleteLog,
   clearAcceptNotification,
@@ -18,7 +18,7 @@ import {
   inviteToSharingGroup,
 } from '../../../services/sharing'
 import { getUsername } from '../../../services/userStorage'
-import { getCitations, deleteCitationSilent } from './citations'
+import { getCitations, upsertCitation, deleteCitationSilent } from './citations'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const SHARE_GROUP_KEY = 'share:group'
@@ -143,6 +143,26 @@ export function clearDeleteLog(storage: Storage = window.localStorage): void {
   void removeDeleteLogBackup()
 }
 
+// ─── Member citation merge ────────────────────────────────────────────────────
+
+/** Adds a group member's new citations and applies their delete log; a member's stale copy of a citation this user deleted is never pulled back. */
+export function mergeMemberCitations(
+  member: { citations: Citation[]; deleteLog: string[] },
+  storage: Storage = window.localStorage,
+): void {
+  const deletedHere = new Set(getDeleteLog(storage))
+  const localIds = new Set(getCitations(storage).map((c) => c.id))
+  for (const citation of member.citations) {
+    if (!localIds.has(citation.id) && !deletedHere.has(citation.id)) {
+      upsertCitation(citation, storage)
+    }
+  }
+  const updatedIds = new Set(getCitations(storage).map((c) => c.id))
+  for (const deletedId of member.deleteLog) {
+    if (updatedIds.has(deletedId)) deleteCitationSilent(deletedId, storage)
+  }
+}
+
 // ─── Group operations ─────────────────────────────────────────────────────────
 
 export async function sendGroupInvitation(
@@ -240,21 +260,7 @@ export async function acceptGroupInvitation(
   for (const member of otherMembers) {
     try {
       const result = await readGroupMemberCitations(member)
-      if (result !== null) {
-        const { upsertCitation } = await import('./citations')
-        const localIds = new Set(getCitations(storage).map((c) => c.id))
-        for (const citation of result.citations) {
-          if (!localIds.has(citation.id)) {
-            upsertCitation(citation, storage)
-          }
-        }
-        const updatedIds = new Set(getCitations(storage).map((c) => c.id))
-        for (const deletedId of result.deleteLog) {
-          if (updatedIds.has(deletedId)) {
-            deleteCitationSilent(deletedId, storage)
-          }
-        }
-      }
+      if (result !== null) mergeMemberCitations(result, storage)
     } catch {
       /* silent */
     }

@@ -13,14 +13,14 @@ import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, upsertGroup } from '../features/groups/storage/groups'
 import { getStationsConfig, saveStationsConfig } from '../features/schedule/storage/stationsConfig'
 import { getSchedules, upsertSchedule } from '../features/schedule/storage/schedules'
-import {
-  getCitations,
-  upsertCitation,
-  deleteCitationSilent,
-} from '../features/citations/storage/citations'
+import { getCitations, upsertCitation } from '../features/citations/storage/citations'
 import { getStatistics, saveStatistics } from '../features/statistics/storage/statistics'
 import { getTheme, saveTheme } from './theme'
-import { getLocalGroup, setLocalGroup } from '../features/citations/storage/citationShare'
+import {
+  getLocalGroup,
+  setLocalGroup,
+  mergeMemberCitations,
+} from '../features/citations/storage/citationShare'
 import { getCloudGroupId } from './sharing'
 
 /**
@@ -182,15 +182,7 @@ export async function syncFromCloud(): Promise<void> {
       for (const member of otherMembers) {
         try {
           const result = await kvCrossReadGroupMember(member)
-          if (result !== null) {
-            const localIds = new Set(getCitations().map((c) => c.id))
-            for (const citation of result.citations) {
-              if (!localIds.has(citation.id)) upsertCitation(citation)
-            }
-            for (const deletedId of result.deleteLog) {
-              if (localIds.has(deletedId)) deleteCitationSilent(deletedId)
-            }
-          }
+          if (result !== null) mergeMemberCitations(result)
           // null means member may have left — skip silently, Sharing Center handles refresh
         } catch {
           /* silent */

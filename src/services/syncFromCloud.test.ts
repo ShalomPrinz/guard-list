@@ -316,6 +316,21 @@ describe('syncFromCloud', () => {
       expect(stored.find((c) => c.id === 'c1')).toBeUndefined()
     })
 
+    it("does not pull back a citation this user deleted from a member's stale copy", async () => {
+      storage.setItem(
+        'share:group',
+        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+      )
+      storage.setItem('share:deleteLog', JSON.stringify(['mine1']))
+      const staleCopy: Citation = { id: 'mine1', text: 'gone', author: 'A', usedInListIds: [] }
+      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [staleCopy], deleteLog: [] })
+
+      await syncFromCloud()
+
+      const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
+      expect(stored.find((c) => c.id === 'mine1')).toBeUndefined()
+    })
+
     it('iterates all group members except self', async () => {
       storage.setItem(
         'share:group',
