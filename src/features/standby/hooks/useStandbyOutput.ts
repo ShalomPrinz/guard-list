@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-/** Preview edit state, copy feedback and the share actions for the generated text. */
+/** Preview edit state for the generated text; copying and sharing live in the shared ShareBar. */
 export function useStandbyOutput(whatsappText: string) {
-  const [copied, setCopied] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
   const [customText, setCustomText] = useState<string | undefined>(undefined)
@@ -27,22 +26,7 @@ export function useStandbyOutput(whatsappText: string) {
     setCustomText(undefined)
   }
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(displayedText)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
-    } catch {
-      // clipboard not available
-    }
-  }
-
-  function handleWhatsApp() {
-    window.open(`https://wa.me/?text=${encodeURIComponent(displayedText)}`, '_blank')
-  }
-
   return {
-    copied,
     isEditing,
     editDraft,
     setEditDraft,
@@ -52,7 +36,5 @@ export function useStandbyOutput(whatsappText: string) {
     confirmEdit,
     cancelEdit,
     revertText,
-    handleCopy,
-    handleWhatsApp,
   }
 }

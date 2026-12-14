@@ -127,14 +127,14 @@ describe('StandbyScreen — rendering', () => {
   it('shows back button', () => {
     upsertGroup(makeGroup())
     renderStandby()
-    expect(screen.getByText('← חזרה לדף הבית')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'חזרה' })).toBeTruthy()
   })
 
   it('shows WhatsApp action buttons', () => {
     upsertGroup(makeGroup())
     renderStandby()
-    expect(screen.getByText('📋 העתק לווטסאפ')).toBeTruthy()
-    expect(screen.getByText('📤 שלח בווטסאפ')).toBeTruthy()
+    expect(screen.getByText('העתק לוואצאפ')).toBeTruthy()
+    expect(screen.getByText('שלח בוואצאפ')).toBeTruthy()
   })
 })
 
@@ -164,7 +164,7 @@ describe('StandbyScreen — checkbox interaction', () => {
     expect((bobCheckbox as HTMLInputElement).checked).toBe(false)
 
     // Copy to clipboard and verify Bob is absent
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toContain('Alice')
     expect(clipboardText).not.toContain('Bob')
   })
@@ -236,7 +236,7 @@ describe('StandbyScreen — WhatsApp output format', () => {
 
     renderStandby()
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toBe('*כיתת כוננות* - החל מהשעה 22:00\n\n1. Alice\n2. Bob')
   })
 
@@ -260,7 +260,7 @@ describe('StandbyScreen — WhatsApp output format', () => {
     await user.clear(titleInput)
     await user.type(titleInput, 'כוננות לילה')
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText.startsWith('*כוננות לילה*')).toBe(true)
   })
 })
@@ -317,12 +317,12 @@ describe('StandbyScreen — multiple groups', () => {
 // ─── Note feature ─────────────────────────────────────────────────────────────
 
 describe('StandbyScreen — note section', () => {
-  it('renders note section with "הוסף הערה" checkbox checked by default', () => {
+  it('renders note section with "הוסף הערה" switch on by default', () => {
     upsertGroup(makeGroup())
     renderStandby()
 
-    const noteCheckbox = screen.getByRole('checkbox', { name: 'הוסף הערה' })
-    expect((noteCheckbox as HTMLInputElement).checked).toBe(true)
+    const noteSwitch = screen.getByRole('switch', { name: 'הוסף הערה' })
+    expect(noteSwitch.getAttribute('aria-checked')).toBe('true')
   })
 
   it('shows mode buttons when note is enabled', () => {
@@ -350,9 +350,9 @@ describe('StandbyScreen — note section', () => {
     renderStandby()
 
     // Disable note
-    await user.click(screen.getByRole('checkbox', { name: 'הוסף הערה' }))
+    await user.click(screen.getByRole('switch', { name: 'הוסף הערה' }))
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toBe('*כיתת כוננות*\n\n1. Alice\n2. Bob')
     expect(clipboardText).not.toContain(' - ')
   })
@@ -373,7 +373,7 @@ describe('StandbyScreen — note section', () => {
 
     renderStandby()
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toContain('החל מהשעה 22:00')
   })
 
@@ -400,7 +400,7 @@ describe('StandbyScreen — note section', () => {
     const textInput = screen.getByPlaceholderText('הזן טקסט חופשי...')
     await user.type(textInput, 'בדיקה')
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).not.toContain(' - ')
     expect(clipboardText).toContain('> בדיקה')
   })
@@ -424,7 +424,7 @@ describe('StandbyScreen — note section', () => {
     // Switch to freetext mode (leave empty)
     await user.click(screen.getByText('טקסט חופשי'))
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).not.toContain(' - ')
   })
 })
@@ -490,7 +490,7 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     await user.type(textarea, 'העתק זה')
     await user.click(screen.getByText('אשר'))
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toBe('העתק זה')
   })
 
@@ -523,7 +523,7 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     await user.click(screen.getByText('אשר'))
 
     // Revert button should appear
-    const revertBtn = screen.getByText('↩ חזור לטקסט המקורי')
+    const revertBtn = screen.getByText('חזור לטקסט המקורי')
     await user.click(revertBtn)
 
     // Auto-generated text restored
@@ -531,7 +531,7 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     expect(pre?.textContent).toContain('Alice')
     expect(pre?.textContent).not.toContain('טקסט ידני')
     // Revert button gone
-    expect(screen.queryByText('↩ חזור לטקסט המקורי')).toBeNull()
+    expect(screen.queryByText('חזור לטקסט המקורי')).toBeNull()
   })
 
   it('revert button restores auto-generated text for copy', async () => {
@@ -556,9 +556,9 @@ describe('StandbyScreen — pencil-edit WhatsApp preview', () => {
     await user.clear(textarea)
     await user.type(textarea, 'ידני')
     await user.click(screen.getByText('אשר'))
-    await user.click(screen.getByText('↩ חזור לטקסט המקורי'))
+    await user.click(screen.getByText('חזור לטקסט המקורי'))
 
-    await user.click(screen.getByText('📋 העתק לווטסאפ'))
+    await user.click(screen.getByText('העתק לוואצאפ'))
     expect(clipboardText).toContain('Alice')
     expect(clipboardText).not.toContain('ידני')
   })
@@ -572,7 +572,7 @@ describe('StandbyScreen — back navigation', () => {
     upsertGroup(makeGroup())
     renderStandby()
 
-    await user.click(screen.getByText('← חזרה לדף הבית'))
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
 
     // HomeScreen should be rendered (shows "קבוצות שמורות" section)
     expect(screen.getByText('קבוצות שמורות')).toBeTruthy()

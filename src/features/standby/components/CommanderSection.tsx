@@ -1,6 +1,7 @@
 import type { Member } from '../../../shared/types'
-import AvailabilityToggle from '../../groups/components/AvailabilityToggle'
+import { List } from '../../../shared/ui/ListRow'
 import type { Availability } from '../logic/standbyMembers'
+import MemberRow from './MemberRow'
 
 interface Props {
   commanders: Member[]
@@ -18,41 +19,33 @@ export default function CommanderSection({
   onAvailabilityToggle,
 }: Props) {
   return (
-    <div className="mb-4">
-      <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">מפקד</h3>
-      <div className="flex flex-col gap-2">
+    <section className="mb-6">
+      <h2 className="mb-2 text-sm font-semibold text-fg-muted">מפקד</h2>
+      <List>
         {commanders.map((member) => {
-          const effectiveAvailability = getMemberAvailability(member)
-          const isBase = effectiveAvailability === 'base'
+          const availability = getMemberAvailability(member)
+          const isBase = availability === 'base'
           return (
-            <div
+            <MemberRow
               key={member.id}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${
-                isBase ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 opacity-50 dark:bg-gray-850'
-              }`}
-            >
-              <input
-                type="radio"
-                name="commander-select"
-                checked={selectedCommanderId === member.id}
-                onChange={() => isBase && onSelectCommander(member.id)}
-                disabled={!isBase}
-                className="h-5 w-5 accent-blue-600"
-                aria-label={member.name}
-              />
-              <span
-                className={`flex-1 text-sm ${isBase ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}
-              >
-                {member.name}
-              </span>
-              <AvailabilityToggle
-                status={effectiveAvailability}
-                onChange={(s) => onAvailabilityToggle(member.id, s)}
-              />
-            </div>
+              member={member}
+              availability={availability}
+              onAvailabilityToggle={onAvailabilityToggle}
+              control={
+                <input
+                  type="radio"
+                  name="commander-select"
+                  checked={selectedCommanderId === member.id}
+                  onChange={() => isBase && onSelectCommander(member.id)}
+                  disabled={!isBase}
+                  className="h-5 w-5 shrink-0 accent-accent"
+                  aria-label={member.name}
+                />
+              }
+            />
           )
         })}
-      </div>
-    </div>
+      </List>
+    </section>
   )
 }
