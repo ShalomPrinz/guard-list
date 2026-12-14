@@ -112,6 +112,19 @@ describe('CitationsScreen — group sync on mount', () => {
     expect(getCitations().find((c) => c.id === 'del-c1')).toBeUndefined()
   })
 
+  it("does not pull back a citation this user deleted from a member's stale copy", async () => {
+    setLocalGroup({ groupId: 'g1', members: ['alice', 'bob'], joinedAt: Date.now() })
+    localStorage.setItem('share:deleteLog', JSON.stringify(['mine-c1']))
+    const staleCopy = makeCitation('mine-c1', { text: 'נמחק', createdByUsername: 'alice' })
+    mockKvCrossReadGroupMember.mockResolvedValue({ citations: [staleCopy], deleteLog: [] })
+
+    renderCitations()
+    await waitFor(() => expect(screen.queryByText('מסנכרן ציטוטים...')).toBeNull())
+
+    expect(screen.queryByText('נמחק')).toBeNull()
+    expect(getCitations()).toHaveLength(0)
+  })
+
   it('skips sync and hides loader immediately when not in a group', async () => {
     // No group set in localStorage
     mockKvCrossReadGroupMember.mockResolvedValue({ citations: [], deleteLog: [] })

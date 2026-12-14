@@ -50,10 +50,15 @@ export default function Step4_Review() {
 
   const groupMembers = group?.members ?? []
 
-  function handleBack() {
+  // Step 4 unmounts on Back and while the quote collection is open, so its edits go to the session first.
+  function saveDraft() {
     if (!session) return
     updateSession({ scheduleName, ...citation.sessionDraft(), ...durationSettings(stations) })
     updateStations(toWizardStations(session.stations, stations))
+  }
+
+  function handleBack() {
+    saveDraft()
     navigate('/schedule/new/step3')
   }
 
@@ -186,6 +191,7 @@ export default function Step4_Review() {
         citation={citation}
         groupMembers={groupMembers}
         updateSession={updateSession}
+        saveDraft={saveDraft}
       />
 
       <BottomBar error={error}>

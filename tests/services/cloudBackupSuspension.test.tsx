@@ -163,6 +163,29 @@ describe('Cloud Backup Suspension', () => {
     })
   })
 
+  it('re-enable uploads the device data right away, after the opt-out is lifted', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('noBackup', '1')
+    let noBackupAtPush: string | null = 'unset'
+    vi.mocked(syncFromCloudModule.pushLocalToCloud).mockImplementation(async () => {
+      noBackupAtPush = localStorage.getItem('noBackup')
+    })
+
+    renderHeader()
+    await openBackupModal(user)
+    await waitFor(() => {
+      expect(screen.getByText('חדש גיבוי').closest('button')).toHaveProperty('disabled', false)
+    })
+    await user.click(screen.getByText('חדש גיבוי'))
+    await user.click(screen.getByText('הפעל'))
+
+    await waitFor(() => {
+      expect(vi.mocked(syncFromCloudModule.pushLocalToCloud)).toHaveBeenCalledOnce()
+    })
+    // kvSet skips while the flag is set, so the push must run after it is cleared.
+    expect(noBackupAtPush).toBeNull()
+  })
+
   it('SECURITY: suspension is enforced even when client Date.now() is overridden to bypass it', async () => {
     const user = userEvent.setup()
     const futureTs = Date.now() + 12 * 60 * 60 * 1000

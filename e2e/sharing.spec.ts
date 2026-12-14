@@ -149,10 +149,6 @@ test.describe('sharing invitations', () => {
     user: _user,
     partner,
   }) => {
-    test.fail(
-      true,
-      'loadSharingCenterUpdates auto-closes the solo group a pending invitation needs',
-    )
     await page.goto('/sharing-center')
     await inviteFromScratch(page, partner.username)
     await expect(page.getByText(`הזמנה נשלחה ל-${partner.username}`)).toBeVisible()
@@ -247,10 +243,6 @@ test.describe('sharing group', () => {
     kv,
     partner,
   }) => {
-    test.fail(
-      true,
-      "a partner's KV copy of a deleted citation is pulled back into its owner's list",
-    )
     const doomed = citation('b1', 'ציטוט שיימחק', 'ד. כהן', partner.username)
     const group = await createSharingGroup(kv, [user, partner.username])
     await seedSharing(partner.page, kv, partner.username, { citations: [doomed], group })

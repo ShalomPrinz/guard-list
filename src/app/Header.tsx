@@ -96,6 +96,8 @@ export default function Header() {
     localStorage.removeItem('noBackup')
     await clearNoBackupFlag()
     void clearBackupSuspension()
+    // The confirmation promises an upload; kvSet only writes once the flag above is gone.
+    await pushLocalToCloud()
     setNoBackup(false)
     setSuspendedUntil(null)
     setStatusMsg(null)

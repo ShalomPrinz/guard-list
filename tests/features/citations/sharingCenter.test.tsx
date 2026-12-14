@@ -333,6 +333,18 @@ describe('loadSharingCenterUpdates', () => {
     expect(result.autoLeftLoneGroup).toBe(true)
     expect(getLocalGroup()).toBeNull()
   })
+
+  it('keeps a solo group that a pending outgoing invitation is waiting on', async () => {
+    setLocalGroup(makeGroup({ groupId: 'g1', members: ['currentuser'] }))
+    setOutgoingInvitation({ toUsername: 'frank', groupId: 'g1', sentAt: Date.now() })
+    mockKvGroupGetMembers.mockResolvedValue(['currentuser'])
+
+    const result = await loadSharingCenterUpdates()
+
+    expect(result.autoLeftLoneGroup).toBeUndefined()
+    expect(getLocalGroup()?.groupId).toBe('g1')
+    expect(getOutgoingInvitation()?.toUsername).toBe('frank')
+  })
 })
 
 // ─── Auto-left lone group ─────────────────────────────────────────────────────

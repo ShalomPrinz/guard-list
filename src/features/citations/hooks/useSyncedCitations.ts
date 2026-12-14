@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
-import { getCitations, upsertCitation, deleteCitationSilent } from '../storage/citations'
 import { getUsername } from '../../../services/userStorage'
-import { getLocalGroup } from '../storage/citationShare'
+import { getLocalGroup, mergeMemberCitations } from '../storage/citationShare'
 import { readGroupMemberCitations } from '../../../services/sharing'
 import { useCitations } from './useCitationsStore'
 
@@ -21,15 +20,7 @@ export default function useSyncedCitations() {
       try {
         for (const member of others) {
           const result = await readGroupMemberCitations(member)
-          if (result === null) continue
-          const localIds = new Set(getCitations().map((c) => c.id))
-          for (const citation of result.citations) {
-            if (!localIds.has(citation.id)) upsertCitation(citation)
-          }
-          const updatedIds = new Set(getCitations().map((c) => c.id))
-          for (const deletedId of result.deleteLog) {
-            if (updatedIds.has(deletedId)) deleteCitationSilent(deletedId)
-          }
+          if (result !== null) mergeMemberCitations(result)
         }
       } finally {
         setLoading(false)
