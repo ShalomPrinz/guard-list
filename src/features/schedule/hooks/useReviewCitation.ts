@@ -70,7 +70,20 @@ export function useReviewCitation(session: WizardSession | null) {
     setCitationLinkedMemberId(linkedMemberId(selectedCitation?.author))
   }, [selectedCitation])
 
+  // The quote choice as a session patch, so Back to Step 3 and Next again restores it.
+  function sessionDraft(): Partial<WizardSession> {
+    return {
+      quote,
+      quoteAuthor,
+      citationMode,
+      citationId: selectedCitation?.id,
+      saveToCollection,
+      autoFormatAuthor,
+    }
+  }
+
   return {
+    sessionDraft,
     citationMode,
     setCitationMode,
     selectedCitation,

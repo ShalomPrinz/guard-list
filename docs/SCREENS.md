@@ -11,7 +11,7 @@ What each screen does. Routes are in [ARCHITECTURE](ARCHITECTURE.md#routing); al
 
 ## Wizard
 
-Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a schedule, 2 for a short list) and ends with a `BottomBar`: "חזרה" (arrow pointing right) and the wider "הבא" (arrow pointing left), or the create button on the last step. A validation error shows in the bar, above the buttons.
+Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a schedule, 2 for a short list) and ends with a `BottomBar`: "חזרה" (arrow pointing right) and the wider "הבא" (arrow pointing left), or the create button on the last step. A validation error shows in the bar, above the buttons. "חזרה" saves what the step holds into the session first (Step 3's board, Step 4's round name and quote), so going forward again shows it unchanged.
 
 - **Step1_Stations:** station names and count; shared by both wizards.
 - **Step2_Time:** start time, end time or fixed duration, rounding, uneven-split mode, with a live duration preview. Next shows an error and stays when a field is missing or a duration is ≤ 0.
