@@ -5,6 +5,14 @@ import { parseNames } from '../logic/parseNames'
 import type { Group, Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import AvailabilityToggle from '../components/AvailabilityToggle'
+import { Check, Crown, Plus, UserPlus, X } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import Field, { inputClass } from '../../../shared/ui/Field'
+import IconButton from '../../../shared/ui/IconButton'
+import { List } from '../../../shared/ui/ListRow'
+import NotFound from '../../../shared/ui/NotFound'
+import PageHeader from '../../../shared/ui/PageHeader'
+import { cn } from '../../../shared/ui/cn'
 
 export default function GroupEditScreen() {
   const { groupId } = useParams<{ groupId: string }>()
@@ -135,14 +143,7 @@ export default function GroupEditScreen() {
   }
 
   if (notFound) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-6">
-        <p className="text-gray-500 dark:text-gray-400">קבוצה לא נמצאה.</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-blue-600 dark:text-blue-400">
-          חזרה
-        </button>
-      </div>
-    )
+    return <NotFound message="קבוצה לא נמצאה." onHome={() => navigate('/')} />
   }
 
   if (!group) return null
@@ -154,11 +155,7 @@ export default function GroupEditScreen() {
 
   function renderMemberRow(member: Member) {
     return (
-      <li
-        key={member.id}
-        className="flex items-center gap-2 rounded-2xl bg-gray-50 px-4 py-2.5 dark:bg-gray-800"
-      >
-        {/* Availability toggle */}
+      <li key={member.id} className="flex min-h-[60px] items-center gap-2 px-3 py-2">
         <AvailabilityToggle
           status={member.availability}
           onChange={() => toggleAvailability(member.id)}
@@ -168,6 +165,7 @@ export default function GroupEditScreen() {
         {editingMemberId === member.id ? (
           <input
             ref={editInputRef}
+            aria-label="שם החבר"
             value={editingValue}
             onChange={(e) => setEditingValue(e.target.value)}
             onBlur={() => commitRename(member.id)}
@@ -175,145 +173,129 @@ export default function GroupEditScreen() {
               if (e.key === 'Enter') commitRename(member.id)
               if (e.key === 'Escape') setEditingMemberId(null)
             }}
-            className="min-w-0 flex-1 rounded-lg bg-gray-200 px-2 py-1 text-sm text-gray-900 outline-none ring-1 ring-blue-500 dark:bg-gray-700 dark:text-gray-100"
+            className={cn(inputClass, 'min-w-0 flex-1')}
           />
         ) : (
           <button
             onClick={() => startRename(member)}
-            className="min-h-[36px] min-w-0 flex-1 truncate text-right text-sm text-gray-900 dark:text-gray-100"
+            className="min-h-11 min-w-0 flex-1 truncate rounded-xl px-2 text-start text-base text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {member.name}
           </button>
         )}
 
-        {/* Delete */}
-        <button
+        <IconButton
+          icon={X}
+          label="הסר חבר"
+          variant="danger"
           onClick={() => setConfirmDeleteMember(member)}
-          className="min-h-[44px] min-w-[44px] shrink-0 text-gray-400 active:text-red-500 dark:text-gray-500 dark:active:text-red-400"
-          aria-label="הסר חבר"
-        >
-          ✕
-        </button>
+        />
       </li>
     )
   }
 
+  const sectionTitle = 'mb-2 text-sm font-semibold text-fg-muted'
+  const emptyNote = 'rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-fg-muted'
+
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/')}
-            className="min-h-[44px] px-1 text-gray-500 dark:text-gray-400"
-            aria-label="חזרה"
+      <PageHeader
+        title="עריכת קבוצה"
+        onBack={() => navigate('/')}
+        action={
+          <span
+            aria-live="polite"
+            className={cn(
+              'flex items-center gap-1 text-sm font-medium text-success-text transition-opacity duration-300',
+              savedFlash ? 'opacity-100' : 'opacity-0',
+            )}
           >
-            ←
-          </button>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">עריכת קבוצה</h1>
-        </div>
-        {/* Autosave indicator */}
-        <span
-          className={`text-xs text-green-600 transition-opacity duration-300 dark:text-green-400 ${savedFlash ? 'opacity-100' : 'opacity-0'}`}
-        >
-          ✓ נשמר
-        </span>
-      </div>
+            <Check aria-hidden className="h-4 w-4" />
+            נשמר
+          </span>
+        }
+      />
 
-      {/* Group name */}
-      <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שם הקבוצה</label>
-      <input
+      <Field
+        label="שם הקבוצה"
         type="text"
         value={group.name}
         onChange={(e) => updateGroupName(e.target.value)}
-        className="mb-6 w-full rounded-xl bg-gray-100 px-4 py-2.5 text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:ring-gray-600"
+        className="mb-4"
       />
 
-      {/* Commander selector button */}
-      <button
+      <Button
+        variant="secondary"
+        fullWidth
+        icon={Crown}
         onClick={() => navigate(`/group/${group.id}/commanders`)}
-        className="mb-4 w-full rounded-xl border-2 border-dashed border-blue-300 py-2.5 text-sm font-medium text-blue-600 active:bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:active:bg-blue-900/20"
+        className="mb-6"
       >
-        👑 בחר מפקדים
-      </button>
+        בחר מפקדים
+      </Button>
 
-      {/* Member count summary */}
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-          חברים — {baseCount} בסיס / {homeCount} בית
-        </h2>
-      </div>
+      <h2 className="mb-3 text-base font-semibold text-fg">
+        חברים — {baseCount} בסיס / {homeCount} בית
+      </h2>
 
       {/* Commanders section */}
-      <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          מפקדים
-        </h3>
+      <section className="mb-4">
+        <h3 className={sectionTitle}>מפקדים</h3>
         {commanders.length === 0 ? (
-          <p className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-            לא נבחרו מפקדים
-          </p>
+          <p className={emptyNote}>לא נבחרו מפקדים</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {commanders.map((member) => renderMemberRow(member))}
-          </ul>
+          <List>{commanders.map((member) => renderMemberRow(member))}</List>
         )}
-      </div>
+      </section>
 
       {/* Warriors section */}
-      <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          לוחמים
-        </h3>
-        <ul className="flex flex-col gap-2">{warriors.map((member) => renderMemberRow(member))}</ul>
-      </div>
+      <section className="mb-6">
+        <h3 className={sectionTitle}>לוחמים</h3>
+        {warriors.length > 0 && <List>{warriors.map((member) => renderMemberRow(member))}</List>}
+      </section>
 
       {/* Add member */}
-      <div className="mb-4 flex gap-2">
+      <div className="mb-3 flex gap-2">
         <input
           type="text"
+          aria-label="שם חבר חדש"
           value={newMemberName}
           onChange={(e) => setNewMemberName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') addMember()
           }}
           placeholder="הוסף חבר…"
-          className="min-w-0 flex-1 rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+          className={cn(inputClass, 'min-w-0 flex-1')}
         />
-        <button
-          onClick={addMember}
-          disabled={!newMemberName.trim()}
-          className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 active:bg-blue-700"
-        >
+        <Button icon={Plus} onClick={addMember} disabled={!newMemberName.trim()}>
           הוסף
-        </button>
+        </Button>
       </div>
 
-      {/* Bulk add toggle button */}
-      <button
+      <Button
+        variant="ghost"
+        fullWidth
+        icon={UserPlus}
         onClick={() => setShowBulk(!showBulk)}
-        className="mb-4 w-full min-h-[44px] rounded-xl border border-blue-300 py-2.5 text-sm font-medium text-blue-600 active:bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:active:bg-blue-900/20"
+        aria-expanded={showBulk}
+        className="mb-4"
       >
         הוסף מספר חברים בבת אחת
-      </button>
+      </Button>
 
-      {/* Bulk add textarea */}
       {showBulk && (
-        <div className="mb-4">
+        <div className="animate-fadein mb-4">
           <textarea
+            aria-label="רשימת שמות"
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
             placeholder="שם, שם, שם\nאו שורה לכל חבר"
             rows={5}
-            className="mb-2 w-full resize-none rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none ring-1 ring-gray-300 focus:ring-blue-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-gray-600"
+            className={cn(inputClass, 'mb-3 resize-none py-2.5')}
           />
-          <button
-            onClick={handleBulkAdd}
-            disabled={!bulkText.trim()}
-            className="w-full min-h-[44px] rounded-xl bg-blue-600 py-2.5 text-sm font-medium text-white disabled:opacity-40 active:bg-blue-700"
-          >
+          <Button fullWidth icon={Plus} onClick={handleBulkAdd} disabled={!bulkText.trim()}>
             הוסף
-          </button>
+          </Button>
         </div>
       )}
 

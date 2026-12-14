@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
 import type { Group } from '../../../shared/types'
+import { Check } from 'lucide-react'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Button from '../../../shared/ui/Button'
+import { List } from '../../../shared/ui/ListRow'
+import NotFound from '../../../shared/ui/NotFound'
+import PageHeader from '../../../shared/ui/PageHeader'
+import { cn } from '../../../shared/ui/cn'
 
 export default function CommandersSelectScreen() {
   const { groupId } = useParams<{ groupId: string }>()
@@ -46,14 +53,7 @@ export default function CommandersSelectScreen() {
   }
 
   if (notFound) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-6">
-        <p className="text-gray-500 dark:text-gray-400">קבוצה לא נמצאה.</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-blue-600 dark:text-blue-400">
-          חזרה
-        </button>
-      </div>
-    )
+    return <NotFound message="קבוצה לא נמצאה." onHome={() => navigate('/')} />
   }
 
   if (!group) return null
@@ -63,80 +63,55 @@ export default function CommandersSelectScreen() {
 
   function renderMemberRow(memberId: string, memberName: string, isCommander: boolean) {
     return (
-      <li
-        key={memberId}
-        className="flex items-center gap-3 rounded-xl bg-gray-50 px-4 py-3 dark:bg-gray-700"
-      >
-        <input
-          type="checkbox"
-          checked={isCommander}
-          onChange={() => toggleRole(memberId)}
-          className="h-5 w-5 rounded accent-blue-600"
-          aria-label={memberName}
-        />
-        <span className="flex-1 text-sm text-gray-900 dark:text-gray-100">{memberName}</span>
-        <span
-          className={`text-xs ${isCommander ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`}
-        >
-          {isCommander ? 'מפקד' : 'לוחם'}
-        </span>
+      <li key={memberId}>
+        <label className="flex min-h-[56px] cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-surface-muted/60">
+          <input
+            type="checkbox"
+            checked={isCommander}
+            onChange={() => toggleRole(memberId)}
+            className="h-5 w-5 shrink-0 rounded accent-accent"
+            aria-label={memberName}
+          />
+          <span className="min-w-0 flex-1 truncate text-base text-fg">{memberName}</span>
+          <span className={cn('text-sm', isCommander ? 'text-accent-text' : 'text-fg-muted')}>
+            {isCommander ? 'מפקד' : 'לוחם'}
+          </span>
+        </label>
       </li>
     )
   }
 
+  const sectionTitle = 'mb-2 text-sm font-semibold text-fg-muted'
+  const emptyNote = 'rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-fg-muted'
+  const backToEdit = () => navigate(`/group/${group.id}/edit`)
+
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
-        <button
-          onClick={() => navigate(`/group/${group.id}/edit`)}
-          className="min-h-[44px] px-1 text-gray-500 dark:text-gray-400"
-          aria-label="חזרה"
-        >
-          ←
-        </button>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">בחר מפקדים</h1>
-      </div>
+      <PageHeader title="בחר מפקדים" onBack={backToEdit} />
 
-      {/* Commanders section */}
-      <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          מפקדים
-        </h3>
+      <section className="mb-4">
+        <h3 className={sectionTitle}>מפקדים</h3>
         {commanders.length === 0 ? (
-          <p className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-            לא נבחרו מפקדים
-          </p>
+          <p className={emptyNote}>לא נבחרו מפקדים</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {commanders.map((m) => renderMemberRow(m.id, m.name, true))}
-          </ul>
+          <List>{commanders.map((m) => renderMemberRow(m.id, m.name, true))}</List>
         )}
-      </div>
+      </section>
 
-      {/* Warriors section */}
-      <div className="mb-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          לוחמים
-        </h3>
+      <section className="mb-4">
+        <h3 className={sectionTitle}>לוחמים</h3>
         {warriors.length === 0 ? (
-          <p className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-            אין לוחמים
-          </p>
+          <p className={emptyNote}>אין לוחמים</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {warriors.map((m) => renderMemberRow(m.id, m.name, false))}
-          </ul>
+          <List>{warriors.map((m) => renderMemberRow(m.id, m.name, false))}</List>
         )}
-      </div>
+      </section>
 
-      {/* Back button */}
-      <button
-        onClick={() => navigate(`/group/${group.id}/edit`)}
-        className="w-full rounded-xl bg-blue-600 py-3 text-sm font-medium text-white active:bg-blue-700"
-      >
-        שמור וחזור
-      </button>
+      <BottomBar>
+        <Button size="lg" icon={Check} fullWidth onClick={backToEdit}>
+          שמור וחזור
+        </Button>
+      </BottomBar>
     </div>
   )
 }
