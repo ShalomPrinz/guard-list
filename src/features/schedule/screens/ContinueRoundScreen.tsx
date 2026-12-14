@@ -4,6 +4,12 @@ import { useSchedule } from '../hooks/useSchedules'
 import { parseTimeToMinutes } from '../logic/scheduling'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import type { ScheduleStation } from '../../../shared/types'
+import { ChevronLeft } from 'lucide-react'
+import Button from '../../../shared/ui/Button'
+import BottomBar from '../../../shared/ui/BottomBar'
+import Field from '../../../shared/ui/Field'
+import NotFound from '../../../shared/ui/NotFound'
+import PageHeader from '../../../shared/ui/PageHeader'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -63,17 +69,7 @@ export default function ContinueRoundScreen() {
   const [endTimeMode, setEndTimeMode] = useState<'planned' | 'actual'>('planned')
 
   if (!schedule) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-6">
-        <p className="text-gray-500 dark:text-gray-400">לוח שמירה לא נמצא.</p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-4 rounded-2xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 active:bg-gray-100 dark:active:bg-gray-800"
-        >
-          ← חזרה לדף הבית
-        </button>
-      </div>
-    )
+    return <NotFound message="לוח שמירה לא נמצא." onHome={() => navigate('/')} />
   }
 
   // ── Start round ──────────────────────────────────────────────────────────
@@ -139,77 +135,62 @@ export default function ContinueRoundScreen() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  const endModes = [
+    {
+      value: 'planned' as const,
+      title: `זמן סיום מתוכנן (${plannedEndTime})`,
+      hint: 'כל העמדות מתחילות באותה שעה',
+    },
+    {
+      value: 'actual' as const,
+      title: 'זמן סיום בפועל לכל עמדה',
+      hint: 'כל עמדה מתחילה מהשעה שבה סיימה בפועל',
+    },
+  ]
+
   return (
     <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-      <button
-        onClick={() => navigate(`/schedule/${schedule.id}/result`)}
-        className="mb-4 min-h-[44px] text-sm text-gray-500 dark:text-gray-400 active:text-gray-700 dark:active:text-gray-200"
-      >
-        ← חזרה
-      </button>
+      <PageHeader title="המשך סבב" onBack={() => navigate(`/schedule/${schedule.id}/result`)} />
 
-      <h1 className="mb-6 text-xl font-bold text-gray-900 dark:text-gray-100">המשך סבב</h1>
-
-      {/* Round name */}
-      <div className="mb-5">
-        <label className="mb-1 block text-sm text-gray-500 dark:text-gray-400">שם הסבב החדש</label>
-        <input
-          value={roundName}
-          onChange={(e) => setRoundName(e.target.value)}
-          className="w-full rounded-xl bg-gray-100 dark:bg-gray-800 px-4 py-2.5 text-gray-900 dark:text-gray-100 outline-none ring-1 ring-gray-300 dark:ring-gray-600 focus:ring-blue-500"
-        />
-      </div>
+      <Field
+        label="שם הסבב החדש"
+        value={roundName}
+        onChange={(e) => setRoundName(e.target.value)}
+        className="mb-6"
+      />
 
       {/* End time mode — only when stations finish at different times */}
       {stationsHaveDifferentEnds && (
-        <div className="mb-5">
-          <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">זמן התחלה לסבב החדש</p>
+        <fieldset className="mb-6">
+          <legend className="mb-2 text-sm font-medium text-fg">זמן התחלה לסבב החדש</legend>
           <div className="flex flex-col gap-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-100 dark:bg-gray-800 p-3">
-              <input
-                type="radio"
-                name="endTimeMode"
-                checked={endTimeMode === 'planned'}
-                onChange={() => setEndTimeMode('planned')}
-                className="mt-0.5"
-              />
-              <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  זמן סיום מתוכנן ({plannedEndTime})
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  כל העמדות מתחילות באותה שעה
-                </p>
-              </div>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-100 dark:bg-gray-800 p-3">
-              <input
-                type="radio"
-                name="endTimeMode"
-                checked={endTimeMode === 'actual'}
-                onChange={() => setEndTimeMode('actual')}
-                className="mt-0.5"
-              />
-              <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  זמן סיום בפועל לכל עמדה
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  כל עמדה מתחילה מהשעה שבה סיימה בפועל
-                </p>
-              </div>
-            </label>
+            {endModes.map((mode) => (
+              <label
+                key={mode.value}
+                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors duration-150 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+              >
+                <input
+                  type="radio"
+                  name="endTimeMode"
+                  checked={endTimeMode === mode.value}
+                  onChange={() => setEndTimeMode(mode.value)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-accent"
+                />
+                <span>
+                  <span className="block text-base font-medium text-fg">{mode.title}</span>
+                  <span className="block text-sm text-fg-muted">{mode.hint}</span>
+                </span>
+              </label>
+            ))}
           </div>
-        </div>
+        </fieldset>
       )}
 
-      {/* Start button */}
-      <button
-        onClick={handleStart}
-        className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-      >
-        התחל סבב →
-      </button>
+      <BottomBar>
+        <Button size="lg" iconEnd={ChevronLeft} fullWidth onClick={handleStart}>
+          התחל סבב
+        </Button>
+      </BottomBar>
     </div>
   )
 }

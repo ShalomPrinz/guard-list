@@ -104,11 +104,11 @@ describe('Short-list back navigation fix', () => {
 
     // Wait for ResultScreen to render
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
+      expect(screen.getByTitle('לחץ לשינוי שם')).toBeTruthy()
     })
 
     // Now verify the back button works — it should navigate back to Step2 with session intact
-    const backBtn = screen.getByRole('button', { name: /← חזרה לעריכה/ })
+    const backBtn = screen.getByRole('button', { name: /חזרה לעריכה/ })
     expect(backBtn).toBeTruthy()
 
     // Click back
@@ -164,11 +164,11 @@ describe('Short-list back navigation fix', () => {
 
     // Wait for ResultScreen to load
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
+      expect(screen.getByTitle('לחץ לשינוי שם')).toBeTruthy()
     })
 
     // Click back button
-    const backBtn = screen.getByRole('button', { name: /← חזרה לעריכה/ })
+    const backBtn = screen.getByRole('button', { name: /חזרה לעריכה/ })
     await user.click(backBtn)
 
     // Should navigate to short-list Step2 and reconstruct the session

@@ -190,7 +190,7 @@ describe('ResultScreen — "איחוד רשימות" button visibility', () => {
     upsertSchedule(standaloneSchedule)
     renderResultScreen('standalone1')
 
-    expect(screen.getByText('🔗 איחוד רשימות')).toBeTruthy()
+    expect(screen.getByText('איחוד רשימות')).toBeTruthy()
   })
 
   it('shows "איחוד רשימות" button on a continued round', () => {
@@ -198,7 +198,7 @@ describe('ResultScreen — "איחוד רשימות" button visibility', () => {
     upsertSchedule(childSchedule)
     renderResultScreen('child1')
 
-    expect(screen.getByText('🔗 איחוד רשימות')).toBeTruthy()
+    expect(screen.getByText('איחוד רשימות')).toBeTruthy()
   })
 })
 
@@ -209,7 +209,7 @@ describe('ResultScreen — continued round shows two-option modal', () => {
     upsertSchedule(childSchedule)
     renderResultScreen('child1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
 
     expect(screen.getByText('איחוד עם הרשימה הקודמת')).toBeTruthy()
     expect(screen.getByText('איחוד עם רשימה אחרת')).toBeTruthy()
@@ -221,7 +221,7 @@ describe('ResultScreen — continued round shows two-option modal', () => {
     upsertSchedule(childSchedule)
     renderResultScreen('child1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
     await user.click(screen.getByText('איחוד עם הרשימה הקודמת'))
 
     expect(screen.getByTestId('unite-screen')).toBeTruthy()
@@ -233,7 +233,7 @@ describe('ResultScreen — continued round shows two-option modal', () => {
     upsertSchedule(childSchedule)
     renderResultScreen('child1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
     await user.click(screen.getByText('איחוד עם רשימה אחרת'))
 
     expect(screen.getByTestId('picker-screen')).toBeTruthy()
@@ -245,7 +245,7 @@ describe('ResultScreen — continued round shows two-option modal', () => {
     upsertSchedule(childSchedule)
     renderResultScreen('child1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
     expect(screen.getByText('איחוד עם הרשימה הקודמת')).toBeTruthy()
 
     await user.click(screen.getByText('ביטול'))
@@ -259,7 +259,7 @@ describe('ResultScreen — non-continued round goes directly to list picker', ()
     upsertSchedule(standaloneSchedule)
     renderResultScreen('standalone1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
 
     expect(screen.getByTestId('picker-screen')).toBeTruthy()
   })
@@ -269,7 +269,7 @@ describe('ResultScreen — non-continued round goes directly to list picker', ()
     upsertSchedule(standaloneSchedule)
     renderResultScreen('standalone1')
 
-    await user.click(screen.getByText('🔗 איחוד רשימות'))
+    await user.click(screen.getByText('איחוד רשימות'))
 
     expect(screen.queryByText('איחוד עם הרשימה הקודמת')).toBeNull()
   })
@@ -437,7 +437,7 @@ describe('UniteScreen — back navigation', () => {
     upsertSchedule(childSchedule)
     renderUniteScreen('child1', 'parent1')
 
-    await user.click(screen.getByText('← חזרה'))
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
 
     expect(screen.getByTestId('result-screen')).toBeTruthy()
   })

@@ -5,8 +5,8 @@
  * - Clicking the pencil icon makes the preview editable (textarea appears)
  * - Clicking "אשר" saves the custom text and exits edit mode
  * - Clicking "בטל" discards draft and exits edit mode
- * - "↩ חזור לטקסט המקורי" appears only when custom text exists; clicking it removes it
- * - Clicking "← חזרה לעריכה" with a custom text shows the guard modal
+ * - "חזור לטקסט המקורי" appears only when custom text exists; clicking it removes it
+ * - Clicking "חזרה לעריכה" with a custom text shows the guard modal
  * - "אני רוצה להישאר עם הטקסט שערכתי" closes the modal without navigating
  * - "מעדיף למחוק את השינויים שלי ולערוך את הרשימה" deletes custom text and navigates
  * - UniteScreen: same pencil/accept/cancel/revert UX (session-only, no persistence)
@@ -182,14 +182,14 @@ describe('ResultScreen — pencil edit button', () => {
 // ─── ResultScreen: revert to original ────────────────────────────────────────
 
 describe('ResultScreen — revert to original', () => {
-  it('"↩ חזור לטקסט המקורי" does not appear when no custom text', () => {
+  it('"חזור לטקסט המקורי" does not appear when no custom text', () => {
     upsertSchedule(baseSchedule)
     renderResultScreen('sched1')
 
-    expect(screen.queryByText('↩ חזור לטקסט המקורי')).toBeNull()
+    expect(screen.queryByText('חזור לטקסט המקורי')).toBeNull()
   })
 
-  it('"↩ חזור לטקסט המקורי" appears after saving custom text', async () => {
+  it('"חזור לטקסט המקורי" appears after saving custom text', async () => {
     const user = userEvent.setup()
     upsertSchedule(baseSchedule)
     renderResultScreen('sched1')
@@ -198,25 +198,25 @@ describe('ResultScreen — revert to original', () => {
     await user.type(screen.getByRole('textbox'), 'שינוי')
     await user.click(screen.getByText('אשר'))
 
-    expect(screen.getByText('↩ חזור לטקסט המקורי')).toBeTruthy()
+    expect(screen.getByText('חזור לטקסט המקורי')).toBeTruthy()
   })
 
-  it('"↩ חזור לטקסט המקורי" appears on mount when schedule has customWhatsAppText', () => {
+  it('"חזור לטקסט המקורי" appears on mount when schedule has customWhatsAppText', () => {
     upsertSchedule({ ...baseSchedule, customWhatsAppText: 'טקסט שמור' })
     renderResultScreen('sched1')
 
-    expect(screen.getByText('↩ חזור לטקסט המקורי')).toBeTruthy()
+    expect(screen.getByText('חזור לטקסט המקורי')).toBeTruthy()
   })
 
-  it('clicking "↩ חזור לטקסט המקורי" removes custom text', async () => {
+  it('clicking "חזור לטקסט המקורי" removes custom text', async () => {
     const user = userEvent.setup()
     upsertSchedule({ ...baseSchedule, customWhatsAppText: 'טקסט ישן' })
     renderResultScreen('sched1')
 
-    await user.click(screen.getByText('↩ חזור לטקסט המקורי'))
+    await user.click(screen.getByText('חזור לטקסט המקורי'))
 
     // Custom text gone
-    expect(screen.queryByText('↩ חזור לטקסט המקורי')).toBeNull()
+    expect(screen.queryByText('חזור לטקסט המקורי')).toBeNull()
     const saved = getScheduleById('sched1')
     expect(saved?.customWhatsAppText).toBeUndefined()
   })
@@ -225,22 +225,22 @@ describe('ResultScreen — revert to original', () => {
 // ─── ResultScreen: back guard modal ──────────────────────────────────────────
 
 describe('ResultScreen — back navigation guard', () => {
-  it('clicking "← חזרה לעריכה" without custom text navigates directly', async () => {
+  it('clicking "חזרה לעריכה" without custom text navigates directly', async () => {
     const user = userEvent.setup()
     upsertSchedule(baseSchedule)
     renderResultScreen('sched1')
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
 
     expect(screen.getByTestId('step4')).toBeTruthy()
   })
 
-  it('clicking "← חזרה לעריכה" with custom text shows guard modal', async () => {
+  it('clicking "חזרה לעריכה" with custom text shows guard modal', async () => {
     const user = userEvent.setup()
     upsertSchedule({ ...baseSchedule, customWhatsAppText: 'גרסה ערוכה' })
     renderResultScreen('sched1')
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toBeTruthy()
@@ -252,7 +252,7 @@ describe('ResultScreen — back navigation guard', () => {
     upsertSchedule({ ...baseSchedule, customWhatsAppText: 'גרסה ערוכה' })
     renderResultScreen('sched1')
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
     await screen.findByRole('dialog')
 
     await user.click(screen.getByText('אני רוצה להישאר עם הטקסט שערכתי'))
@@ -269,7 +269,7 @@ describe('ResultScreen — back navigation guard', () => {
     upsertSchedule({ ...baseSchedule, customWhatsAppText: 'גרסה ערוכה' })
     renderResultScreen('sched1')
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
     await screen.findByRole('dialog')
 
     await user.click(screen.getByText('מעדיף למחוק את השינויים שלי ולערוך את הרשימה'))
@@ -339,7 +339,7 @@ describe('UniteScreen — pencil edit button (session-only)', () => {
     expect(document.querySelector('pre')?.textContent).toBe(originalText)
   })
 
-  it('"↩ חזור לטקסט המקורי" appears after accepting custom text', async () => {
+  it('"חזור לטקסט המקורי" appears after accepting custom text', async () => {
     const user = userEvent.setup()
     upsertSchedule(baseSchedule)
     upsertSchedule(targetSchedule)
@@ -349,10 +349,10 @@ describe('UniteScreen — pencil edit button (session-only)', () => {
     await user.type(screen.getByRole('textbox'), ' שינוי')
     await user.click(screen.getByText('אשר'))
 
-    expect(screen.getByText('↩ חזור לטקסט המקורי')).toBeTruthy()
+    expect(screen.getByText('חזור לטקסט המקורי')).toBeTruthy()
   })
 
-  it('"↩ חזור לטקסט המקורי" restores original generated text', async () => {
+  it('"חזור לטקסט המקורי" restores original generated text', async () => {
     const user = userEvent.setup()
     upsertSchedule(baseSchedule)
     upsertSchedule(targetSchedule)
@@ -365,9 +365,9 @@ describe('UniteScreen — pencil edit button (session-only)', () => {
     await user.type(screen.getByRole('textbox'), 'גרסה שונה לגמרי')
     await user.click(screen.getByText('אשר'))
 
-    await user.click(screen.getByText('↩ חזור לטקסט המקורי'))
+    await user.click(screen.getByText('חזור לטקסט המקורי'))
 
     expect(document.querySelector('pre')?.textContent).toBe(originalText)
-    expect(screen.queryByText('↩ חזור לטקסט המקורי')).toBeNull()
+    expect(screen.queryByText('חזור לטקסט המקורי')).toBeNull()
   })
 })

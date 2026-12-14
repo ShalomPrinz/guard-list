@@ -94,7 +94,7 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
   it('shows the בחר מפקדים button', () => {
     upsertGroup(makeGroup())
     renderGroupEdit()
-    expect(screen.getByText('👑 בחר מפקדים')).toBeTruthy()
+    expect(screen.getByText('בחר מפקדים')).toBeTruthy()
   })
 
   it('navigates to commanders screen when button is clicked', async () => {
@@ -102,7 +102,7 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
     upsertGroup(makeGroup())
     renderGroupEdit()
 
-    await user.click(screen.getByText('👑 בחר מפקדים'))
+    await user.click(screen.getByText('בחר מפקדים'))
 
     // CommandersSelectScreen should now be rendered
     expect(screen.getByText('בחר מפקדים')).toBeTruthy()

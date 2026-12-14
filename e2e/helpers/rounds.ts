@@ -77,7 +77,7 @@ export async function continueToOrder(
   { oneStation = false }: { oneStation?: boolean } = {},
 ): Promise<void> {
   await page.goto(`/schedule/${scheduleId}/continue`)
-  await page.getByRole('button', { name: 'התחל סבב →' }).click()
+  await page.getByRole('button', { name: 'התחל סבב' }).click()
   await expect(page).toHaveURL(/\/schedule\/new\/step1$/)
   if (oneStation) await page.getByRole('button', { name: '1', exact: true }).click()
   await page.getByRole('button', { name: 'הבא' }).click()

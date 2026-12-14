@@ -48,7 +48,7 @@ test('a created round shows its WhatsApp text, is listed on home and is backed u
   await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
 
   const id = await resultScheduleId(page)
-  await expect(page.getByRole('button', { name: '🔒 סבב לילה', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'סבב לילה', exact: true })).toBeVisible()
   await expect(page.getByText('15/01/2026', { exact: true })).toBeVisible()
   expect(await whatsAppText(page)).toBe(
     [
@@ -118,17 +118,17 @@ test.describe('result screen of a saved round', () => {
     expect(await whatsAppText(page)).toBe(NIGHT_TEXT)
 
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.getByRole('button', { name: '📋 העתק לוואצאפ', exact: true }).click()
-    await expect(page.getByRole('button', { name: '✓ הועתק!', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'העתק לוואצאפ', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'הועתק!', exact: true })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NIGHT_TEXT)
-    await expect(page.getByRole('button', { name: '📋 העתק לוואצאפ', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'העתק לוואצאפ', exact: true })).toBeVisible()
 
     // The share button opens wa.me in a new tab; answer it locally instead of hitting the network.
     await context.route(/^https:\/\/wa\.me\//, (route) =>
       route.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }),
     )
     const popupOpened = page.waitForEvent('popup')
-    await page.getByRole('button', { name: '📤 שלח בוואצאפ', exact: true }).click()
+    await page.getByRole('button', { name: 'שלח בוואצאפ', exact: true }).click()
     const popup = await popupOpened
     await popup.waitForLoadState()
     const url = new URL(popup.url())
@@ -157,7 +157,7 @@ test.describe('result screen of a saved round', () => {
     // The edit survives a reload, then the original comes back on request.
     await page.reload()
     expect(await whatsAppText(page)).toBe(edited)
-    const revert = page.getByRole('button', { name: '↩ חזור לטקסט המקורי', exact: true })
+    const revert = page.getByRole('button', { name: 'חזור לטקסט המקורי', exact: true })
     await revert.click()
     expect(await whatsAppText(page)).toBe(NIGHT_TEXT)
     await expect(revert).toBeHidden()
@@ -170,13 +170,13 @@ test.describe('result screen of a saved round', () => {
   })
 
   test('the round name is renamed from its title', async ({ page, user, kv }) => {
-    await page.getByRole('button', { name: '🔒 סבב לילה', exact: true }).click()
+    await page.getByRole('button', { name: 'סבב לילה', exact: true }).click()
     const title = page.getByRole('textbox')
     await expect(title).toHaveValue('סבב לילה')
     await title.fill('סבב בוקר')
     await title.press('Enter')
 
-    await expect(page.getByRole('button', { name: '🔒 סבב בוקר', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'סבב בוקר', exact: true })).toBeVisible()
     expect((await whatsAppText(page)).split('\n')[0]).toBe('🔒 סבב בוקר')
     await expect
       .poll(async () => (await kv.get<Schedule>(`${user}:schedules:g1:s-night`))?.name)
@@ -196,7 +196,7 @@ test('back to editing asks before dropping a custom text, then re-saves over the
   await page.goto('/schedule/s-night/result')
   expect(await whatsAppText(page)).toBe('טקסט שנערך')
 
-  const backToEdit = page.getByRole('button', { name: '← חזרה לעריכה', exact: true })
+  const backToEdit = page.getByRole('button', { name: 'חזרה לעריכה', exact: true })
   const dialog = page.getByRole('dialog')
   await backToEdit.click()
   await expect(dialog.getByRole('heading', { name: 'עריכת רשימה שנערכה ידנית' })).toBeVisible()
@@ -239,7 +239,7 @@ test('back to editing asks before dropping a custom text, then re-saves over the
 test('an unknown round offers the way home', async ({ page, user: _user }) => {
   await page.goto('/schedule/missing/result')
   await expect(page.getByText('לוח שמירה לא נמצא.', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '← חזרה לדף הבית', exact: true }).click()
+  await page.getByRole('button', { name: 'לדף הבית', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
 })
 
@@ -259,7 +259,7 @@ test('back to editing blocks Create while every group member is home, saving not
     schedules: [nightSchedule('g1')],
   })
   await page.goto('/schedule/s-night/result')
-  await page.getByRole('button', { name: '← חזרה לעריכה', exact: true }).click()
+  await page.getByRole('button', { name: 'חזרה לעריכה', exact: true }).click()
   await expectStep(page, 4)
 
   await page.getByPlaceholder('רשימת שמירה').fill('שם חדש')

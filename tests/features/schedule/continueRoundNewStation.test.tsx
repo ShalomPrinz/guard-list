@@ -90,7 +90,7 @@ function renderApp(initialPath: string) {
 
 // Navigate from ContinueRoundScreen to Step1 (pre-filled)
 async function navigateToContinueStep1(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByText('התחל סבב →'))
+  await user.click(screen.getByText('התחל סבב'))
   expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
 }
 

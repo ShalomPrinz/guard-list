@@ -123,7 +123,7 @@ describe('ContinueRoundScreen — start continuation', () => {
     addSchedule(makeSchedule())
     renderApp('/schedule/sched1/continue')
 
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
 
     // Should land on Step1 with station configuration
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
@@ -135,7 +135,7 @@ describe('ContinueRoundScreen — start continuation', () => {
     addSchedule(makeSchedule())
     renderApp('/schedule/sched1/continue')
 
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
 
     // Station name from previous schedule should be pre-filled
     expect(screen.getByDisplayValue('עמדה 1')).toBeTruthy()
@@ -150,7 +150,7 @@ describe('Continuation schedule — parentScheduleId', () => {
     renderApp('/schedule/sched1/continue')
 
     // Start continuation → Step1 (pre-filled stations)
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
 
     // Step1 → Step2
@@ -175,13 +175,13 @@ describe('Continuation schedule — parentScheduleId', () => {
     })
   })
 
-  it('result screen shows "← חזרה לעריכה" for continuation schedule', async () => {
+  it('result screen shows "חזרה לעריכה" for continuation schedule', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     addSchedule(makeSchedule())
     renderApp('/schedule/sched1/continue')
 
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
     await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
@@ -190,7 +190,7 @@ describe('Continuation schedule — parentScheduleId', () => {
     await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
-      expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
+      expect(screen.getByText('חזרה לעריכה')).toBeTruthy()
     })
   })
 })
@@ -204,7 +204,7 @@ describe('Continue Round — user start time override (E015)', () => {
     renderApp('/schedule/sched1/continue')
 
     // Start continuation → Step1 (pre-filled stations)
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
     expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
 
     // Step1 → Step2
