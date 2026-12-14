@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { uniteSchedules, datetimeToSortKey, buildContinueRoundQueue } from './continueRound'
 import type { Schedule } from '../../../shared/types'
 
@@ -254,5 +254,25 @@ describe('buildContinueRoundQueue — midnight-crossing sort', () => {
     expect(queue[1]).toBe('Sahar')
     expect(queue[2]).toBe('Shalom')
     expect(queue[3]).toBe('Dave')
+  })
+})
+
+describe('buildContinueRoundQueue — ties', () => {
+  it('orders warriors tied on their previous start by previous station order, not at random', () => {
+    // A falling Math.random would reverse a random tie-break.
+    let r = 1
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => (r -= 0.1))
+    const previousSchedule = makeSchedule({
+      stations: ['A', 'B', 'C'].map((name, i) => ({
+        stationConfigId: `s${i}`,
+        stationName: `Station ${i}`,
+        stationType: 'time-based' as const,
+        participants: [makeParticipant(name, '20:00', '21:00', '2024-01-01')],
+      })),
+    })
+    const members = ['C', 'B', 'A'].map((name) => ({ name, availability: 'base' as const }))
+
+    expect(buildContinueRoundQueue(previousSchedule, members)).toEqual(['A', 'B', 'C'])
+    random.mockRestore()
   })
 })

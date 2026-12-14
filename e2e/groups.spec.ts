@@ -150,10 +150,6 @@ test.describe('editing a group', () => {
   })
 
   test('the bulk-add box hints one name per line', async ({ page, user: _ }) => {
-    test.fail(
-      true,
-      'bulk-add placeholder shows a literal "\\n": JSX attribute strings do not escape',
-    )
     await seed(page, { groups: [group('צוות', [], 'g1')] })
     await page.goto('/group/g1/edit')
     await page.getByRole('button', { name: 'הוסף מספר חברים בבת אחת' }).click()

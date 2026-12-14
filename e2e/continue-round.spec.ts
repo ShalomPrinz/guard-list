@@ -167,7 +167,6 @@ test.describe('continue round', () => {
     page,
     user: _user,
   }) => {
-    test.fail(true, 'buildContinueRoundQueue breaks start-time ties with Math.random()')
     // Seven warriors all start at 20:00 in seven stations: a random tie-break repeats one
     // order across three opens with probability 1/5040² ≈ 4e-8.
     const names = Array.from({ length: 7 }, (_, i) => `לוחם ${i + 1}`)

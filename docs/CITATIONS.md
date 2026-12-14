@@ -4,7 +4,7 @@ Code: `src/features/citations/` (`storage/citations.ts`, `citationShare.ts`, `ci
 
 ## Citations
 
-- A `Citation` stores its author pre-formatted. `formatAuthorName()` turns "יוסי ישראלי" into "י. ישראלי" and leaves a single word alone; CitationsScreen applies it on blur with a live preview, and Step4 does when `autoFormatAuthor` is on.
+- A `Citation` stores its author pre-formatted. `formatAuthorName()` turns "יוסי ישראלי" into "י. ישראלי" and leaves a single word alone; CitationsScreen applies it on blur with a live preview, Step4 does when `autoFormatAuthor` is on, and an accepted guest submission is formatted on accept.
 - `createdByUsername` is set on new citations; `undefined` means legacy and counts as the current user's. Only the owner (or a legacy citation) can edit or delete.
 - `pickRandomCitation()` picks at random among citations whose `usedInListIds` is empty, otherwise among the least used. Creating a schedule adds its id to the chosen citation's `usedInListIds`.
 - Statistics attribute a citation to a member through `citationAuthorLinks` (`author → memberId`, or a skip marker), falling back to matching the formatted author against member names.

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useWizard } from '../features/schedule/WizardContext'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { getUsername } from '../services/userStorage'
+import { saveTheme } from '../services/theme'
 import { Cloud, CloudDownload, CloudOff, CloudUpload, Moon, Sun } from 'lucide-react'
 import Modal from '../shared/ui/Modal'
 import Button from '../shared/ui/Button'
@@ -44,7 +45,7 @@ export default function Header() {
   function toggleTheme() {
     const newIsDark = !isDark
     document.documentElement.classList.toggle('dark', newIsDark)
-    localStorage.setItem('theme', newIsDark ? 'dark' : 'light')
+    saveTheme(newIsDark ? 'dark' : 'light')
     setIsDark(newIsDark)
   }
 

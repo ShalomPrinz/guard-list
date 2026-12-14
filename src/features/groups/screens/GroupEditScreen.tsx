@@ -289,7 +289,7 @@ export default function GroupEditScreen() {
             aria-label="רשימת שמות"
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder="שם, שם, שם\nאו שורה לכל חבר"
+            placeholder={'שם, שם, שם\nאו שורה לכל חבר'}
             rows={5}
             className={cn(inputClass, 'mb-3 resize-none py-2.5')}
           />

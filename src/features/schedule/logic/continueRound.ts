@@ -36,7 +36,7 @@ export interface UnifiedSchedule {
  *
  * 1. Warriors absent from the previous round go first (shuffled among themselves).
  * 2. Warriors who appeared in the previous round are sorted by their earliest
- *    start time ascending; ties are broken randomly.
+ *    start time ascending; ties keep previous station order.
  * 3. Warriors marked 'home' are excluded entirely.
  */
 export function buildContinueRoundQueue(
@@ -60,14 +60,13 @@ export function buildContinueRoundQueue(
   // Warriors absent from previous round (among base members) — prepend, shuffled
   const newWarriors = baseMembers.filter((name) => !prevWarriorTimes.has(name))
 
-  // Warriors from previous round who are still base — sorted by start time, ties broken randomly
-  const prevEntries: Array<{ name: string; mins: number; rand: number }> = []
+  // Warriors from previous round who are still base — sorted by start time; the stable sort
+  // keeps ties in previous station order, so reopening the round gives the same order
+  const prevEntries: Array<{ name: string; mins: number }> = []
   for (const [name, mins] of prevWarriorTimes) {
-    if (baseMembersSet.has(name)) {
-      prevEntries.push({ name, mins, rand: Math.random() })
-    }
+    if (baseMembersSet.has(name)) prevEntries.push({ name, mins })
   }
-  prevEntries.sort((a, b) => a.mins - b.mins || a.rand - b.rand)
+  prevEntries.sort((a, b) => a.mins - b.mins)
 
   return [...shuffleArray(newWarriors), ...prevEntries.map((e) => e.name)]
 }

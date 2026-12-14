@@ -30,8 +30,9 @@ export function useGuestInbox(currentUser: string) {
   }
 
   function handleAcceptOne(submission: GuestCitationSubmission, memberId: string) {
-    upsertCitation(citationFromGuestSubmission(submission, crypto.randomUUID(), currentUser))
-    if (memberId) saveCitationAuthorLink(submission.author, memberId)
+    const citation = citationFromGuestSubmission(submission, crypto.randomUUID(), currentUser)
+    upsertCitation(citation)
+    if (memberId) saveCitationAuthorLink(citation.author, memberId)
     deleteGuestCitation(submission.id)
     setPendingGuest((prev) => withoutSubmission(prev, submission.id))
     setAcceptingId(null)

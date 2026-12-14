@@ -24,7 +24,7 @@ Participant _i_ starts at participant _i−1_'s start plus the duration. `crosse
 
 - Start time: default `planned`, which is the latest actual end across the stations. When the stations end at different times, `actual` starts each station at its own last end.
 - A new station may get its own start time.
-- Roster: rebuilt from the group's current base members. Warriors who weren't in the previous round go first, shuffled; the rest are ordered by their earliest previous start, ties broken by `Math.random()` (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
+- Roster: rebuilt from the group's current base members. Warriors who weren't in the previous round go first, shuffled; the rest are ordered by their earliest previous start, ties kept in previous station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
 
 ## Short list
 
@@ -48,4 +48,4 @@ The quote line comes last and only when set. A schedule's `customWhatsAppText` r
 
 ## Determinism
 
-Schedule timing is deterministic. Shuffles (`shuffleArray`, the short list, new warriors in a continue round, continue-round ties) are random by design.
+Schedule timing is deterministic. Shuffles (`shuffleArray`, the short list, new warriors in a continue round) are random by design.
