@@ -141,7 +141,7 @@ describe('Short-List Creation Flow', () => {
 
       // Should navigate to ResultScreen (back button is always present there)
       await waitFor(() => {
-        expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
+        expect(screen.getByText('חזרה לעריכה')).toBeTruthy()
       })
     })
 
@@ -193,7 +193,7 @@ describe('Short-List Creation Flow', () => {
       await user.click(screen.getByText('צור רשימה'))
 
       await waitFor(() => {
-        const backBtn = screen.getByText('← חזרה לעריכה')
+        const backBtn = screen.getByText('חזרה לעריכה')
         expect(backBtn).toBeTruthy()
       })
 
@@ -290,12 +290,12 @@ describe('Short-List Creation Flow', () => {
       await user.click(screen.getByText('צור רשימה'))
 
       await waitFor(() => {
-        const backBtn = screen.getByText('← חזרה לעריכה')
+        const backBtn = screen.getByText('חזרה לעריכה')
         expect(backBtn).toBeTruthy()
       })
 
       // Click back button
-      const backBtn = screen.getByText('← חזרה לעריכה')
+      const backBtn = screen.getByText('חזרה לעריכה')
       await user.click(backBtn)
 
       // Should be back at ShortListStep2 with parameters preserved
@@ -376,7 +376,7 @@ describe('Short-List Creation Flow', () => {
       // Wait for navigation to complete (check for result screen elements)
       await waitFor(() => {
         // ResultScreen includes a back button
-        const backBtn = screen.queryByText('← חזרה לעריכה')
+        const backBtn = screen.queryByText('חזרה לעריכה')
         expect(backBtn).toBeTruthy()
       })
 

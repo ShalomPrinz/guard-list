@@ -67,7 +67,7 @@ async function runSingleStationWizard(user: ReturnType<typeof userEvent.setup>) 
   await user.click(screen.getByText('הבא')) // step3 → step4
   await user.click(screen.getByText('צור לוח שמירה')) // step4 → result
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
+    expect(screen.getByTitle('לחץ לשינוי שם')).toBeTruthy()
   })
 }
 
@@ -87,7 +87,7 @@ describe('Post-create state preservation', () => {
     await runSingleStationWizard(user)
 
     // Back button should return to step4
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
 
     // Step4 heading confirms we are on the right screen
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
@@ -105,7 +105,7 @@ describe('Post-create state preservation', () => {
     await runSingleStationWizard(user)
 
     // Navigate back and re-create
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
     await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {

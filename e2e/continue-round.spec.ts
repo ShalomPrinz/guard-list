@@ -33,14 +33,14 @@ test.describe('continue round', () => {
     })
 
     await page.goto('/schedule/prev/result')
-    await page.getByRole('button', { name: '↩ המשך סבב' }).click()
+    await page.getByRole('button', { name: 'המשך סבב' }).click()
     await expect(page).toHaveURL(/\/schedule\/prev\/continue$/)
     await expect(page.getByRole('heading', { name: 'המשך סבב' })).toBeVisible()
     await expect(page.getByRole('textbox')).toHaveValue('המשך — ערב')
     // One station ends at one time, so there is no planned/actual choice.
     await expect(page.getByRole('radio')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'התחל סבב →' }).click()
+    await page.getByRole('button', { name: 'התחל סבב' }).click()
     await expect(page).toHaveURL(/\/schedule\/new\/step1$/)
     await expect(page.getByPlaceholder('עמדה 1', { exact: true })).toHaveValue('ש.ג')
     await expect(page.getByText('עמדה חדשה — יש לבחור שעת התחלה')).toHaveCount(0)
@@ -87,7 +87,7 @@ test.describe('continue round', () => {
             ?.parentScheduleId,
       )
       .toBe('prev')
-    await page.getByRole('button', { name: '🔗 איחוד רשימות' }).click()
+    await page.getByRole('button', { name: 'איחוד רשימות' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'בחר רשימה לאיחוד' })).toBeVisible()
     await dialog.getByRole('button', { name: 'איחוד עם הרשימה הקודמת' }).click()
@@ -127,7 +127,7 @@ test.describe('continue round', () => {
     await expect(page.getByText('זמן התחלה לסבב החדש')).toBeVisible()
     await expect(page.getByRole('radio', { name: /זמן סיום מתוכנן \(16:30\)/ })).toBeChecked()
     await page.getByRole('radio', { name: /זמן סיום בפועל לכל עמדה/ }).check()
-    await page.getByRole('button', { name: 'התחל סבב →' }).click()
+    await page.getByRole('button', { name: 'התחל סבב' }).click()
 
     // Add a third station; it gets its own start, taken from the previous round's "סיור".
     await expect(page).toHaveURL(/\/schedule\/new\/step1$/)

@@ -8,7 +8,13 @@ import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
+import { Link2, Pencil, Repeat } from 'lucide-react'
 import Modal from '../../../shared/ui/Modal'
+import Button from '../../../shared/ui/Button'
+import NotFound from '../../../shared/ui/NotFound'
+import ShareBar from '../../../shared/ui/ShareBar'
+import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
+import { inputClass } from '../../../shared/ui/Field'
 import type {
   WizardSession,
   Schedule,
@@ -90,7 +96,6 @@ export default function ResultScreen() {
   const schedule = useSchedule(scheduleId)
   const [name, setName] = useState(schedule?.name ?? '')
   const [editingName, setEditingName] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [showUniteModal, setShowUniteModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
@@ -102,17 +107,7 @@ export default function ResultScreen() {
   }, [])
 
   if (!schedule) {
-    return (
-      <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
-        <p className="text-gray-500 dark:text-gray-400">לוח שמירה לא נמצא.</p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-4 rounded-2xl border border-gray-300 px-4 py-2.5 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-        >
-          ← חזרה לדף הבית
-        </button>
-      </div>
-    )
+    return <NotFound message="לוח שמירה לא נמצא." onHome={() => navigate('/')} />
   }
 
   // Build WhatsApp text using current (possibly edited) name
@@ -136,27 +131,9 @@ export default function ResultScreen() {
     setIsEditing(false)
   }
 
-  function handleCancelEdit() {
-    setIsEditing(false)
-  }
-
   function handleRevertToOriginal() {
     if (!schedule) return
     updateScheduleCustomText(schedule.id, undefined)
-  }
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(displayedText)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
-    } catch {
-      // clipboard not available
-    }
-  }
-
-  function handleWhatsApp() {
-    window.open(`https://wa.me/?text=${encodeURIComponent(displayedText)}`, '_blank')
   }
 
   function handleBack() {
@@ -191,6 +168,7 @@ export default function ResultScreen() {
         {editingName ? (
           <input
             ref={nameInputRef}
+            aria-label="שם הסבב"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={commitName}
@@ -202,7 +180,7 @@ export default function ResultScreen() {
               }
             }}
             autoFocus
-            className="w-full rounded-xl bg-gray-200 px-3 py-1.5 text-xl font-bold text-gray-900 outline-none ring-2 ring-blue-500 dark:bg-gray-700 dark:text-gray-100"
+            className={`${inputClass} text-xl font-bold`}
           />
         ) : (
           <button
@@ -210,183 +188,124 @@ export default function ResultScreen() {
               setEditingName(true)
               setTimeout(() => nameInputRef.current?.select(), 0)
             }}
-            className="text-right text-xl font-bold text-gray-900 underline-offset-2 hover:underline dark:text-gray-100"
+            className="-mx-2 flex min-h-11 max-w-full items-center gap-2 rounded-xl px-2 text-start text-xl font-bold text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             title="לחץ לשינוי שם"
           >
-            🔒 {name}
+            <span className="min-w-0 break-words">{name}</span>
+            <Pencil aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
           </button>
         )}
-        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{formatDate(schedule.date)}</p>
+        <p className="mt-1 text-sm text-fg-muted">{formatDate(schedule.date)}</p>
       </div>
 
-      {/* WhatsApp preview */}
-      <div className="mb-4">
-        <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-          תצוגה מקדימה - כך זה ייראה בווטסאפ
-        </p>
-        <div className="relative">
-          {!isEditing && (
-            <button
-              onClick={() => {
-                setEditDraft(displayedText)
-                setIsEditing(true)
-              }}
-              aria-label="ערוך טקסט"
-              className="absolute top-2 left-2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-gray-200/80 text-lg active:bg-gray-300 dark:bg-gray-700/80 dark:active:bg-gray-600"
-            >
-              ✏️
-            </button>
-          )}
-          {isEditing ? (
-            <textarea
-              value={editDraft}
-              onChange={(e) => setEditDraft(e.target.value)}
-              dir="rtl"
-              className="w-full whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200 min-h-[200px] outline-none ring-2 ring-blue-500 resize-none"
-            />
-          ) : (
-            <pre
-              className="whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4 text-sm font-sans text-gray-800 dark:bg-gray-800/80 dark:text-gray-200"
-              dir="rtl"
-            >
-              {displayedText}
-            </pre>
-          )}
-        </div>
-
-        {/* Edit action buttons */}
-        {isEditing && (
-          <div className="mt-2 flex gap-2">
-            <button
-              onClick={handleAcceptEdit}
-              className="flex-1 min-h-[44px] rounded-2xl bg-green-600 py-2.5 text-sm font-semibold text-white active:bg-green-700"
-            >
-              אשר
-            </button>
-            <button
-              onClick={handleCancelEdit}
-              className="flex-1 min-h-[44px] rounded-2xl border border-gray-300 py-2.5 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-            >
-              בטל
-            </button>
-          </div>
-        )}
-
-        {/* Revert to original button */}
-        {!isEditing && schedule.customWhatsAppText && (
-          <button
-            onClick={handleRevertToOriginal}
-            className="mt-2 min-h-[44px] w-full rounded-2xl border border-gray-300 py-2.5 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-          >
-            ↩ חזור לטקסט המקורי
-          </button>
-        )}
-      </div>
-
-      {/* WhatsApp buttons */}
-      <div className="mb-3 flex gap-3">
-        <button
-          onClick={handleCopy}
-          className={`flex-1 rounded-2xl py-3 text-sm font-semibold transition-colors ${
-            copied
-              ? 'bg-green-700 text-white'
-              : 'bg-gray-200 text-gray-900 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:active:bg-gray-600'
-          }`}
-        >
-          {copied ? '✓ הועתק!' : '📋 העתק לוואצאפ'}
-        </button>
-        <button
-          onClick={handleWhatsApp}
-          className="flex-1 rounded-2xl bg-green-600 py-3 text-sm font-semibold text-white active:bg-green-700"
-        >
-          📤 שלח בוואצאפ
-        </button>
-      </div>
-
-      {/* Unite lists — available on every schedule */}
-      <button
-        onClick={() => {
-          if (schedule.parentScheduleId) {
-            setShowUniteModal(true)
-          } else {
-            navigate(`/schedule/${schedule.id}/unite-picker`)
-          }
+      <WhatsAppPreview
+        caption="תצוגה מקדימה - כך זה ייראה בווטסאפ"
+        text={displayedText}
+        isEditing={isEditing}
+        editDraft={editDraft}
+        onEditDraftChange={setEditDraft}
+        isCustomized={Boolean(schedule.customWhatsAppText)}
+        onStartEdit={() => {
+          setEditDraft(displayedText)
+          setIsEditing(true)
         }}
-        className="mb-3 w-full rounded-2xl bg-purple-600 py-3 text-sm font-semibold text-white active:bg-purple-700"
-      >
-        🔗 איחוד רשימות
-      </button>
+        onConfirmEdit={handleAcceptEdit}
+        onCancelEdit={() => setIsEditing(false)}
+        onRevert={handleRevertToOriginal}
+      />
+
+      <div className="flex flex-col gap-3">
+        <Button
+          variant="secondary"
+          fullWidth
+          icon={Repeat}
+          onClick={() => navigate(`/schedule/${schedule.id}/continue`)}
+        >
+          המשך סבב
+        </Button>
+        {/* Unite lists — available on every schedule */}
+        <Button
+          variant="secondary"
+          fullWidth
+          icon={Link2}
+          onClick={() => {
+            if (schedule.parentScheduleId) {
+              setShowUniteModal(true)
+            } else {
+              navigate(`/schedule/${schedule.id}/unite-picker`)
+            }
+          }}
+        >
+          איחוד רשימות
+        </Button>
+        {/* Back — navigates based on how the schedule was created */}
+        <Button variant="ghost" fullWidth icon={Pencil} onClick={handleBack}>
+          חזרה לעריכה
+        </Button>
+      </div>
 
       {/* Modal — continued round union target selection */}
       {showUniteModal && (
         <Modal onClose={() => setShowUniteModal(false)} title="בחר רשימה לאיחוד">
-          <button
-            onClick={() => {
-              setShowUniteModal(false)
-              navigate(`/schedule/${schedule.id}/unite/${schedule.parentScheduleId}`)
-            }}
-            className="mb-2 min-h-[44px] w-full rounded-2xl bg-purple-600 py-3 text-sm font-semibold text-white active:bg-purple-700"
-          >
-            איחוד עם הרשימה הקודמת
-          </button>
-          <button
-            onClick={() => {
-              setShowUniteModal(false)
-              navigate(`/schedule/${schedule.id}/unite-picker`)
-            }}
-            className="mb-2 min-h-[44px] w-full rounded-2xl border border-purple-400 py-3 text-sm font-semibold text-purple-700 active:bg-purple-50 dark:border-purple-500 dark:text-purple-400 dark:active:bg-purple-900/20"
-          >
-            איחוד עם רשימה אחרת
-          </button>
-          <button
-            onClick={() => setShowUniteModal(false)}
-            className="min-h-[44px] w-full rounded-2xl py-3 text-sm text-gray-500 dark:text-gray-400"
-          >
-            ביטול
-          </button>
+          <div className="flex flex-col gap-3">
+            <Button
+              fullWidth
+              onClick={() => {
+                setShowUniteModal(false)
+                navigate(`/schedule/${schedule.id}/unite/${schedule.parentScheduleId}`)
+              }}
+            >
+              איחוד עם הרשימה הקודמת
+            </Button>
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                setShowUniteModal(false)
+                navigate(`/schedule/${schedule.id}/unite-picker`)
+              }}
+            >
+              איחוד עם רשימה אחרת
+            </Button>
+            <Button variant="ghost" fullWidth onClick={() => setShowUniteModal(false)}>
+              ביטול
+            </Button>
+          </div>
         </Modal>
       )}
-
-      {/* Continue round */}
-      <button
-        onClick={() => navigate(`/schedule/${schedule.id}/continue`)}
-        className="mb-3 w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:bg-blue-700"
-      >
-        ↩ המשך סבב
-      </button>
-
-      {/* Back — navigates based on how the schedule was created */}
-      <button
-        onClick={handleBack}
-        className="w-full rounded-2xl border border-gray-300 py-3 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-      >
-        ← חזרה לעריכה
-      </button>
 
       {/* Back guard modal — shown when custom text exists */}
       {showBackGuardModal && (
         <Modal onClose={() => setShowBackGuardModal(false)} title="עריכת רשימה שנערכה ידנית">
-          <p className="mb-4 text-sm text-gray-700 dark:text-gray-300">
+          <p className="mb-5 text-base text-fg-muted">
             ערכת את הרשימה ידנית ולא ניתן להשתמש בגרסה זו לעריכת הרשימה. מה אתה מעדיף?
           </p>
-          <button
-            onClick={() => setShowBackGuardModal(false)}
-            className="mb-2 min-h-[44px] w-full rounded-2xl border border-gray-300 py-2.5 text-sm text-gray-700 active:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:active:bg-gray-800"
-          >
-            אני רוצה להישאר עם הטקסט שערכתי
-          </button>
-          <button
-            onClick={() => {
-              updateScheduleCustomText(schedule.id, undefined)
-              setShowBackGuardModal(false)
-              doBack()
-            }}
-            className="min-h-[44px] w-full rounded-2xl bg-red-600 py-2.5 text-sm font-semibold text-white active:bg-red-700"
-          >
-            מעדיף למחוק את השינויים שלי ולערוך את הרשימה
-          </button>
+          <div className="flex flex-col gap-3">
+            <Button
+              variant="secondary"
+              fullWidth
+              className="py-2"
+              onClick={() => setShowBackGuardModal(false)}
+            >
+              אני רוצה להישאר עם הטקסט שערכתי
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              className="py-2"
+              onClick={() => {
+                updateScheduleCustomText(schedule.id, undefined)
+                setShowBackGuardModal(false)
+                doBack()
+              }}
+            >
+              מעדיף למחוק את השינויים שלי ולערוך את הרשימה
+            </Button>
+          </div>
         </Modal>
       )}
+
+      <ShareBar text={displayedText} />
     </div>
   )
 }

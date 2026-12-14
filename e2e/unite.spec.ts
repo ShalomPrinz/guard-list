@@ -43,7 +43,7 @@ test.describe('unite lists', () => {
     })
 
     await page.goto('/schedule/s-b/result')
-    await page.getByRole('button', { name: '🔗 איחוד רשימות' }).click()
+    await page.getByRole('button', { name: 'איחוד רשימות' }).click()
     await expect(page).toHaveURL(/\/schedule\/s-b\/unite-picker$/)
     await expect(page.getByRole('heading', { name: 'בחר רשימה לאיחוד' })).toBeVisible()
 
@@ -62,7 +62,7 @@ test.describe('unite lists', () => {
     await expect(page).toHaveURL(/\/schedule\/s-b\/unite\/s-a$/)
     // Name and quote come from the earlier-created list; each station merges by time and
     // a station only the later list has comes last.
-    await expect(page.getByRole('heading', { name: '🔒 סבב א' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'סבב א' })).toBeVisible()
     await expect(page.getByText('רשימה מאוחדת')).toBeVisible()
     const united = [
       '🔒 סבב א',
@@ -87,10 +87,10 @@ test.describe('unite lists', () => {
     await page.getByRole('textbox').fill('רשימה מאוחדת ערוכה')
     await page.getByRole('button', { name: 'אשר', exact: true }).click()
     await expectWhatsApp(page, 'רשימה מאוחדת ערוכה')
-    await page.getByRole('button', { name: '📋 העתק לוואצאפ' }).click()
-    await expect(page.getByRole('button', { name: '✓ הועתק!' })).toBeVisible()
+    await page.getByRole('button', { name: 'העתק לוואצאפ' }).click()
+    await expect(page.getByRole('button', { name: 'הועתק!' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('רשימה מאוחדת ערוכה')
-    await page.getByRole('button', { name: '↩ חזור לטקסט המקורי' }).click()
+    await page.getByRole('button', { name: 'חזור לטקסט המקורי' }).click()
     await expectWhatsApp(page, united)
 
     // The united list is never saved: an edit is gone after a reload.
@@ -112,7 +112,7 @@ test.describe('unite lists', () => {
     })
 
     await page.goto('/schedule/s-b/result')
-    const unite = page.getByRole('button', { name: '🔗 איחוד רשימות' })
+    const unite = page.getByRole('button', { name: 'איחוד רשימות' })
     const dialog = page.getByRole('dialog')
     await unite.click()
     await expect(dialog.getByRole('heading', { name: 'בחר רשימה לאיחוד' })).toBeVisible()

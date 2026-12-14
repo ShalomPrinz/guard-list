@@ -21,8 +21,9 @@ Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a sched
 
 ## Results
 
-- **ResultScreen:** the WhatsApp text in one `<pre>` (never a second rendering of the same data), "📋 העתק לוואצאפ" and a WhatsApp share link, ✏️ (`aria-label="ערוך טקסט"`) for an inline edit saved as `customWhatsAppText` with "↩ חזור לטקסט המקורי" to drop it. "← חזרה לעריכה" asks whether to keep or delete a custom text first, then returns to Step4 or ShortListStep2, rebuilding the session from the schedule when none is active. Continue round and "איחוד רשימות" (shortcut to the parent for a continued round, otherwise the newest-first searchable picker).
-- **UniteScreen:** the merged text of two schedules, never saved, same edit UX in local state.
+- **ResultScreen:** the round name (tap to rename) and date, then the WhatsApp text in one `<pre>` (never a second rendering of the same data) in the shared `WhatsAppPreview`: a pencil `IconButton` ("ערוך טקסט") for an inline edit saved as `customWhatsAppText`, with "חזור לטקסט המקורי" to drop it. Below it "המשך סבב", "איחוד רשימות" (shortcut to the parent for a continued round, otherwise the newest-first searchable picker) and "חזרה לעריכה", which asks whether to keep or delete a custom text first, then returns to Step4 or ShortListStep2, rebuilding the session from the schedule when none is active. The `ShareBar` at the bottom holds "העתק לוואצאפ" and "שלח בוואצאפ".
+- **ContinueRoundScreen:** new round name, and a planned/actual start choice only when stations end at different times; "התחל סבב" in the bottom bar opens Step 1.
+- **UniteScreen:** the merged text of two schedules, never saved, same `WhatsAppPreview` and `ShareBar` with the edit in local state.
 - **StandbyScreen:** one commander, any number of warriors, WhatsApp text; nothing is saved.
 - **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים"; a row opens ParticipantHistoryScreen.
 

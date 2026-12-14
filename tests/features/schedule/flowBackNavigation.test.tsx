@@ -97,7 +97,7 @@ async function runFullWizard(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('צור לוח שמירה'))
   // Wait for result screen
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: /🔒/ })).toBeTruthy()
+    expect(screen.getByTitle('לחץ לשינוי שם')).toBeTruthy()
   })
 }
 
@@ -110,13 +110,13 @@ afterEach(() => {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('Back navigation — new schedule result screen', () => {
-  it('shows "← חזרה לעריכה" button when session is active after creation', async () => {
+  it('shows "חזרה לעריכה" button when session is active after creation', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     renderFullApp()
     await runFullWizard(user)
 
-    expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
+    expect(screen.getByText('חזרה לעריכה')).toBeTruthy()
   })
 
   it('back from new schedule result returns to step4 (post-create editing)', async () => {
@@ -125,21 +125,21 @@ describe('Back navigation — new schedule result screen', () => {
     renderFullApp()
     await runFullWizard(user)
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
 
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
   })
 })
 
 describe('Back navigation — continuation result screen', () => {
-  it('shows "← חזרה לעריכה" button for a continuation schedule', async () => {
+  it('shows "חזרה לעריכה" button for a continuation schedule', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     addSchedule(makeSchedule())
     renderFullApp('/schedule/sched1/continue')
 
     // Complete the continuation wizard (now goes through Step1 first)
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
     await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
@@ -148,7 +148,7 @@ describe('Back navigation — continuation result screen', () => {
     await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
-      expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
+      expect(screen.getByText('חזרה לעריכה')).toBeTruthy()
     })
   })
 
@@ -158,7 +158,7 @@ describe('Back navigation — continuation result screen', () => {
     addSchedule(makeSchedule())
     renderFullApp('/schedule/sched1/continue')
 
-    await user.click(screen.getByText('התחל סבב →'))
+    await user.click(screen.getByText('התחל סבב'))
     await user.click(screen.getByText('הבא')) // Step1 → Step2
     await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
@@ -167,10 +167,10 @@ describe('Back navigation — continuation result screen', () => {
     await user.click(screen.getByText('צור לוח שמירה'))
 
     await waitFor(() => {
-      expect(screen.getByText('← חזרה לעריכה')).toBeTruthy()
+      expect(screen.getByText('חזרה לעריכה')).toBeTruthy()
     })
 
-    await user.click(screen.getByText('← חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה לעריכה'))
 
     // Should be at step4 (session is still alive)
     expect(screen.getByText('סקירה ועריכה')).toBeTruthy()

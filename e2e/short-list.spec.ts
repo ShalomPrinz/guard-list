@@ -63,7 +63,7 @@ test.describe('short list', () => {
       .toBe(true)
 
     // Back returns to the short-list step 2 with the values used.
-    await page.getByRole('button', { name: '← חזרה לעריכה' }).click()
+    await page.getByRole('button', { name: 'חזרה לעריכה' }).click()
     await expect(page).toHaveURL(/\/short-list\/step2$/)
     await expect(minutes).toHaveValue('45')
     await expect(perStation).toHaveValue('2')
@@ -83,7 +83,7 @@ test.describe('short list', () => {
 
     // A reload drops the in-memory short-list session, as reopening it from history does.
     await page.reload()
-    await page.getByRole('button', { name: '← חזרה לעריכה' }).click()
+    await page.getByRole('button', { name: 'חזרה לעריכה' }).click()
     await expect(page.getByRole('heading', { name: 'הגדרת רשימה קצרה' })).toBeVisible()
     await expect(page.getByRole('spinbutton').nth(0)).toHaveValue('45')
     await expect(page.getByText('סך הכל: 4 חיילים')).toBeVisible()
