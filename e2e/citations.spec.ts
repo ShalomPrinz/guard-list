@@ -6,7 +6,7 @@ test.describe('citations', () => {
     await page.goto('/citations')
     await expect(page.getByText('אין ציטוטים עדיין.')).toBeVisible()
 
-    await page.getByRole('button', { name: '+ הוסף ציטוט' }).click()
+    await page.getByRole('button', { name: 'הוסף ציטוט', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'ציטוט חדש' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'שמור' })).toBeDisabled()
@@ -116,8 +116,8 @@ test.describe('citations', () => {
     await expect(cards).toHaveCount(3)
     await loadMore.click()
     await expect(cards).not.toHaveCount(3)
-    // Bringing the add button into view brings the section's scroll sentinel with it.
-    await page.getByRole('button', { name: '+ הוסף ציטוט' }).scrollIntoViewIfNeeded()
+    // Scrolling to the page's end brings the section's scroll sentinel into view.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await expect(cards).toHaveCount(15)
     await expect(loadMore).toBeHidden()
   })

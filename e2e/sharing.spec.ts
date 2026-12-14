@@ -216,7 +216,7 @@ test.describe('sharing group', () => {
 
     const p = partner.page
     await p.goto('/citations')
-    await p.getByRole('button', { name: '+ הוסף ציטוט' }).click()
+    await p.getByRole('button', { name: 'הוסף ציטוט', exact: true }).click()
     await p.getByPlaceholder('הכנס טקסט ציטוט...').fill('ציטוט חדש מהשותף')
     await p.getByPlaceholder('שם המחבר...').fill('רונית לוי')
     await p.getByRole('button', { name: 'שמור' }).click()
@@ -326,12 +326,12 @@ test.describe('guest link', () => {
     await page.goto('/sharing-center')
     const guestUrl = new URL(`/guest/${user}`, page.url()).href
 
-    await page.getByRole('button', { name: '📋 העתק קישור' }).click()
-    await expect(page.getByRole('button', { name: '✓ הועתק!' })).toBeVisible()
+    await page.getByRole('button', { name: 'העתק קישור' }).click()
+    await expect(page.getByRole('button', { name: 'הועתק!' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(guestUrl)
 
     const popupPromise = page.waitForEvent('popup')
-    await page.getByRole('button', { name: '📤 שתף בוואטסאפ' }).click()
+    await page.getByRole('button', { name: 'שתף בוואצאפ' }).click()
     const popup = await popupPromise
     await popup.waitForURL(/^https:\/\/wa\.me\//)
     expect(new URL(popup.url()).searchParams.get('text')).toBe(guestUrl)

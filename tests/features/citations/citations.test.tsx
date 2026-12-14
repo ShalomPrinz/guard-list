@@ -183,7 +183,7 @@ describe('CitationsScreen', () => {
     const user = userEvent.setup()
     renderCitations()
 
-    await user.click(screen.getByText('+ הוסף ציטוט'))
+    await user.click(screen.getByText('הוסף ציטוט'))
     await user.type(screen.getByPlaceholderText('הכנס טקסט ציטוט...'), 'ציטוט חדש')
     await user.type(screen.getByPlaceholderText('שם המחבר...'), 'יוסי ישראלי')
     await user.click(screen.getByText('שמור'))
@@ -198,7 +198,7 @@ describe('CitationsScreen', () => {
     const user = userEvent.setup()
     renderCitations()
 
-    await user.click(screen.getByText('+ הוסף ציטוט'))
+    await user.click(screen.getByText('הוסף ציטוט'))
     await user.type(screen.getByPlaceholderText('שם המחבר...'), 'יוסי ישראלי')
 
     expect(screen.getByText(/יוצג כ:/)).toBeTruthy()
@@ -209,7 +209,7 @@ describe('CitationsScreen', () => {
     const user = userEvent.setup()
     renderCitations()
 
-    await user.click(screen.getByText('+ הוסף ציטוט'))
+    await user.click(screen.getByText('הוסף ציטוט'))
     const authorInput = screen.getByPlaceholderText('שם המחבר...')
     await user.type(authorInput, 'יוסי ישראלי')
     await user.tab() // trigger blur

@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Check, Copy, Send } from 'lucide-react'
 import { getUsername } from '../../../services/userStorage'
+import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import { guestLinkUrl, whatsAppShareUrl } from '../logic/sharingCenter'
 
 export default function SharingGuestLinkCard() {
@@ -23,24 +26,21 @@ export default function SharingGuestLinkCard() {
   }
 
   return (
-    <div className="mb-4 rounded-2xl bg-white px-4 py-4 dark:bg-gray-800">
-      <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
-        קישור לטופס הוספת ציטוטים לאוסף שלך -
-      </h2>
-      <div className="flex gap-2">
-        <button
+    <Card className="mb-4">
+      <h2 className="mb-3 text-sm font-semibold text-fg">קישור לטופס הוספת ציטוטים לאוסף שלך</h2>
+      <div className="flex gap-3">
+        <Button
+          variant={linkCopied ? 'success' : 'secondary'}
+          icon={linkCopied ? Check : Copy}
           onClick={handleCopyGuestLink}
-          className={`min-h-[44px] flex-1 rounded-2xl py-3 text-sm font-semibold transition-colors ${linkCopied ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-900 active:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:active:bg-gray-600'}`}
+          className="flex-1"
         >
-          {linkCopied ? '✓ הועתק!' : '📋 העתק קישור'}
-        </button>
-        <button
-          onClick={handleShareWhatsApp}
-          className="min-h-[44px] flex-1 rounded-2xl bg-green-600 py-3 text-sm font-semibold text-white active:bg-green-700"
-        >
-          📤 שתף בוואטסאפ
-        </button>
+          {linkCopied ? 'הועתק!' : 'העתק קישור'}
+        </Button>
+        <Button variant="success" icon={Send} onClick={handleShareWhatsApp} className="flex-1">
+          שתף בוואצאפ
+        </Button>
       </div>
-    </div>
+    </Card>
   )
 }
