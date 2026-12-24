@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { upsertSchedule } from '../../schedule/storage/schedules'
+import { addMinutesToTime } from '../../schedule/logic/scheduling'
 import { recordShift } from '../../statistics/storage/statistics'
 import { useShortListWizard } from '../ShortListWizardContext'
 import { generateShortListSchedule } from '../logic/shortListGeneration'
-import { Check, X } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
@@ -17,7 +18,6 @@ export default function ShortListStep2() {
   const navigate = useNavigate()
   const {
     session,
-    clearSession,
     setStartTime: setContextStartTime,
     setMinutesPerWarrior: setContextMinutesPerWarrior,
     setNumberOfWarriors: setContextNumberOfWarriors,
@@ -154,6 +154,9 @@ export default function ShortListStep2() {
   }
 
   const totalWarriors = (parseInt(numberOfWarriorsStr, 10) || 0) * session.stations.length
+  const listMinutes =
+    (parseInt(minutesPerWarriorStr, 10) || 0) * (parseInt(numberOfWarriorsStr, 10) || 0)
+  const listEnd = addMinutesToTime(startTime, listMinutes).time
 
   return (
     <Screen>
@@ -173,6 +176,7 @@ export default function ShortListStep2() {
           onChange={(e) => handleSetMinutesPerWarrior(e.target.value)}
           onFocus={(e) => e.target.select()}
           error={minutesError}
+          hint={listMinutes > 0 ? `הרשימה תסתיים ב-${listEnd}` : undefined}
         />
 
         <Field
@@ -183,7 +187,11 @@ export default function ShortListStep2() {
           onChange={(e) => handleSetNumberOfWarriors(e.target.value)}
           onFocus={(e) => e.target.select()}
           error={numberOfWarriorsError}
-          hint={session.stations.length ? `סך הכל: ${totalWarriors} חיילים` : undefined}
+          hint={
+            session.stations.length
+              ? `סך הכל: ${totalWarriors} חיילים מתוך ${availableCount} זמינים`
+              : undefined
+          }
         />
       </div>
 
@@ -191,14 +199,11 @@ export default function ShortListStep2() {
         <Button
           variant="secondary"
           size="lg"
-          icon={X}
+          icon={ChevronRight}
           className="flex-1"
-          onClick={() => {
-            clearSession()
-            navigate('/')
-          }}
+          onClick={() => navigate(`/short-list/step1/${session.groupId}`)}
         >
-          ביטול
+          חזרה
         </Button>
         <Button
           size="lg"

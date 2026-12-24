@@ -48,7 +48,7 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 | `WhatsAppPreview`                                      | The generated WhatsApp text in a `<pre>` with a "ערוך טקסט" pencil, an inline textarea with "אשר"/"בטל", and "חזור לטקסט המקורי" while `isCustomized`. State stays in the screen.                                                                        |
 | `ShareBar`                                             | A `BottomBar` with "העתק לוואצאפ" (turns into "הועתק!" for 2.5s) and the wider "שלח בוואצאפ" (opens wa.me); takes the final `text`; `disabled` while there is nothing to share.                                                                          |
 | `Modal`                                                | `title`, `footer` (the actions, always in view under the scrolling body) and `size`, by the rule [below](#how-tall).                                                                                                                                     |
-| `ConfirmDialog`, `Spinner`, `TimePicker`, `DragHandle` | `TimePicker` takes a `label` for its accessible name; `DragHandle` is a 44px grip icon. As in [ARCHITECTURE](ARCHITECTURE.md#ui-rules).                                                                                                                  |
+| `ConfirmDialog`, `Spinner`, `TimePicker`, `DragHandle` | `TimePicker` takes a `label` for its accessible name and `invalid` for the red border of a failed field; `DragHandle` is a 44px grip icon. As in [ARCHITECTURE](ARCHITECTURE.md#ui-rules).                                                               |
 
 `Button` exports `focusRing`, the shared keyboard focus style, for a one-off control such as Home's shortcut tiles.
 

@@ -65,7 +65,7 @@ test.describe('step 1 — stations', () => {
     await expectStep(page, 2)
     await expect(page.getByText('עמדה 1', { exact: true })).toBeVisible()
     await expect(page.getByText('ש.ג', { exact: true })).toBeVisible()
-    await expect(page.getByText('× 1 שומרים', { exact: true })).toHaveCount(2)
+    await expect(page.getByText('1 שומרים', { exact: true })).toHaveCount(2)
   })
 })
 
@@ -159,6 +159,9 @@ test.describe('step 3 — order', () => {
     const handles = page.getByRole('button', { name: 'גרור', exact: true })
     await drag(page, handles.nth(2), handles.nth(0))
     await expect(names).toHaveText([third, first, second])
+    // Each row shows the hour its place means, the same ones Step 4 opens with.
+    const hours = page.getByText(/^\d{2}:\d{2}$/)
+    await expect(hours).toHaveText(['20:00', '21:00', '22:00'])
 
     await next(page)
     await expectStep(page, 4)
@@ -182,27 +185,28 @@ test.describe('step 3 — order', () => {
     // The home member waits in "לא משובצים"; everyone on base is in the station.
     await expect(page.getByText('לא משובצים', { exact: true })).toBeVisible()
     const all = namesText(page, [...TRIO, 'דני'])
+    const sendHome = page.getByRole('button', { name: 'הביתה', exact: true })
     const baseToggles = page.getByRole('button', { name: 'בסיס', exact: true })
     const homeToggles = page.getByRole('button', { name: 'בית', exact: true })
     await expect(all.last()).toHaveText('דני')
-    await expect(baseToggles).toHaveCount(3)
+    await expect(sendHome).toHaveCount(3)
     await expect(homeToggles).toHaveCount(1)
 
-    await page.getByRole('button', { name: 'ערבב', exact: true }).click()
+    await page.getByRole('button', { name: 'ערבב סדר', exact: true }).click()
     await page.getByRole('button', { name: 'הגרלה מחדש', exact: true }).click()
     const order = await readOrder(all, 4)
     expect([...order.slice(0, 3)].sort()).toEqual([...TRIO].sort())
     expect(order[3]).toBe('דני')
 
-    // Marking a station warrior as home moves them out and lengthens everyone else's shift.
-    await baseToggles.first().click()
+    // Sending a station warrior home moves them out and lengthens everyone else's shift.
+    await sendHome.first().click()
     await expect(homeToggles).toHaveCount(2)
     await expect(page.getByText('זמן שמירה לכל לוחם: 90 דקות', { exact: true })).toBeVisible()
 
     // ✕ moves a warrior out too, still marked as on base.
     await page.getByRole('button', { name: 'הסר', exact: true }).first().click()
     await expect(all).toHaveText([order[2], 'דני', order[0], order[1]])
-    await expect(baseToggles).toHaveCount(2)
+    await expect(baseToggles).toHaveCount(1)
     await expect(page.getByText('זמן שמירה לכל לוחם: 180 דקות', { exact: true })).toBeVisible()
 
     await next(page)

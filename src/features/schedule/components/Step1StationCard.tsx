@@ -1,6 +1,7 @@
 import type { Schedule } from '../../../shared/types'
-import Card from '../../../shared/ui/Card'
-import Field from '../../../shared/ui/Field'
+import { useId } from 'react'
+import { inputClass } from '../../../shared/ui/Field'
+import { cn } from '../../../shared/ui/cn'
 import type { NewStationTime, StationForm } from '../logic/stationForms'
 import Step1NewStationStartTime from './Step1NewStationStartTime'
 
@@ -15,6 +16,7 @@ interface Props {
   onStartTimeChange: (sel: NewStationTime) => void
 }
 
+/** One station's row in the names card: its number beside the name, and a new station's start time. */
 export default function Step1StationCard({
   station,
   index,
@@ -25,14 +27,21 @@ export default function Step1StationCard({
   onNameChange,
   onStartTimeChange,
 }: Props) {
+  const inputId = useId()
   return (
-    <Card>
-      <Field
-        label={`עמדה ${index + 1}`}
-        value={station.name}
-        onChange={(e) => onNameChange(e.target.value)}
-        placeholder={`עמדה ${index + 1}`}
-      />
+    <div>
+      <div className="flex items-center gap-3">
+        <label htmlFor={inputId} className="w-16 shrink-0 text-sm font-medium text-fg">
+          {`עמדה ${index + 1}`}
+        </label>
+        <input
+          id={inputId}
+          value={station.name}
+          onChange={(e) => onNameChange(e.target.value)}
+          placeholder={`עמדה ${index + 1}`}
+          className={cn(inputClass, 'min-w-0 flex-1')}
+        />
+      </div>
 
       {isNewStation && (
         <Step1NewStationStartTime
@@ -43,6 +52,6 @@ export default function Step1StationCard({
           onChange={onStartTimeChange}
         />
       )}
-    </Card>
+    </div>
   )
 }

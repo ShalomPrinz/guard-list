@@ -4,7 +4,7 @@ import { useSchedule } from '../hooks/useSchedules'
 import { parseTimeToMinutes } from '../logic/scheduling'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import type { ScheduleStation } from '../../../shared/types'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Clock } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Field from '../../../shared/ui/Field'
@@ -145,7 +145,9 @@ export default function ContinueRoundScreen() {
     {
       value: 'actual' as const,
       title: 'זמן סיום בפועל לכל עמדה',
-      hint: 'כל עמדה מתחילה מהשעה שבה סיימה בפועל',
+      hint: schedule.stations
+        .map((st) => `${st.stationName} ${stationActualEnd(st)?.time ?? plannedEndTime}`)
+        .join(' · '),
     },
   ]
 
@@ -159,6 +161,13 @@ export default function ContinueRoundScreen() {
         onChange={(e) => setRoundName(e.target.value)}
         className="mb-6"
       />
+
+      {!stationsHaveDifferentEnds && plannedEndTime && (
+        <p className="flex items-center gap-2 text-base text-fg">
+          <Clock aria-hidden className="h-5 w-5 shrink-0 text-accent" />
+          מתחיל ב-{plannedEndTime}, כשהסבב הקודם מסתיים
+        </p>
+      )}
 
       {/* End time mode — only when stations finish at different times */}
       {stationsHaveDifferentEnds && (

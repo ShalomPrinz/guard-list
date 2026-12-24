@@ -193,7 +193,10 @@ test.describe('step 4 — review', () => {
     await seed(page, { groups: [group('מחלקה א', TRIO, 'g1')] })
     await toStep4(page, { end: '23:00' })
     await page.getByPlaceholder('רשימת שמירה').fill('סבב לילה')
+    await page.getByRole('button', { name: 'ללא ציטוט, הקש להוספה' }).click()
+    await expect(page.getByPlaceholder('הוסף ציטוט...')).toBeInViewport()
     await page.getByPlaceholder('הוסף ציטוט...').fill('שומר ישראל')
+    await expect(page.getByRole('button', { name: 'ציטוט: שומר ישראל' })).toBeAttached()
 
     await back(page)
     await expectStep(page, 3)
@@ -213,9 +216,9 @@ test.describe('step 4 — review', () => {
     await setTime(page, 1, '22:00')
     await next(page)
     await expectStep(page, 3)
-    const baseToggles = page.getByRole('button', { name: 'בסיס', exact: true })
-    await baseToggles.first().click()
-    await baseToggles.first().click()
+    const sendHome = page.getByRole('button', { name: 'הביתה', exact: true })
+    await sendHome.first().click()
+    await sendHome.first().click()
     await expect(page.getByText('גרור שומר לכאן', { exact: true })).toBeVisible()
     await next(page)
 

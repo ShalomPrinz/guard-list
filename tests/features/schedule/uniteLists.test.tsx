@@ -397,7 +397,6 @@ describe('UniteScreen — merge logic with two selected schedules', () => {
     upsertSchedule(childSchedule)
     renderUniteScreen('child1', 'parent1')
 
-    // Quote appears in both <pre> (WhatsApp text) and the styled quote card
     const preText = document.querySelector('pre')?.textContent ?? ''
     expect(preText).toContain('ציטוט מהאבא')
     expect(preText).not.toContain('ציטוט מהבן')

@@ -8,6 +8,8 @@ interface TimePickerProps {
   className?: string
   /** Accessible name of the picker, since a visible label beside it isn't linked to it. */
   label?: string
+  /** Marks the picker as the field that failed validation. */
+  invalid?: boolean
 }
 
 // True on touch-primary devices (Android/iOS); false on mouse-primary (desktop)
@@ -95,7 +97,13 @@ function Spinner({ value, min, max, onChange, 'aria-label': ariaLabel }: Spinner
 
 // ─── TimePicker ───────────────────────────────────────────────────────────────
 
-export default function TimePicker({ value, onChange, className, label }: TimePickerProps) {
+export default function TimePicker({
+  value,
+  onChange,
+  className,
+  label,
+  invalid,
+}: TimePickerProps) {
   const [hours, minutes] = parseHHMM(value)
 
   const emit = useCallback(
@@ -113,7 +121,13 @@ export default function TimePicker({ value, onChange, className, label }: TimePi
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className={cn(inputClass, 'dark:[color-scheme:dark]', className)}
+        aria-invalid={invalid || undefined}
+        className={cn(
+          inputClass,
+          'dark:[color-scheme:dark]',
+          invalid && '!border-danger',
+          className,
+        )}
       />
     )
   }
@@ -124,7 +138,11 @@ export default function TimePicker({ value, onChange, className, label }: TimePi
       dir="ltr"
       role="group"
       aria-label={label}
-      className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30"
+      aria-invalid={invalid || undefined}
+      className={cn(
+        'inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30',
+        invalid && '!border-danger',
+      )}
     >
       <Spinner
         value={hours}
