@@ -1,11 +1,26 @@
 import { describe, it, expect } from 'vitest'
 import {
   addDaysToDate,
+  typedStartDate,
   shuffleArray,
   buildStationSchedule,
   formatScheduleForWhatsApp,
 } from './generateSchedule'
 import type { Schedule } from '../../../shared/types'
+
+describe('typedStartDate', () => {
+  const round = { date: '2026-03-10', startTime: '22:00' }
+
+  it('puts an hour earlier than the round start on the next day', () => {
+    expect(typedStartDate('00:30', round)).toBe('2026-03-11')
+    expect(typedStartDate('21:59', round)).toBe('2026-03-11')
+  })
+
+  it("keeps the round's date from its start hour on", () => {
+    expect(typedStartDate('22:00', round)).toBe('2026-03-10')
+    expect(typedStartDate('23:30', round)).toBe('2026-03-10')
+  })
+})
 
 // ─── addDaysToDate ─────────────────────────────────────────────────────────────
 

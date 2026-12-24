@@ -8,6 +8,7 @@ import type {
   WizardStation,
 } from '../../../shared/types'
 import { stationEnd } from './continueRound'
+import { typedStartDate } from './generateSchedule'
 
 export interface StationForm {
   id: string
@@ -178,7 +179,10 @@ export function buildWizardStations(
       const sel = newStationTimes[f.id]
       if (!sel || sel.type === 'custom') {
         startTime = sel?.time || continued.timeConfig.startTime
-        startDate = continued.date
+        startDate = typedStartDate(startTime, {
+          date: continued.date,
+          startTime: continued.timeConfig.startTime,
+        })
       } else if (parentSchedule) {
         const prevSt = parentSchedule.stations.find(
           (s) => s.stationConfigId === sel.stationConfigId,

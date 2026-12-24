@@ -1,5 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable'
-import { buildStationSchedule } from './generateSchedule'
+import { buildStationSchedule, typedStartDate } from './generateSchedule'
 import {
   parseTimeToMinutes,
   minutesToTime,
@@ -46,6 +46,7 @@ export interface ReviewStation {
 
 export interface TimingConfig {
   startTime?: string
+  startDate?: string
   endTime?: string
   roundingAlgorithm?: RoundingAlgorithm
   durationMode?: DurationMode
@@ -204,6 +205,15 @@ export function addItem(
   })
 }
 
+/** A station's start date once its hour is edited: unchanged keeps the date, else it follows the round's start. */
+export function timingStartDate(
+  station: Pick<ReviewStation, 'startTime' | 'startDate'>,
+  time: string,
+  round: { date: string; startTime: string },
+): string {
+  return time === station.startTime ? station.startDate : typedStartDate(time, round)
+}
+
 /** Applies the timing modal's settings to one station and recalculates its items. */
 export function applyTimingConfig(
   stations: ReviewStation[],
@@ -214,6 +224,7 @@ export function applyTimingConfig(
     if (st.stationConfigId !== stationId) return st
     const resolvedRounding = config.roundingAlgorithm ?? st.roundingAlgorithm
     const newStartTime = config.startTime ?? st.startTime
+    const newStartDate = config.startDate ?? st.startDate
     const newDurationMode = config.durationMode ?? st.durationMode
     const newConstantDuration = config.constantDurationMinutes ?? st.constantDurationMinutes
     const parts = st.items.map((it) => ({ name: it.name }))
@@ -223,6 +234,7 @@ export function applyTimingConfig(
         ...st,
         roundingAlgorithm: resolvedRounding,
         startTime: newStartTime,
+        startDate: newStartDate,
         durationMode: newDurationMode,
         constantDurationMinutes: newConstantDuration,
       }
@@ -231,7 +243,7 @@ export function applyTimingConfig(
       const recalculated = recalculateStationWithMode(
         parts,
         newStartTime,
-        st.startDate,
+        newStartDate,
         'constantDuration',
         newConstantDuration,
         resolvedRounding,
@@ -240,6 +252,7 @@ export function applyTimingConfig(
         ...st,
         items: toItems(recalculated, st.items, fallbackId),
         startTime: newStartTime,
+        startDate: newStartDate,
         roundingAlgorithm: resolvedRounding,
         durationMode: newDurationMode,
         constantDurationMinutes: newConstantDuration,
@@ -249,7 +262,7 @@ export function applyTimingConfig(
       const recalculated = recalculateStation(
         parts,
         newStartTime,
-        st.startDate,
+        newStartDate,
         config.endTime,
         resolvedRounding,
       )
@@ -257,6 +270,7 @@ export function applyTimingConfig(
         ...st,
         items: toItems(recalculated, st.items, fallbackId),
         startTime: newStartTime,
+        startDate: newStartDate,
         roundingAlgorithm: resolvedRounding,
         durationMode: 'endingHour',
         constantDurationMinutes: undefined,
@@ -266,8 +280,9 @@ export function applyTimingConfig(
 
     return {
       ...st,
-      items: recomputeTimes(st.items, newStartTime, st.startDate),
+      items: recomputeTimes(st.items, newStartTime, newStartDate),
       startTime: newStartTime,
+      startDate: newStartDate,
       roundingAlgorithm: resolvedRounding,
       durationMode: newDurationMode,
       constantDurationMinutes: newConstantDuration,
@@ -295,6 +310,7 @@ export function timingSessionUpdate(
     if (ws.config.id !== stationId) return ws
     const updated = { ...ws }
     if (config.startTime) updated.startTime = config.startTime
+    if (config.startDate) updated.startDate = config.startDate
     if (config.roundingAlgorithm) updated.roundingAlgorithm = config.roundingAlgorithm
     return updated
   })
@@ -418,6 +434,7 @@ export function toWizardStations(
       ...ws,
       participants: rs.items.map((item) => ({ name: item.name })),
       startTime: rs.startTime,
+      startDate: rs.startDate,
     }
   })
 }

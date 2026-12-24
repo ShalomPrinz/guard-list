@@ -10,12 +10,14 @@ import type { ReviewStation, TimingConfig } from '../logic/review'
 
 export default function ReviewStationCard({
   station,
+  round,
   onRename,
   onDurationChange,
   onAdd,
   onTimingConfigChange,
 }: {
   station: ReviewStation
+  round: { date: string; startTime: string }
   onRename: (id: string, name: string) => void
   onDurationChange: (id: string, stationId: string, minutes: number) => void
   onAdd: (stationId: string, name: string) => void
@@ -55,6 +57,7 @@ export default function ReviewStationCard({
       {timingModalOpen && (
         <StationTimingModal
           station={station}
+          round={round}
           onClose={() => setTimingModalOpen(false)}
           onSave={onTimingConfigChange}
         />

@@ -7,6 +7,7 @@ import {
   addItem,
   applyTimingConfig,
   timingSessionUpdate,
+  timingStartDate,
   moveAcrossStations,
   finalizeDrag,
   toWizardStations,
@@ -170,6 +171,12 @@ describe('applyTimingConfig', () => {
     expect(next[0].items.map((i) => i.startTime)).toEqual(['19:00', '20:00'])
   })
 
+  it('moves the items to the start date given with the hour', () => {
+    const next = applyTimingConfig(stations, 'a', { startTime: '00:30', startDate: '2026-03-11' })
+    expect(next[0]).toMatchObject({ startTime: '00:30', startDate: '2026-03-11' })
+    expect(next[0].items.map((i) => i.date)).toEqual(['2026-03-11', '2026-03-11'])
+  })
+
   it('keeps settings on an empty station', () => {
     const next = applyTimingConfig([station('c', [])], 'c', {
       startTime: '18:00',
@@ -180,11 +187,26 @@ describe('applyTimingConfig', () => {
   })
 })
 
+describe('timingStartDate', () => {
+  const st = station('a', ['דני'], { startTime: '01:00', startDate: '2026-03-11' })
+  const round = { date: '2026-03-10', startTime: '22:00' }
+
+  it('keeps the date while the hour is unchanged', () => {
+    expect(timingStartDate(st, '01:00', { ...round, startTime: '00:00' })).toBe('2026-03-11')
+  })
+
+  it("follows the round's start once the hour changes", () => {
+    expect(timingStartDate(st, '00:30', round)).toBe('2026-03-11')
+    expect(timingStartDate(st, '23:00', round)).toBe('2026-03-10')
+  })
+})
+
 describe('timingSessionUpdate', () => {
   it('writes the mode, duration, start time and rounding for one station', () => {
     const s = session({ stationConstantDurations: { a: 30, b: 20 } })
     const update = timingSessionUpdate(s, 'a', {
       startTime: '21:00',
+      startDate: '2026-03-11',
       roundingAlgorithm: 'round-up-5',
       durationMode: 'constantDuration',
       constantDurationMinutes: 50,
@@ -193,6 +215,7 @@ describe('timingSessionUpdate', () => {
     expect(update.stationConstantDurations).toEqual({ a: 50, b: 20 })
     expect(update.stations[0]).toMatchObject({
       startTime: '21:00',
+      startDate: '2026-03-11',
       roundingAlgorithm: 'round-up-5',
     })
     expect(update.stations[1]).toBe(s.stations[1])
@@ -267,6 +290,7 @@ describe('session and schedule mapping', () => {
   const stations = [
     station('a', ['דני', 'רון'], {
       startTime: '21:00',
+      startDate: '2026-03-11',
       durationMode: 'constantDuration',
       constantDurationMinutes: 40,
     }),
@@ -278,6 +302,7 @@ describe('session and schedule mapping', () => {
     expect(ws[0]).toMatchObject({
       participants: [{ name: 'דני' }, { name: 'רון' }],
       startTime: '21:00',
+      startDate: '2026-03-11',
     })
     expect(ws[1]).toBe(s.stations[1])
   })
