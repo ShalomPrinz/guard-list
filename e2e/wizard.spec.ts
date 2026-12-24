@@ -65,7 +65,7 @@ test.describe('step 1 — stations', () => {
     await expectStep(page, 2)
     await expect(page.getByText('עמדה 1', { exact: true })).toBeVisible()
     await expect(page.getByText('ש.ג', { exact: true })).toBeVisible()
-    await expect(page.getByText('× 1 שומרים', { exact: true })).toHaveCount(2)
+    await expect(page.getByText('1 שומרים', { exact: true })).toHaveCount(2)
   })
 })
 

@@ -196,7 +196,7 @@ describe('Step2_Time — time mode toggle', () => {
     expect(screen.getByPlaceholderText('למשל: 90')).toBeTruthy()
   })
 
-  it('switching from end-time to fixed-duration clears end time but preserves start time', async () => {
+  it('switching from end-time to fixed-duration preserves start time', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     renderApp()
@@ -225,6 +225,57 @@ describe('Step2_Time — time mode toggle', () => {
 
     // Fixed duration input should be gone
     expect(screen.queryByPlaceholderText('למשל: 90')).toBeNull()
+  })
+
+  it('keeps what was typed in each mode when switching there and back', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep2(user)
+
+    await switchToFixedDurationMode(user)
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '75')
+    await user.click(screen.getByRole('button', { name: 'שעת סיום' }))
+    await switchToFixedDurationMode(user)
+    expect((screen.getByPlaceholderText('למשל: 90') as HTMLInputElement).value).toBe('75')
+  })
+
+  it('keeps the typed times when going back to step 1 and forward again', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep2(user)
+
+    await switchToFixedDurationMode(user)
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '75')
+    await user.click(screen.getByText('חזרה'))
+    await navigateToStep2(user)
+    expect((screen.getByPlaceholderText('למשל: 90') as HTMLInputElement).value).toBe('75')
+  })
+
+  it('moves focus to the field that failed and marks it', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep2(user)
+
+    await switchToFixedDurationMode(user)
+    await user.click(screen.getByText('הבא'))
+    const input = screen.getByPlaceholderText('למשל: 90')
+    expect(document.activeElement).toBe(input)
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('shows when each station ends once a duration is set', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep2(user)
+
+    await switchToFixedDurationMode(user)
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+    // 3 warriors × 60 minutes from 20:00
+    expect(screen.getByText('עד 23:00')).toBeTruthy()
   })
 
   it('switching to end-time mode and clicking Next without end time shows error', async () => {
