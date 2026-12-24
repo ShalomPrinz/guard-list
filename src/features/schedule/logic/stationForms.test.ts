@@ -319,6 +319,11 @@ describe('buildShortListSession', () => {
     })
   })
 
+  it('starts a new list, never the one the previous session saved', () => {
+    const prev = { ...makeShortList(), createdScheduleId: 's1' }
+    expect(buildShortListSession('g1', stations, prev)).not.toHaveProperty('createdScheduleId')
+  })
+
   it('keeps the previous session settings', () => {
     expect(buildShortListSession('g2', stations, makeShortList())).toEqual({
       groupId: 'g2',

@@ -13,7 +13,7 @@ import { groupAvailabilityError } from '../logic/stationForms'
 import { useReviewStations, reviewCollisionDetection } from '../hooks/useReviewStations'
 import { useReviewCitation } from '../hooks/useReviewCitation'
 import { upsertSchedule } from '../storage/schedules'
-import { recordShift } from '../../statistics/storage/statistics'
+import { recordScheduleShifts } from '../../statistics/storage/statistics'
 import { markCitationUsed, upsertCitation } from '../../citations/storage/citations'
 import { saveCitationAuthorLink } from '../../citations/storage/citationAuthorLinks'
 import { useGroup } from '../../groups/hooks/useGroups'
@@ -78,7 +78,6 @@ export default function Step4_Review() {
       return
     }
 
-    const isFirstSave = !session.createdScheduleId
     const scheduleId = session.createdScheduleId ?? crypto.randomUUID()
     const { citationMode, selectedCitation } = citation
     const resolved = resolveCitation(
@@ -87,19 +86,18 @@ export default function Step4_Review() {
       citation.quote,
       citation.quoteAuthor,
     )
-    const scheduleStations = toScheduleStations(stations)
+    const schedule = buildReviewSchedule({
+      id: scheduleId,
+      name,
+      createdAt: new Date().toISOString(),
+      session,
+      stations: toScheduleStations(stations),
+      quote: resolved.quote,
+      quoteAuthor: resolved.quoteAuthor,
+    })
 
-    upsertSchedule(
-      buildReviewSchedule({
-        id: scheduleId,
-        name,
-        createdAt: new Date().toISOString(),
-        session,
-        stations: scheduleStations,
-        quote: resolved.quote,
-        quoteAuthor: resolved.quoteAuthor,
-      }),
-    )
+    upsertSchedule(schedule)
+    recordScheduleShifts(schedule)
 
     // Mark DB citation as used (idempotent — storage helper guards duplicates)
     if (resolved.citationId) {
@@ -118,22 +116,6 @@ export default function Step4_Review() {
       }
       if (citation.manualLinkedMemberId && formattedAuthor) {
         saveCitationAuthorLink(formattedAuthor, citation.manualLinkedMemberId)
-      }
-    }
-
-    if (isFirstSave) {
-      for (const st of scheduleStations) {
-        for (const p of st.participants) {
-          recordShift(p.name, {
-            scheduleId,
-            scheduleName: name,
-            stationName: st.stationName,
-            date: p.date,
-            startTime: p.startTime,
-            endTime: p.endTime,
-            durationMinutes: p.durationMinutes,
-          })
-        }
       }
     }
 
