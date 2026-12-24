@@ -105,7 +105,7 @@ const parentSchedule: Schedule = {
           name: 'y',
           startTime: '23:00',
           endTime: '01:00',
-          date: '2024-03-02',
+          date: '2024-03-01',
           durationMinutes: 120,
         },
       ],
