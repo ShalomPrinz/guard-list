@@ -50,6 +50,11 @@ export function useStandbySelection() {
     })
   }
 
+  /** Picks a commander in place of the previous one; the one already picked is cleared. */
+  function toggleCommander(memberId: string) {
+    setSelectedCommanderId((prev) => (prev === memberId ? null : memberId))
+  }
+
   function selectAll() {
     setSelectedNames(new Set(baseWarriors.map((m) => m.name)))
   }
@@ -90,7 +95,7 @@ export function useStandbySelection() {
     baseWarriors,
     selectedNames,
     selectedCommanderId,
-    setSelectedCommanderId,
+    toggleCommander,
     getMemberAvailability,
     toggleMember,
     selectAll,
