@@ -424,7 +424,7 @@ describe('citationShare storage', () => {
   // ─── leaveGroup ───────────────────────────────────────────────────────────────
 
   describe('mergeMemberCitations', () => {
-    it("removes a citation the member deleted from the own backup too", () => {
+    it('removes a citation the member deleted from the own backup too', () => {
       const partnerCitation: Citation = {
         id: 'c2',
         text: 'partner',

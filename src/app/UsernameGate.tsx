@@ -110,37 +110,39 @@ export default function UsernameGate({ onConfirmed }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-6">
-      <img
-        src="/app-icon.png"
-        alt=""
-        className="mb-4 h-20 w-20 rounded-2xl object-cover dark:brightness-0 dark:invert"
-      />
-      <h1 className="mb-2 text-2xl font-bold text-fg">רשימת שמירה</h1>
-      <p className="mb-8 text-center text-sm text-fg-muted">הזן שם משתמש כדי לגשת לאפליקציה</p>
-
-      <div className="w-full max-w-xs">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value)
-            setValidationError(false)
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder="שם משתמש"
-          autoFocus
-          aria-label="שם משתמש"
-          className={cn(inputClass, 'mb-3 min-h-[52px] rounded-2xl text-center')}
+    <div className="fixed inset-x-0 bottom-[var(--keyboard)] top-0 z-50 flex flex-col overflow-y-auto bg-canvas px-6">
+      <div className="my-auto flex flex-col items-center py-6">
+        <img
+          src="/app-icon.png"
+          alt=""
+          className="mb-4 h-20 w-20 rounded-2xl object-cover dark:brightness-0 dark:invert"
         />
-        {validationError && (
-          <p role="alert" className="mb-3 text-center text-sm text-danger-text">
-            שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^
-          </p>
-        )}
-        <Button size="lg" fullWidth onClick={() => void handleConfirm()}>
-          כניסה
-        </Button>
+        <h1 className="mb-2 text-2xl font-bold text-fg">רשימת שמירה</h1>
+        <p className="mb-8 text-center text-sm text-fg-muted">הזן שם משתמש כדי לגשת לאפליקציה</p>
+
+        <div className="w-full max-w-xs">
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value)
+              setValidationError(false)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="שם משתמש"
+            autoFocus
+            aria-label="שם משתמש"
+            className={cn(inputClass, 'mb-3 min-h-[52px] rounded-2xl text-center')}
+          />
+          {validationError && (
+            <p role="alert" className="mb-3 text-center text-sm text-danger-text">
+              שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^
+            </p>
+          )}
+          <Button size="lg" fullWidth onClick={() => void handleConfirm()}>
+            כניסה
+          </Button>
+        </div>
       </div>
     </div>
   )

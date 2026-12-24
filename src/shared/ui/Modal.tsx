@@ -39,7 +39,7 @@ export default function Modal({ onClose, title, children, footer, size = 'dialog
   return (
     <div
       className={cn(
-        'animate-fadein fixed inset-0 z-50 flex justify-center bg-black/40 backdrop-blur-[2px] dark:bg-black/60',
+        'animate-fadein fixed inset-x-0 bottom-[var(--keyboard)] top-0 z-50 flex justify-center bg-black/40 backdrop-blur-[2px] dark:bg-black/60',
         backdrops[size],
       )}
       onClick={(e) => {

@@ -25,6 +25,7 @@ import SharingCenterScreen from '../features/citations/screens/SharingCenterScre
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
 import ShortListStep2 from '../features/short-list/screens/ShortListStep2'
 import FallbackScreen from './FallbackScreen'
+import { useFieldAboveKeyboard } from '../shared/hooks/useFieldAboveKeyboard'
 import GuestCitationsScreen from '../features/citations/screens/GuestCitationsScreen'
 
 function AuthenticatedApp() {
@@ -82,6 +83,8 @@ function AuthenticatedApp() {
 }
 
 export default function App() {
+  useFieldAboveKeyboard()
+
   return (
     <BrowserRouter>
       <Routes>

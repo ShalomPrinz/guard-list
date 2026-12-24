@@ -25,6 +25,7 @@
     --warning: 217 119 6; /* amber-600 */
     --warning-soft: 255 251 235;
     --warning-text: 180 83 9;
+    --keyboard: 0px; /* height of a keyboard laid over the page, set by useFieldAboveKeyboard */
     color-scheme: light;
   }
 
@@ -52,6 +53,28 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Scrolling to a field stops short of the sticky header and, below, of whatever covers the page. */
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: var(--keyboard);
+  }
+
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: max(6rem, var(--keyboard));
+  }
+
+  html:has([data-bottom-bar] [role='alert']) {
+    scroll-padding-bottom: max(8rem, var(--keyboard));
+  }
+
+  body {
+    padding-bottom: var(--keyboard);
+  }
+
+  /* Room for the label above a field and the hint or error below it. */
+  input,
+  textarea,
+  select {
+    scroll-margin-block: 2rem;
   }
 }
 
