@@ -33,7 +33,20 @@ export default function CreateGroupModal({ onCreated, onCancel }: Props) {
   }
 
   return (
-    <Modal onClose={onCancel} title="קבוצה חדשה">
+    <Modal
+      onClose={onCancel}
+      title="קבוצה חדשה"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onCancel} className="flex-1">
+            ביטול
+          </Button>
+          <Button onClick={handleCreate} className="flex-1">
+            צור
+          </Button>
+        </>
+      }
+    >
       <Field
         label="שם הקבוצה"
         type="text"
@@ -44,17 +57,7 @@ export default function CreateGroupModal({ onCreated, onCancel }: Props) {
         }}
         placeholder="למשל: מחלקה א'"
         error={error}
-        className="mb-5"
       />
-
-      <div className="flex gap-3">
-        <Button variant="secondary" onClick={onCancel} className="flex-1">
-          ביטול
-        </Button>
-        <Button onClick={handleCreate} className="flex-1">
-          צור
-        </Button>
-      </div>
     </Modal>
   )
 }

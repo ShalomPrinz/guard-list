@@ -53,7 +53,21 @@ export default function StationTimingModal({
   }
 
   return (
-    <Modal onClose={onClose} title={`הגדרות תזמון — ${station.stationName}`}>
+    <Modal
+      size="sheet"
+      onClose={onClose}
+      title={`הגדרות תזמון — ${station.stationName}`}
+      footer={
+        <>
+          <Button variant="secondary" size="lg" className="flex-1" onClick={onClose}>
+            ביטול
+          </Button>
+          <Button size="lg" className="flex-1" onClick={handleSaveTiming}>
+            שמור
+          </Button>
+        </>
+      }
+    >
       <SegmentedControl<DurationMode>
         label="אופן חישוב הזמנים"
         value={draftDurationMode}
@@ -107,15 +121,6 @@ export default function StationTimingModal({
             ))}
           </Select>
         )}
-      </div>
-
-      <div className="mt-6 flex gap-3">
-        <Button variant="secondary" size="lg" className="flex-1" onClick={onClose}>
-          ביטול
-        </Button>
-        <Button size="lg" className="flex-1" onClick={handleSaveTiming}>
-          שמור
-        </Button>
       </div>
     </Modal>
   )

@@ -134,7 +134,7 @@ export default function Header() {
       </header>
 
       {showBackup && (
-        <Modal onClose={() => setShowBackup(false)} title="גיבוי נתונים" maxWidth="max-w-sm">
+        <Modal size="sheet" onClose={() => setShowBackup(false)} title="גיבוי נתונים">
           <div className="flex flex-col gap-3">
             {statusMsg && (
               <p

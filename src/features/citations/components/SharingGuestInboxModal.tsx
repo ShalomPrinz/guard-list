@@ -1,6 +1,8 @@
-import { CheckCheck } from 'lucide-react'
+import { CheckCheck, Inbox } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
+import EmptyState from '../../../shared/ui/EmptyState'
 import Modal from '../../../shared/ui/Modal'
+import Spinner from '../../../shared/ui/Spinner'
 import type { GuestCitationSubmission, Member } from '../../../shared/types'
 import SharingGuestSubmissionCard from './SharingGuestSubmissionCard'
 
@@ -32,18 +34,29 @@ export default function SharingGuestInboxModal({
   onReject,
 }: Props) {
   return (
-    <Modal onClose={onClose} title="ציטוטים ממבקרים">
+    <Modal
+      size="full"
+      onClose={onClose}
+      title="ציטוטים ממבקרים"
+      footer={
+        !loading &&
+        pendingGuest !== null &&
+        pendingGuest.length > 1 && (
+          <Button size="lg" icon={CheckCheck} fullWidth onClick={onAcceptAll}>
+            קבל הכל
+          </Button>
+        )
+      }
+    >
       {loading ? (
-        <p className="py-4 text-center text-sm text-fg-muted">טוען...</p>
+        <p className="flex grow items-center justify-center gap-2 text-sm text-fg-muted">
+          <Spinner className="h-5 w-5" />
+          טוען...
+        </p>
       ) : pendingGuest === null || pendingGuest.length === 0 ? (
-        <p className="py-4 text-center text-sm text-fg-muted">אין ציטוטים ממתינים</p>
+        <EmptyState icon={Inbox}>אין ציטוטים ממתינים</EmptyState>
       ) : (
         <div className="flex flex-col gap-3">
-          {pendingGuest.length > 1 && (
-            <Button icon={CheckCheck} fullWidth onClick={onAcceptAll}>
-              קבל הכל
-            </Button>
-          )}
           {pendingGuest.map((submission) => (
             <SharingGuestSubmissionCard
               key={submission.id}

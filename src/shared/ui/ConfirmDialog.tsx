@@ -17,16 +17,20 @@ export default function ConfirmDialog({
   onCancel,
 }: Props) {
   return (
-    <Modal onClose={onCancel}>
-      <p className="mb-6 me-10 mt-1 text-base text-fg">{message}</p>
-      <div className="flex gap-3">
-        <Button variant="secondary" onClick={onCancel} className="flex-1">
-          ביטול
-        </Button>
-        <Button variant={confirmVariant} onClick={onConfirm} className="flex-1">
-          {confirmLabel}
-        </Button>
-      </div>
+    <Modal
+      onClose={onCancel}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onCancel} className="flex-1">
+            ביטול
+          </Button>
+          <Button variant={confirmVariant} onClick={onConfirm} className="flex-1">
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="me-10 text-base text-fg">{message}</p>
     </Modal>
   )
 }
