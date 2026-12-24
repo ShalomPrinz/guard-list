@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { formatAuthorName, pickRandomCitation } from './citations'
+import {
+  autoAuthorOf,
+  fillAuthorFromWarrior,
+  formatAuthorName,
+  pickRandomCitation,
+} from './citations'
 import type { Citation } from '../../../shared/types'
 
 describe('formatAuthorName', () => {
@@ -25,6 +30,43 @@ describe('formatAuthorName', () => {
 
   it('collapses internal whitespace', () => {
     expect(formatAuthorName('יוסי   ישראלי')).toBe('י. ישראלי')
+  })
+})
+
+describe('autoAuthorOf', () => {
+  it('returns the author when it is the linked warrior’s formatted name', () => {
+    expect(autoAuthorOf('י. ישראלי', 'יוסי ישראלי')).toBe('י. ישראלי')
+  })
+
+  it('returns empty for another name or without a link', () => {
+    expect(autoAuthorOf('סבתא', 'יוסי ישראלי')).toBe('')
+    expect(autoAuthorOf('י. ישראלי', undefined)).toBe('')
+  })
+})
+
+describe('fillAuthorFromWarrior', () => {
+  const dana = { author: 'ד. כהן', autoAuthor: 'ד. כהן' }
+
+  it('fills an empty author with the formatted name', () => {
+    expect(fillAuthorFromWarrior('', '', 'דנה כהן')).toEqual(dana)
+    expect(fillAuthorFromWarrior('  ', '', 'דנה כהן')).toEqual(dana)
+  })
+
+  it('replaces an autofilled author', () => {
+    expect(fillAuthorFromWarrior('י. ישראלי', 'י. ישראלי', 'דנה כהן')).toEqual(dana)
+  })
+
+  it('keeps an author typed by hand, also over an autofilled one', () => {
+    expect(fillAuthorFromWarrior('סבתא', '', 'דנה כהן').author).toBe('סבתא')
+    expect(fillAuthorFromWarrior('סבתא', 'י. ישראלי', 'דנה כהן').author).toBe('סבתא')
+    expect(fillAuthorFromWarrior('סבתא', '', undefined).author).toBe('סבתא')
+  })
+
+  it('empties an autofilled author when the warrior is cleared', () => {
+    expect(fillAuthorFromWarrior('ד. כהן', 'ד. כהן', undefined)).toEqual({
+      author: '',
+      autoAuthor: '',
+    })
   })
 })
 

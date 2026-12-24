@@ -171,6 +171,7 @@ export interface WizardSession {
   createdScheduleId?: string
   quote?: string
   quoteAuthor?: string
+  quoteMemberId?: string // warrior linked to the manual quote's author; '' = none
   citationMode?: 'random' | 'collection' | 'manual'
   citationId?: string // ID of the DB citation selected (random or collection modes)
   autoFormatAuthor?: boolean // default true — auto-format author name on blur in manual mode

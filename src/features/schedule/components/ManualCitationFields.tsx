@@ -25,7 +25,7 @@ export default function ManualCitationFields({
     autoFormatAuthor,
     setAutoFormatAuthor,
     manualLinkedMemberId,
-    setManualLinkedMemberId,
+    chooseManualWarrior,
   } = citation
 
   return (
@@ -49,6 +49,20 @@ export default function ManualCitationFields({
               updateSession({ autoFormatAuthor: next })
             }}
           />
+          {groupMembers.length > 0 && (
+            <Select
+              label="שייך ללוחם (אופציונלי)"
+              value={manualLinkedMemberId}
+              onChange={(e) => chooseManualWarrior(e.target.value)}
+            >
+              <option value="">ללא שיוך</option>
+              {groupMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+          )}
           <Field
             label="מחבר הציטוט"
             value={quoteAuthor}
@@ -61,27 +75,6 @@ export default function ManualCitationFields({
             }}
             placeholder="שם המחבר..."
           />
-          {groupMembers.length > 0 && (
-            <Select
-              label="שייך ללוחם (אופציונלי)"
-              value={manualLinkedMemberId}
-              onChange={(e) => {
-                const val = e.target.value
-                setManualLinkedMemberId(val)
-                if (val && !quoteAuthor.trim()) {
-                  const warrior = groupMembers.find((m) => m.id === val)
-                  if (warrior) setQuoteAuthor(formatAuthorName(warrior.name))
-                }
-              }}
-            >
-              <option value="">ללא שיוך</option>
-              {groupMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </Select>
-          )}
           <Switch
             label="שמור לאוסף"
             checked={saveToCollection}

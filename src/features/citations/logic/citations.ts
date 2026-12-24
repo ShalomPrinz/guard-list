@@ -16,6 +16,25 @@ export function formatAuthorName(name: string): string {
   return `${initial} ${rest}`
 }
 
+/** The author if it is the linked warrior's formatted name, so it still follows the link; '' otherwise. */
+export function autoAuthorOf(author: string, warriorName: string | undefined): string {
+  return warriorName && author === formatAuthorName(warriorName) ? author : ''
+}
+
+/**
+ * The author after choosing a warrior (`undefined` = no warrior). An empty or autofilled author
+ * (equal to `autoAuthor`) follows the warrior; one typed by hand stays.
+ */
+export function fillAuthorFromWarrior(
+  author: string,
+  autoAuthor: string,
+  warriorName: string | undefined,
+): { author: string; autoAuthor: string } {
+  if (author.trim() && author !== autoAuthor) return { author, autoAuthor }
+  const filled = warriorName ? formatAuthorName(warriorName) : ''
+  return { author: filled, autoAuthor: filled }
+}
+
 /**
  * Pick a random citation preferring unused ones (usedInListIds.length === 0).
  * Falls back to the citation(s) with fewest usedInListIds if all are used.
