@@ -10,6 +10,7 @@ import BottomBar from '../../../shared/ui/BottomBar'
 import Field from '../../../shared/ui/Field'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
+import Screen from '../../../shared/ui/Screen'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -149,7 +150,7 @@ export default function ContinueRoundScreen() {
   ]
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader title="המשך סבב" onBack={() => navigate(`/schedule/${schedule.id}/result`)} />
 
       <Field
@@ -191,6 +192,6 @@ export default function ContinueRoundScreen() {
           התחל סבב
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

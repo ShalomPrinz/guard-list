@@ -23,6 +23,7 @@ import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import Field from '../../../shared/ui/Field'
+import Screen from '../../../shared/ui/Screen'
 import ReviewStationCard from '../components/ReviewStationCard'
 import ReviewCitationSection from '../components/ReviewCitationSection'
 
@@ -152,7 +153,7 @@ export default function Step4_Review() {
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg touch-pan-y px-4 py-6">
+    <Screen className="touch-pan-y">
       <StepHeader step={4} total={4} title="סקירה ועריכה" />
 
       <Field
@@ -208,6 +209,6 @@ export default function Step4_Review() {
           צור לוח שמירה
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

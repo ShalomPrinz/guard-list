@@ -43,9 +43,28 @@ export default function CitationEditModal({
   const showPreview = showsAuthorPreview(editing.author)
   const textId = useId()
   return (
-    <Modal onClose={onClose} title={editing.id === null ? 'ציטוט חדש' : 'עריכת ציטוט'}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
+    <Modal
+      size="full"
+      onClose={onClose}
+      title={editing.id === null ? 'ציטוט חדש' : 'עריכת ציטוט'}
+      footer={
+        <>
+          {editing.id !== null && (
+            <Button variant="danger-soft" icon={Trash2} onClick={onDelete}>
+              מחיקה
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onClose} className="flex-1">
+            ביטול
+          </Button>
+          <Button onClick={onSave} disabled={!editing.text.trim()} className="flex-1">
+            שמור
+          </Button>
+        </>
+      }
+    >
+      <div className="flex grow flex-col gap-4">
+        <div className="flex max-h-80 grow flex-col gap-1.5">
           <label htmlFor={textId} className="text-sm font-medium text-fg">
             טקסט הציטוט
           </label>
@@ -55,7 +74,7 @@ export default function CitationEditModal({
             onChange={(e) => onChange({ text: e.target.value })}
             placeholder="הכנס טקסט ציטוט..."
             rows={3}
-            className={cn(inputClass, 'resize-none py-2.5')}
+            className={cn(inputClass, 'min-h-[8rem] grow resize-none py-2.5')}
           />
         </div>
 
@@ -82,20 +101,6 @@ export default function CitationEditModal({
           placeholder="שם המחבר..."
           hint={showPreview ? `יוצג כ: ${formattedPreview}` : undefined}
         />
-      </div>
-
-      <div className="mt-6 flex gap-3">
-        {editing.id !== null && (
-          <Button variant="danger-soft" icon={Trash2} onClick={onDelete}>
-            מחיקה
-          </Button>
-        )}
-        <Button variant="secondary" onClick={onClose} className="flex-1">
-          ביטול
-        </Button>
-        <Button onClick={onSave} disabled={!editing.text.trim()} className="flex-1">
-          שמור
-        </Button>
       </div>
     </Modal>
   )

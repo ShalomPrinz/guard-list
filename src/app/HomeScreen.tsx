@@ -20,6 +20,7 @@ import ConfirmDialog from '../shared/ui/ConfirmDialog'
 import Button, { focusRing } from '../shared/ui/Button'
 import IconButton from '../shared/ui/IconButton'
 import ListRow, { List } from '../shared/ui/ListRow'
+import Screen from '../shared/ui/Screen'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
 const INITIAL_DISPLAY = 5
@@ -85,7 +86,7 @@ export default function HomeScreen() {
   // Welcome state — shown when no groups exist yet
   if (groups.length === 0) {
     return (
-      <div className="animate-fadein mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
+      <Screen className="items-center justify-center text-center">
         <img
           src="/app-icon.png"
           alt=""
@@ -106,7 +107,7 @@ export default function HomeScreen() {
             onCancel={() => setShowCreateGroup(false)}
           />
         )}
-      </div>
+      </Screen>
     )
   }
 
@@ -123,7 +124,7 @@ export default function HomeScreen() {
   ]
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       {/* Primary actions */}
       <div className="mb-8 flex flex-col gap-3">
         <Button
@@ -257,6 +258,6 @@ export default function HomeScreen() {
           onCancel={() => setConfirmDelete(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

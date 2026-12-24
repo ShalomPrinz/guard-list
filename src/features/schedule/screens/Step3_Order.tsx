@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, Dices } from 'lucide-react'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
+import Screen from '../../../shared/ui/Screen'
 import StationCard from '../components/StationCard'
 import UnassignedSection from '../components/UnassignedSection'
 
@@ -76,7 +77,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   })
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg touch-pan-y px-4 py-6">
+    <Screen className="touch-pan-y">
       <StepHeader
         step={3}
         total={4}
@@ -135,6 +136,6 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
           הבא
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

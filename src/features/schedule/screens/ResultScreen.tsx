@@ -14,6 +14,7 @@ import NotFound from '../../../shared/ui/NotFound'
 import ShareBar from '../../../shared/ui/ShareBar'
 import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
 import { inputClass } from '../../../shared/ui/Field'
+import Screen from '../../../shared/ui/Screen'
 import type {
   WizardSession,
   Schedule,
@@ -161,7 +162,7 @@ export default function ResultScreen() {
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       {/* Header — inline-editable round name */}
       <div className="mb-6">
         {editingName ? (
@@ -245,7 +246,7 @@ export default function ResultScreen() {
 
       {/* Modal — continued round union target selection */}
       {showUniteModal && (
-        <Modal onClose={() => setShowUniteModal(false)} title="בחר רשימה לאיחוד">
+        <Modal size="sheet" onClose={() => setShowUniteModal(false)} title="בחר רשימה לאיחוד">
           <div className="flex flex-col gap-3">
             <Button
               fullWidth
@@ -305,6 +306,6 @@ export default function ResultScreen() {
       )}
 
       <ShareBar text={displayedText} />
-    </div>
+    </Screen>
   )
 }

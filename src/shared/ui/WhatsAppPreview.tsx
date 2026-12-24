@@ -43,7 +43,7 @@ export default function WhatsAppPreview({
             dir="rtl"
             className={cn(
               inputClass,
-              'min-h-[240px] resize-y whitespace-pre-wrap p-4 leading-relaxed',
+              'min-h-[max(240px,50dvh)] resize-y whitespace-pre-wrap p-4 leading-relaxed',
             )}
           />
           <div className="mt-3 flex gap-3">
