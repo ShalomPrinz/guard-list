@@ -1,4 +1,3 @@
-import Card from '../../../shared/ui/Card'
 import { inputClass } from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import Switch from '../../../shared/ui/Switch'
@@ -32,11 +31,11 @@ export default function NoteSection({
   onNoteTextChange,
 }: Props) {
   return (
-    <Card className="mb-6 py-2">
+    <div>
       <Switch label="הוסף הערה" checked={noteEnabled} onChange={onNoteEnabledChange} />
 
       {noteEnabled && (
-        <div className="animate-fadein mb-2 mt-2 flex flex-col gap-3">
+        <div className="animate-fadein mb-1 mt-2 flex flex-col gap-3">
           <SegmentedControl
             label="סוג ההערה"
             options={modes}
@@ -60,6 +59,6 @@ export default function NoteSection({
           )}
         </div>
       )}
-    </Card>
+    </div>
   )
 }

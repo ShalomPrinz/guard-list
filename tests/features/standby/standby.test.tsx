@@ -91,6 +91,11 @@ describe('formatStandbyText', () => {
   })
 })
 
+/** Opens the folded title and note fields. */
+async function openHeadline(user = userEvent.setup()) {
+  await user.click(screen.getByRole('button', { name: /^כותרת והערה/ }))
+}
+
 // ─── Rendering ────────────────────────────────────────────────────────────────
 
 describe('StandbyScreen — rendering', () => {
@@ -116,10 +121,11 @@ describe('StandbyScreen — rendering', () => {
     expect(screen.getByText('Charlie')).toBeTruthy()
   })
 
-  it('shows the title input pre-filled with "כיתת כוננות"', () => {
+  it('shows the title input pre-filled with "כיתת כוננות"', async () => {
     upsertGroup(makeGroup())
     renderStandby()
 
+    await openHeadline()
     const input = screen.getByDisplayValue('כיתת כוננות')
     expect(input).toBeTruthy()
   })
@@ -256,6 +262,7 @@ describe('StandbyScreen — WhatsApp output format', () => {
 
     renderStandby()
 
+    await openHeadline(user)
     const titleInput = screen.getByDisplayValue('כיתת כוננות')
     await user.clear(titleInput)
     await user.type(titleInput, 'כוננות לילה')
@@ -317,18 +324,20 @@ describe('StandbyScreen — multiple groups', () => {
 // ─── Note feature ─────────────────────────────────────────────────────────────
 
 describe('StandbyScreen — note section', () => {
-  it('renders note section with "הוסף הערה" switch on by default', () => {
+  it('renders note section with "הוסף הערה" switch on by default', async () => {
     upsertGroup(makeGroup())
     renderStandby()
 
+    await openHeadline()
     const noteSwitch = screen.getByRole('switch', { name: 'הוסף הערה' })
     expect(noteSwitch.getAttribute('aria-checked')).toBe('true')
   })
 
-  it('shows mode buttons when note is enabled', () => {
+  it('shows mode buttons when note is enabled', async () => {
     upsertGroup(makeGroup())
     renderStandby()
 
+    await openHeadline()
     expect(screen.getByText('שעת התחלה')).toBeTruthy()
     expect(screen.getByText('טקסט חופשי')).toBeTruthy()
   })
@@ -349,6 +358,7 @@ describe('StandbyScreen — note section', () => {
 
     renderStandby()
 
+    await openHeadline(user)
     // Disable note
     await user.click(screen.getByRole('switch', { name: 'הוסף הערה' }))
 
@@ -393,6 +403,7 @@ describe('StandbyScreen — note section', () => {
 
     renderStandby()
 
+    await openHeadline(user)
     // Switch to freetext mode
     await user.click(screen.getByText('טקסט חופשי'))
 
@@ -420,6 +431,8 @@ describe('StandbyScreen — note section', () => {
     })
 
     renderStandby()
+
+    await openHeadline(user)
 
     // Switch to freetext mode (leave empty)
     await user.click(screen.getByText('טקסט חופשי'))
@@ -629,6 +642,6 @@ describe('HomeScreen — כיתת כוננות button', () => {
     await user.click(screen.getByText('כיתת כוננות'))
 
     // StandbyScreen should render
-    expect(screen.getByDisplayValue('כיתת כוננות')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'כיתת כוננות' })).toBeTruthy()
   })
 })
