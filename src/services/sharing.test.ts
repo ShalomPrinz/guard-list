@@ -14,6 +14,8 @@ vi.mock('./cloudStorage', () => ({
   kvInvitationCancel: vi.fn().mockResolvedValue(undefined),
   kvInvitationDecline: vi.fn().mockResolvedValue(undefined),
   kvListGuestCitationsLatest: vi.fn().mockResolvedValue([]),
+  KV_SCREEN_TIMEOUT_MS: 10_000,
+  kvMGet: vi.fn().mockResolvedValue([null, null, null]),
   kvSet: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -35,14 +37,16 @@ describe('sharing service', () => {
     expect(kv.kvCrossReadGroupMember).toHaveBeenCalledWith('b')
   })
 
-  it('reads the cloud group id and notification keys', async () => {
+  it('reads the cloud group id', async () => {
     await s.getCloudGroupId()
-    await s.readOwnGroupInvitation()
-    await s.readAcceptNotification()
-    await s.readRejectionNotification()
-    const keys = vi.mocked(kv.kvGet).mock.calls.map((c) => c[0])
-    expect(keys).toEqual([
-      'share:groupId',
+    expect(kv.kvGet).toHaveBeenCalledWith('share:groupId')
+  })
+
+  it('reads the invitation and both notifications in one request', async () => {
+    const invitation: GroupInvitation = { groupId: 'g', fromUsername: 'a', sentAt: 1 }
+    vi.mocked(kv.kvMGet).mockResolvedValueOnce([invitation, notif, null])
+    expect(await s.readSharingInbox()).toEqual({ invitation, accepted: notif, rejected: null })
+    expect(vi.mocked(kv.kvMGet).mock.calls[0][0]).toEqual([
       'share:groupInvitation',
       'share:acceptNotification',
       'share:rejectionNotification',

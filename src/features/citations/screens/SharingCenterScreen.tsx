@@ -5,11 +5,11 @@ import { ChevronLeft, Inbox, Info } from 'lucide-react'
 import { focusRing } from '../../../shared/ui/Button'
 import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
-import Spinner from '../../../shared/ui/Spinner'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
 import { useSharingCenter } from '../hooks/useSharingCenter'
 import { useGuestInbox } from '../hooks/useGuestInbox'
+import ServerUnreachableNotice from '../components/ServerUnreachableNotice'
 import SharingCenterHeader from '../components/SharingCenterHeader'
 import SharingNotificationBanner from '../components/SharingNotificationBanner'
 import SharingGuestLinkCard from '../components/SharingGuestLinkCard'
@@ -28,21 +28,15 @@ export default function SharingCenterScreen() {
   const { group, invitation } = sharing
   const { pendingGuest } = inbox
 
-  if (sharing.loading) {
-    return (
-      <Screen>
-        <SharingCenterHeader />
-        <p className="flex grow items-center justify-center gap-2 text-sm text-fg-muted">
-          <Spinner className="h-5 w-5" />
-          טוען...
-        </p>
-      </Screen>
-    )
-  }
-
   return (
     <Screen>
-      <SharingCenterHeader />
+      <SharingCenterHeader syncing={sharing.syncStatus === 'syncing'} />
+
+      {sharing.syncStatus === 'failed' && (
+        <ServerUnreachableNotice onRetry={sharing.retrySync}>
+          אין כרגע חיבור לשרת. מוצג המידע השמור במכשיר.
+        </ServerUnreachableNotice>
+      )}
 
       {/* Cancelled invitation banner */}
       {sharing.inviteCancelledBy && (
@@ -143,6 +137,8 @@ export default function SharingCenterScreen() {
         <SharingGuestInboxModal
           onClose={inbox.closeInbox}
           loading={inbox.inboxLoading}
+          failed={inbox.inboxFailed}
+          onRetry={inbox.openInbox}
           pendingGuest={pendingGuest}
           acceptingId={inbox.acceptingId}
           acceptMemberIds={inbox.acceptMemberIds}

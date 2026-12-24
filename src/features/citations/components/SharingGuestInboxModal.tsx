@@ -4,11 +4,14 @@ import EmptyState from '../../../shared/ui/EmptyState'
 import Modal from '../../../shared/ui/Modal'
 import Spinner from '../../../shared/ui/Spinner'
 import type { GuestCitationSubmission, Member } from '../../../shared/types'
+import ServerUnreachableNotice from './ServerUnreachableNotice'
 import SharingGuestSubmissionCard from './SharingGuestSubmissionCard'
 
 interface Props {
   onClose: () => void
   loading: boolean
+  failed: boolean
+  onRetry: () => void
   pendingGuest: GuestCitationSubmission[] | null
   acceptingId: string | null
   acceptMemberIds: Record<string, string>
@@ -23,6 +26,8 @@ interface Props {
 export default function SharingGuestInboxModal({
   onClose,
   loading,
+  failed,
+  onRetry,
   pendingGuest,
   acceptingId,
   acceptMemberIds,
@@ -53,6 +58,10 @@ export default function SharingGuestInboxModal({
           <Spinner className="h-5 w-5" />
           טוען...
         </p>
+      ) : failed ? (
+        <ServerUnreachableNotice onRetry={onRetry}>
+          אין כרגע חיבור לשרת, ולכן אי אפשר להציג את הציטוטים שהתקבלו.
+        </ServerUnreachableNotice>
       ) : pendingGuest === null || pendingGuest.length === 0 ? (
         <EmptyState icon={Inbox}>אין ציטוטים ממתינים</EmptyState>
       ) : (

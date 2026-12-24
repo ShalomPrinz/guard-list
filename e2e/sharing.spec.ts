@@ -307,6 +307,24 @@ test.describe('sharing group', () => {
   })
 })
 
+test('the sharing center opens from saved data when the server never answers', async ({
+  page,
+  user,
+  kv,
+}) => {
+  await seedSharing(page, kv, user, {
+    group: { groupId: 'grp_saved', members: [user, 'bob'], joinedAt: 0 },
+  })
+  await page.route('**/api/kv', () => {})
+
+  await page.goto('/sharing-center')
+  await expect(page.getByRole('listitem').filter({ hasText: 'bob' })).toBeVisible()
+  await expect(page.getByText('מתעדכן...')).toBeVisible()
+  await expect(page.getByText('אין כרגע חיבור לשרת. מוצג המידע השמור במכשיר.')).toBeVisible({
+    timeout: 15_000,
+  })
+})
+
 test.describe('guest link', () => {
   test('copy and WhatsApp share both carry the guest form URL', async ({ page, user }) => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])

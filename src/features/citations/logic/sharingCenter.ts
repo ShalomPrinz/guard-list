@@ -4,6 +4,8 @@ import { formatAuthorName } from './citations'
 
 export type SendInviteResult = Awaited<ReturnType<typeof sendGroupInvitation>>
 
+export const SERVER_UNREACHABLE_MESSAGE = 'אין כרגע חיבור לשרת — נסה שוב'
+
 export interface SharingNotification {
   acceptedBy?: string
   rejectedBy?: string

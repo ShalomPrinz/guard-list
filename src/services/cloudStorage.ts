@@ -15,7 +15,9 @@
  *   {username}:share:deleteLog                        → string[] (citation IDs deleted while in a group)
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
- * All functions catch all errors silently — they never throw.
+ * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet,
+ * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest): those throw
+ * KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * If no username is set, all helpers bail out silently without calling KV.
  */
 
@@ -25,6 +27,17 @@ import { getUsername } from './userStorage'
 export const isKvAvailable: boolean = true
 
 const KV_TIMEOUT_MS = 30_000
+/** For a read someone is watching a screen wait for. */
+export const KV_SCREEN_TIMEOUT_MS = 10_000
+
+/** The server gave no usable answer: network, timeout, rate limit or a server error. */
+export class KvUnreachableError extends Error {}
+
+class KvHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`KV HTTP ${status}`)
+  }
+}
 
 function scopedKey(key: string): string | null {
   const username = getUsername()
@@ -32,9 +45,9 @@ function scopedKey(key: string): string | null {
   return `${username}:${key}`
 }
 
-async function callKv(body: unknown): Promise<unknown> {
+async function callKv(body: unknown, timeoutMs = KV_TIMEOUT_MS): Promise<unknown> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), KV_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch('/api/kv', {
       method: 'POST',
@@ -42,10 +55,23 @@ async function callKv(body: unknown): Promise<unknown> {
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!res.ok) throw new Error(`KV HTTP ${res.status}`)
-    return res.json()
+    if (!res.ok) throw new KvHttpError(res.status)
+    // Awaited so the timeout also covers a body that never finishes.
+    return await res.json()
   } finally {
     clearTimeout(timer)
+  }
+}
+
+/** A read for a waiting screen: null when the server refused it, KvUnreachableError when it gave no answer. */
+async function callKvForScreen(body: unknown): Promise<unknown> {
+  try {
+    return await callKv(body, KV_SCREEN_TIMEOUT_MS)
+  } catch (e) {
+    if (e instanceof KvHttpError && e.status >= 400 && e.status < 500 && e.status !== 429) {
+      return null
+    }
+    throw new KvUnreachableError(String(e))
   }
 }
 
@@ -193,22 +219,17 @@ export async function kvCrossSet(
 /**
  * Read a group member's full citations collection.
  * Only succeeds if caller and target are in the same sharing group (verified server-side).
- * Returns null on any error (including 403 meaning not in same group).
+ * Returns null when refused (403: not in the same group); throws KvUnreachableError with no answer.
  */
 export async function kvCrossReadGroupMember(
   partnerUsername: string,
 ): Promise<{ citations: Citation[]; deleteLog: string[] } | null> {
   const username = getUsername()
   if (!username) return null
-  try {
-    const data = (await callKv({ action: 'crossRead', username, partnerUsername })) as {
-      citations: Citation[]
-      deleteLog: string[]
-    }
-    return data
-  } catch {
-    return null
-  }
+  return (await callKvForScreen({ action: 'crossRead', username, partnerUsername })) as {
+    citations: Citation[]
+    deleteLog: string[]
+  } | null
 }
 
 /**
@@ -254,61 +275,52 @@ export async function kvGroupLeave(groupId: string): Promise<'ok' | 'error'> {
 }
 
 /**
- * Get all members of a sharing group. Returns null on error or if not authorized.
+ * Get all members of a sharing group. Returns null when refused (not a member, or no such group);
+ * throws KvUnreachableError with no answer.
  */
 export async function kvGroupGetMembers(groupId: string): Promise<string[] | null> {
   const username = getUsername()
   if (!username) return null
-  try {
-    const data = (await callKv({ action: 'groupGetMembers', username, groupId })) as {
-      members: string[]
-    }
-    return data.members
-  } catch {
-    return null
-  }
+  const data = (await callKvForScreen({ action: 'groupGetMembers', username, groupId })) as {
+    members: string[]
+  } | null
+  return data?.members ?? null
 }
 
 /**
  * Batch-get multiple keys in a single network request.
  * Keys must be unscoped (no username prefix) — the prefix is added automatically.
  * Returns an array of values in the same order as the input keys.
- * Returns all-null array on error or when no username is set.
+ * Returns an all-null array when no username is set; throws KvUnreachableError on any failure.
  */
-export async function kvMGet<T>(keys: string[]): Promise<(T | null)[]> {
+export async function kvMGet<T>(keys: string[], timeoutMs = KV_TIMEOUT_MS): Promise<(T | null)[]> {
   const username = getUsername()
   if (!username || keys.length === 0) return keys.map(() => null)
   const prefixed = keys.map((k) => `${username}:${k}`)
   try {
-    const data = (await callKv({ action: 'mget', keys: prefixed, username })) as {
+    const data = (await callKv({ action: 'mget', keys: prefixed, username }, timeoutMs)) as {
       values: (T | null)[]
     }
     return data.values
   } catch (e) {
-    console.error('[kv] mget failed:', e)
-    return keys.map(() => null)
+    throw new KvUnreachableError(String(e))
   }
 }
 
 /**
  * Fetch the latest guest citation submissions for the current user.
  * Server-side sorting by submittedAt descending (newest first) and limiting.
- * Returns [] on error or when no username is set.
+ * Returns [] when no username is set; throws KvUnreachableError with no answer.
  */
 export async function kvListGuestCitationsLatest(
   limit: number = 5,
 ): Promise<GuestCitationSubmission[]> {
   const username = getUsername()
   if (!username) return []
-  try {
-    const data = (await callKv({ action: 'listGuestCitations', username, limit })) as {
-      citations: GuestCitationSubmission[]
-    }
-    return data.citations ?? []
-  } catch (e) {
-    console.error('[kv] listGuestCitations failed:', e)
-    return []
-  }
+  const data = (await callKvForScreen({ action: 'listGuestCitations', username, limit })) as {
+    citations: GuestCitationSubmission[]
+  } | null
+  return data?.citations ?? []
 }
 
 /**

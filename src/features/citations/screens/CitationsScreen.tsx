@@ -10,6 +10,7 @@ import useSyncedCitations from '../hooks/useSyncedCitations'
 import { useCitationAuthorLinks } from '../hooks/useCitationsStore'
 import useCitationSections from '../hooks/useCitationSections'
 import CitationCard from '../components/CitationCard'
+import ServerUnreachableNotice from '../components/ServerUnreachableNotice'
 import CitationSection from '../components/CitationSection'
 import CitationEditModal, { type EditState } from '../components/CitationEditModal'
 import { Plus, Quote, Search, SearchX, Users } from 'lucide-react'
@@ -37,7 +38,7 @@ export default function CitationsScreen() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  const { citations, loading } = useSyncedCitations()
+  const { citations, syncStatus, retrySync } = useSyncedCitations()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<EditState | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -187,15 +188,21 @@ export default function CitationsScreen() {
         />
       </div>
 
-      {loading && (
+      {syncStatus === 'syncing' && (
         <p className="mb-2 flex items-center justify-center gap-2 text-sm text-fg-muted">
           <Spinner />
           מסנכרן ציטוטים...
         </p>
       )}
 
+      {syncStatus === 'failed' && (
+        <ServerUnreachableNotice onRetry={retrySync}>
+          אין כרגע חיבור לשרת, ולכן ציטוטים חדשים מחברי הקבוצה לא יופיעו.
+        </ServerUnreachableNotice>
+      )}
+
       {/* Citations list */}
-      {citations.length === 0 && !loading ? (
+      {citations.length === 0 && syncStatus !== 'syncing' ? (
         <EmptyState icon={Quote}>אין ציטוטים עדיין.</EmptyState>
       ) : sections.length === 0 && search ? (
         <EmptyState icon={SearchX}>אין תוצאות לחיפוש זה.</EmptyState>
