@@ -47,6 +47,7 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   return {
     ...actual,
     kvGet: (...args: unknown[]) => mockKvGet(...args),
+    kvMGet: (keys: string[]) => Promise.all(keys.map((key) => mockKvGet(key))),
     kvDel: (...args: unknown[]) => mockKvDel(...args),
     kvGroupGetMembers: (...args: unknown[]) => mockKvGroupGetMembers(...args),
     kvGroupJoin: (...args: unknown[]) => mockKvGroupJoin(...args),
@@ -1098,5 +1099,103 @@ describe('sendGroupInvitation — Hebrew username with space', () => {
       'share:groupInvitation',
       expect.objectContaining({ fromUsername: 'currentuser' }),
     )
+  })
+})
+
+// ─── A server that is slow or gives no answer ─────────────────────────────────
+
+const NO_SERVER = 'אין כרגע חיבור לשרת. מוצג המידע השמור במכשיר.'
+
+describe('SharingCenterScreen — server without an answer', () => {
+  it('shows the saved group at once while the server never answers', () => {
+    setLocalGroup(makeGroup({ members: ['currentuser', 'bob'] }))
+    mockKvGet.mockReturnValue(new Promise(() => {}))
+    renderSharingCenter()
+
+    expect(screen.getByText('bob')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'העתק קישור' })).toBeTruthy()
+    expect(screen.getByText('מתעדכן...')).toBeTruthy()
+  })
+
+  it('says the server is unreachable, keeps the saved state, and recovers on retry', async () => {
+    const user = userEvent.setup()
+    const inv = makeInvitation({ fromUsername: 'alice' })
+    setLocalGroupInvitation(inv)
+    mockKvGet.mockRejectedValue(new Error('no answer'))
+    renderSharingCenter()
+
+    await waitFor(() => expect(screen.getByText(NO_SERVER)).toBeTruthy())
+    // No answer is not "the invitation was cancelled".
+    expect(getLocalGroupInvitation()).toEqual(inv)
+    expect(screen.queryByText(/ביטל את ההזמנה/)).toBeNull()
+
+    mockKvGet.mockResolvedValue(null)
+    await user.click(screen.getByRole('button', { name: 'נסה שוב' }))
+    await waitFor(() => expect(screen.queryByText(NO_SERVER)).toBeNull())
+    expect(getLocalGroupInvitation()).toBeNull()
+  })
+
+  it('an action pressed during the sync runs after it and is not overwritten', async () => {
+    const user = userEvent.setup()
+    const inv = makeInvitation({ fromUsername: 'alice' })
+    setLocalGroupInvitation(inv)
+    let answer!: () => void
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    mockKvGet.mockImplementation(async (key: string) => {
+      await held
+      return key === 'share:groupInvitation' ? inv : null
+    })
+    renderSharingCenter()
+
+    await user.click(screen.getByRole('button', { name: 'דחה' }))
+    expect(toast.success).not.toHaveBeenCalled()
+    answer()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('ההזמנה נדחתה'))
+    expect(getLocalGroupInvitation()).toBeNull()
+    expect(screen.queryByText('מתעדכן...')).toBeNull()
+  })
+
+  it('an action without a server says so instead of reporting success', async () => {
+    const user = userEvent.setup()
+    setLocalGroup(makeGroup())
+    setOutgoingInvitation({ toUsername: 'charlie', groupId: 'group-1', sentAt: Date.now() })
+    mockKvGet.mockRejectedValue(new Error('no answer'))
+    renderSharingCenter()
+
+    await waitFor(() => screen.getByText(NO_SERVER))
+    await user.click(screen.getByText('בטל'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('אין כרגע חיבור לשרת — נסה שוב'))
+    expect(getOutgoingInvitation()?.toUsername).toBe('charlie')
+    expect(mockKvInvitationCancel).not.toHaveBeenCalled()
+  })
+
+  it('the guest inbox says the server is unreachable instead of showing it empty', async () => {
+    const user = userEvent.setup()
+    mockKvListGuestCitationsLatest.mockRejectedValue(new Error('no answer'))
+    renderSharingCenter()
+
+    await user.click(screen.getByText('לבחירת ציטוטים שהתקבלו מהטופס'))
+    await waitFor(() => expect(screen.getByText(/אי אפשר להציג את הציטוטים/)).toBeTruthy())
+    expect(screen.queryByText('אין ציטוטים ממתינים')).toBeNull()
+  })
+})
+
+describe('loadSharingCenterUpdates — member list read before a join', () => {
+  it('re-reads the members rather than leaving a group someone just joined', async () => {
+    setLocalGroup(makeGroup({ groupId: 'g1', members: ['currentuser'] }))
+    setOutgoingInvitation({ toUsername: 'frank', groupId: 'g1', sentAt: Date.now() })
+    mockKvGet.mockImplementation((key: string) =>
+      Promise.resolve(
+        key === 'share:acceptNotification' ? { byUsername: 'frank', groupId: 'g1', at: 1 } : null,
+      ),
+    )
+    mockKvGroupGetMembers
+      .mockResolvedValueOnce(['currentuser'])
+      .mockResolvedValueOnce(['currentuser', 'frank'])
+
+    const result = await loadSharingCenterUpdates()
+
+    expect(result.autoLeftLoneGroup).toBeUndefined()
+    expect(getLocalGroup()?.members).toEqual(['currentuser', 'frank'])
   })
 })

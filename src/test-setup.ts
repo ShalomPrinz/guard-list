@@ -8,6 +8,7 @@ vi.mock('./services/cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
   kvSet: vi.fn().mockResolvedValue(undefined),
   kvDel: vi.fn().mockResolvedValue(undefined),
+  kvMGet: vi.fn((keys: string[]) => Promise.resolve(keys.map(() => null))),
   kvList: vi.fn().mockResolvedValue([]),
   kvCrossSet: vi.fn().mockResolvedValue('ok'),
   kvCrossReadGroupMember: vi.fn().mockResolvedValue(null),
@@ -15,6 +16,7 @@ vi.mock('./services/cloudStorage', () => ({
   kvGroupJoin: vi.fn().mockResolvedValue('ok'),
   kvGroupLeave: vi.fn().mockResolvedValue('ok'),
   kvGroupGetMembers: vi.fn().mockResolvedValue(null),
+  KV_SCREEN_TIMEOUT_MS: 10_000,
   isKvAvailable: false,
 }))
 

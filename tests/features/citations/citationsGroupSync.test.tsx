@@ -2,7 +2,7 @@
  * Tests for group citation sync on CitationsScreen mount.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import CitationsScreen from '@/features/citations/screens/CitationsScreen'
 import { upsertCitation, getCitations } from '@/features/citations/storage/citations'
@@ -162,5 +162,21 @@ describe('CitationsScreen — group sync on mount', () => {
     expect(mockKvCrossReadGroupMember).toHaveBeenCalledTimes(2)
     expect(mockKvCrossReadGroupMember).toHaveBeenCalledWith('bob')
     expect(mockKvCrossReadGroupMember).toHaveBeenCalledWith('charlie')
+  })
+
+  it('says so when the server gives no answer, and pulls on retry', async () => {
+    setLocalGroup({ groupId: 'g1', members: ['alice', 'bob'], joinedAt: Date.now() })
+    mockKvCrossReadGroupMember.mockRejectedValueOnce(new Error('no answer'))
+    renderCitations()
+
+    const retry = await screen.findByRole('button', { name: 'נסה שוב' })
+    mockKvCrossReadGroupMember.mockResolvedValue({
+      citations: [makeCitation('b1', { text: 'ציטוט בוב', createdByUsername: 'bob' })],
+      deleteLog: [],
+    })
+    fireEvent.click(retry)
+
+    await waitFor(() => expect(screen.getByText('ציטוט בוב')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'נסה שוב' })).toBeNull()
   })
 })

@@ -10,6 +10,7 @@ export function useGuestInbox(currentUser: string) {
   const [pendingGuest, setPendingGuest] = useState<GuestCitationSubmission[] | null>(null)
   const [inboxOpen, setInboxOpen] = useState(false)
   const [inboxLoading, setInboxLoading] = useState(false)
+  const [inboxFailed, setInboxFailed] = useState(false)
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
   const [acceptMemberIds, setAcceptMemberIds] = useState<Record<string, string>>({})
 
@@ -18,9 +19,15 @@ export function useGuestInbox(currentUser: string) {
     setInboxLoading(true)
     setAcceptingId(null)
     setAcceptMemberIds({})
-    const submissions = await listLatestGuestCitations(5)
-    setPendingGuest(submissions)
-    setInboxLoading(false)
+    setInboxFailed(false)
+    try {
+      setPendingGuest(await listLatestGuestCitations(5))
+    } catch {
+      // An empty inbox would say nobody sent anything.
+      setInboxFailed(true)
+    } finally {
+      setInboxLoading(false)
+    }
   }
 
   function handleReject(submissionId: string) {
@@ -56,6 +63,7 @@ export function useGuestInbox(currentUser: string) {
     pendingGuest,
     inboxOpen,
     inboxLoading,
+    inboxFailed,
     acceptingId,
     acceptMemberIds,
     openInbox,

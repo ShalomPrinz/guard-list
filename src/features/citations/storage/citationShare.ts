@@ -10,10 +10,8 @@ import {
   leaveSharingGroup,
   notifyInvitationAccepted,
   notifyInvitationRejected,
-  readAcceptNotification,
   readGroupMemberCitations,
-  readOwnGroupInvitation,
-  readRejectionNotification,
+  readSharingInbox,
   removeDeleteLogBackup,
   inviteToSharingGroup,
 } from '../../../services/sharing'
@@ -231,16 +229,20 @@ export async function acceptGroupInvitation(
   const currentUser = getUsername()
   if (!currentUser) return 'error'
 
-  const kvInvitation = await readOwnGroupInvitation()
-  if (kvInvitation === null) {
-    clearLocalGroupInvitation(storage)
-    return 'cancelled'
+  try {
+    if ((await readSharingInbox()).invitation === null) {
+      clearLocalGroupInvitation(storage)
+      return 'cancelled'
+    }
+  } catch {
+    // No answer says nothing about the invitation, so it stays.
+    return 'error'
   }
 
   const joinResult = await joinSharingGroup(invitation.groupId)
   if (joinResult !== 'ok') return 'error'
 
-  const members = await getSharingGroupMembers(invitation.groupId)
+  const members = await getSharingGroupMembers(invitation.groupId).catch(() => null)
   if (members !== null) {
     setLocalGroup({ groupId: invitation.groupId, members, joinedAt: Date.now() }, storage)
   }
@@ -292,94 +294,76 @@ export async function declineGroupInvitation(
 
 // ─── Sharing Center on-demand refresh ────────────────────────────────────────
 
-export async function loadSharingCenterUpdates(storage: Storage = window.localStorage): Promise<{
+export interface SharingCenterUpdates {
   acceptedBy?: string
   rejectedBy?: string
   freshMembers?: string[]
   invitationCancelledBy?: string
   autoLeftLoneGroup?: true
-}> {
-  const result: {
-    acceptedBy?: string
-    rejectedBy?: string
-    freshMembers?: string[]
-    invitationCancelledBy?: string
-    autoLeftLoneGroup?: true
-  } = {}
+}
 
-  try {
-    const acceptNotif = await readAcceptNotification()
-    if (acceptNotif !== null) {
-      const freshMembers = await getSharingGroupMembers(acceptNotif.groupId)
-      const existing = getLocalGroup(storage)
-      if (freshMembers !== null) {
-        setLocalGroup(
-          {
-            groupId: acceptNotif.groupId,
-            members: freshMembers,
-            joinedAt: existing?.joinedAt ?? Date.now(),
-          },
-          storage,
-        )
-        result.freshMembers = freshMembers
-      }
-      clearOutgoingInvitation(storage)
-      await clearAcceptNotification()
-      result.acceptedBy = acceptNotif.byUsername
-    }
-  } catch {
-    /* silent */
-  }
+/** Reads everything first and applies it only once it is all here, so a server that gives no answer (KvUnreachableError) changes nothing. */
+export async function loadSharingCenterUpdates(
+  storage: Storage = window.localStorage,
+): Promise<SharingCenterUpdates> {
+  let group = getLocalGroup(storage)
+  const [{ invitation: remoteInvitation, accepted, rejected }, savedGroupMembers] =
+    await Promise.all([
+      readSharingInbox(),
+      group === null ? null : getSharingGroupMembers(group.groupId),
+    ])
+  let members = savedGroupMembers
 
-  try {
-    const rejectNotif = await readRejectionNotification()
-    if (rejectNotif !== null) {
-      clearOutgoingInvitation(storage)
-      await clearRejectionNotification()
-      result.rejectedBy = rejectNotif.byUsername
-    }
-  } catch {
-    /* silent */
-  }
-
-  try {
-    const existingLocal = getLocalGroupInvitation(storage)
-    const remoteInvitation = await readOwnGroupInvitation()
-    if (existingLocal === null && remoteInvitation !== null) {
-      // Invitation arrived — save locally so the UI can render it
-      setLocalGroupInvitation(remoteInvitation, storage)
-    } else if (existingLocal !== null && remoteInvitation === null) {
-      // Invitation was cancelled by the inviter while we weren't looking
-      const cancelledBy = existingLocal.fromUsername
-      clearLocalGroupInvitation(storage)
-      result.invitationCancelledBy = cancelledBy
-    }
-  } catch {
-    /* silent */
-  }
-
-  try {
-    const group = getLocalGroup(storage)
-    if (group !== null) {
-      const freshMembers = await getSharingGroupMembers(group.groupId)
-      if (freshMembers !== null) {
-        const currentUser = getUsername() ?? ''
-        const othersExist = freshMembers.some((m) => m !== currentUser)
-        // An inviter waits alone in the group they made until the invitee answers.
-        const awaitingInvitee = getOutgoingInvitation(storage)?.groupId === group.groupId
-        if (!othersExist && !awaitingInvitee) {
-          await leaveGroup(storage)
-          result.autoLeftLoneGroup = true
-          return result
-        }
-        setLocalGroup({ ...group, members: freshMembers }, storage)
-        result.freshMembers = freshMembers
+  // The member list may belong to another group, or predate the join this notification reports.
+  if (
+    accepted !== null &&
+    !(accepted.groupId === group?.groupId && members?.includes(accepted.byUsername))
+  ) {
+    const joinedMembers = await getSharingGroupMembers(accepted.groupId)
+    if (joinedMembers !== null) {
+      members = joinedMembers
+      group = {
+        groupId: accepted.groupId,
+        members: joinedMembers,
+        joinedAt: group?.joinedAt ?? Date.now(),
       }
     }
-  } catch {
-    /* silent */
   }
 
+  const result: SharingCenterUpdates = {}
+
+  if (accepted !== null) result.acceptedBy = accepted.byUsername
+  if (rejected !== null) result.rejectedBy = rejected.byUsername
+  if (accepted !== null || rejected !== null) clearOutgoingInvitation(storage)
+
+  const localInvitation = getLocalGroupInvitation(storage)
+  if (localInvitation === null && remoteInvitation !== null) {
+    // Invitation arrived — save locally so the UI can render it
+    setLocalGroupInvitation(remoteInvitation, storage)
+  } else if (localInvitation !== null && remoteInvitation === null) {
+    // Invitation was cancelled by the inviter while we weren't looking
+    clearLocalGroupInvitation(storage)
+    result.invitationCancelledBy = localInvitation.fromUsername
+  }
+
+  if (group !== null && members !== null) {
+    const currentUser = getUsername() ?? ''
+    const othersExist = members.some((m) => m !== currentUser)
+    // An inviter waits alone in the group they made until the invitee answers.
+    const awaitingInvitee = getOutgoingInvitation(storage)?.groupId === group.groupId
+    if (othersExist || awaitingInvitee) {
+      setLocalGroup({ ...group, members }, storage)
+      result.freshMembers = members
+    } else {
+      await leaveGroup(storage)
+      result.autoLeftLoneGroup = true
+    }
+  }
+
+  await Promise.all([
+    accepted !== null && clearAcceptNotification(),
+    rejected !== null && clearRejectionNotification(),
+  ])
   return result
 }
 

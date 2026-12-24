@@ -12,6 +12,7 @@ import {
   kvGetRaw,
   kvSetRaw,
   isKvAvailable,
+  KvUnreachableError,
   kvCrossSet,
   kvCrossReadGroupMember,
   kvListGuestCitationsLatest,
@@ -24,11 +25,12 @@ import {
   kvGetBackupSuspension,
 } from './cloudStorage'
 
-function mockFetch(responseBody: unknown, ok = true) {
+function mockFetch(responseBody: unknown, ok = true, status = ok ? 200 : 500) {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
       ok,
+      status,
       json: () => Promise.resolve(responseBody),
     }),
   )
@@ -387,24 +389,34 @@ describe('cloudStorage', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('returns all-null array and logs on HTTP error', async () => {
+    it('throws KvUnreachableError on an HTTP error', async () => {
       mockFetch({}, false)
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-
-      const result = await kvMGet(['guestCitations:c1', 'guestCitations:c2'])
-
-      expect(result).toEqual([null, null])
-      expect(spy).toHaveBeenCalled()
+      await expect(kvMGet(['guestCitations:c1'])).rejects.toBeInstanceOf(KvUnreachableError)
     })
 
-    it('returns all-null array and logs on network failure', async () => {
+    it('throws KvUnreachableError on network failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      await expect(kvMGet(['guestCitations:c1'])).rejects.toBeInstanceOf(KvUnreachableError)
+    })
 
-      const result = await kvMGet(['guestCitations:c1'])
-
-      expect(result).toEqual([null])
-      expect(spy).toHaveBeenCalled()
+    it('gives up after the given timeout when the body never arrives', async () => {
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, { signal }: RequestInit) =>
+          Promise.resolve({
+            ok: true,
+            json: () =>
+              new Promise((_resolve, reject) => {
+                signal!.addEventListener('abort', () => reject(new Error('aborted')))
+              }),
+          }),
+        ),
+      )
+      const failed = expect(kvMGet(['a'], 5_000)).rejects.toBeInstanceOf(KvUnreachableError)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await failed
+      vi.useRealTimers()
     })
   })
 
@@ -523,15 +535,14 @@ describe('cloudStorage', () => {
     })
 
     it('returns null on HTTP 403 (not in same group)', async () => {
-      mockFetch({ error: 'not in same group' }, false)
+      mockFetch({ error: 'not in same group' }, false, 403)
       const result = await kvCrossReadGroupMember('partneruser')
       expect(result).toBeNull()
     })
 
-    it('returns null on network failure', async () => {
+    it('throws KvUnreachableError on network failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
-      const result = await kvCrossReadGroupMember('partneruser')
-      expect(result).toBeNull()
+      await expect(kvCrossReadGroupMember('partneruser')).rejects.toBeInstanceOf(KvUnreachableError)
     })
 
     it('returns null when username is null', async () => {
@@ -631,11 +642,14 @@ describe('cloudStorage', () => {
       expect(result).toEqual(['alice', 'bob'])
     })
 
-    it('returns null on HTTP error', async () => {
-      mockFetch({}, false)
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      const result = await kvGroupGetMembers('grp_test')
-      expect(result).toBeNull()
+    it('returns null when the server refuses', async () => {
+      mockFetch({}, false, 404)
+      expect(await kvGroupGetMembers('grp_test')).toBeNull()
+    })
+
+    it.each([429, 500])('throws KvUnreachableError on HTTP %i', async (status) => {
+      mockFetch({}, false, status)
+      await expect(kvGroupGetMembers('grp_test')).rejects.toBeInstanceOf(KvUnreachableError)
     })
 
     it('returns null when username is null', async () => {
@@ -717,13 +731,9 @@ describe('cloudStorage', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('returns empty array on fetch error', async () => {
+    it('throws KvUnreachableError on fetch error', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-
-      const result = await kvListGuestCitationsLatest(5)
-
-      expect(result).toEqual([])
+      await expect(kvListGuestCitationsLatest(5)).rejects.toBeInstanceOf(KvUnreachableError)
     })
   })
 
