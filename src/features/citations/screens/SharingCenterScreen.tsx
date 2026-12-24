@@ -60,6 +60,16 @@ export default function SharingCenterScreen() {
         />
       )}
 
+      {/* First: it waits for an answer */}
+      {invitation !== null && (
+        <SharingInvitationCard
+          fromUsername={invitation.fromUsername}
+          loadingAction={sharing.loadingAction}
+          onAccept={sharing.handleAccept}
+          onDecline={sharing.handleDecline}
+        />
+      )}
+
       <SharingGuestLinkCard />
 
       {/* Guest citations inbox */}
@@ -82,15 +92,6 @@ export default function SharingCenterScreen() {
         )}
         <ChevronLeft aria-hidden className="h-5 w-5 shrink-0 text-fg-muted" />
       </button>
-
-      {invitation !== null && (
-        <SharingInvitationCard
-          fromUsername={invitation.fromUsername}
-          loadingAction={sharing.loadingAction}
-          onAccept={sharing.handleAccept}
-          onDecline={sharing.handleDecline}
-        />
-      )}
 
       {/* Auto-left lone group message */}
       {sharing.autoLeftMsg && group === null && (
