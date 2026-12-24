@@ -61,6 +61,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 - Build UI from the `src/shared/ui` components ([DESIGN](DESIGN.md)) before writing classes by hand. RTL layout throughout; interactive elements at least 44px tall.
 - Every screen calls `window.scrollTo({ top: 0, behavior: 'instant' })` on mount.
 - Every page renders in `Screen`; every modal is a `Modal` (backdrop `fixed inset-0 z-50`, panel `role="dialog"`, owns the scroll lock) in one of three sizes ([how tall](DESIGN.md#how-tall)), or `ConfirmDialog` (built on it, takes `onCancel`) for yes/no. Ask before adding any other modal pattern. `UsernameGate`'s full-screen loader is not a modal.
+- A focused field stays in view above the on-screen keyboard by itself ([DESIGN](DESIGN.md#fields-and-the-keyboard)); a screen never scrolls to one.
 - Async buttons show `Spinner`; with several async buttons on one screen, track `loadingAction: 'a' | 'b' | null`, not a shared boolean.
 - Results of async actions go to `toast.success` / `toast.error`; inline error text is only for synchronous form validation. Never a hand-made floating toast.
 - Time input is always the shared `TimePicker` (native on mobile, HH:MM spinners on desktop, HH on the left).

@@ -1,0 +1,287 @@
+import type { Locator, Page } from '@playwright/test'
+import { test, expect, seed, group } from './fixtures'
+import { schedule } from './helpers/home'
+import { nameButtons, toStep4 } from './helpers/wizard'
+
+// A headless browser has no on-screen keyboard, so a spec shrinks what a keyboard would: the whole
+// page (Chrome and Firefox on Android) or only `visualViewport` (iOS Safari, some in-app browsers).
+const PHONE = { width: 360, height: 700 }
+const KEYBOARD = 300
+
+type Kind = 'resizes the page' | 'covers the page'
+
+test.use({ viewport: PHONE })
+
+async function fakeVisualViewport(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    let covered = 0
+    const height = () => window.innerHeight - covered
+    Object.defineProperty(window.visualViewport!, 'height', { get: height })
+    window.addEventListener('e2e-keyboard', (e) => {
+      covered = (e as CustomEvent<number>).detail
+      window.visualViewport!.dispatchEvent(new Event('resize'))
+    })
+  })
+}
+
+async function setKeyboard(page: Page, kind: Kind, height: number): Promise<void> {
+  if (kind === 'resizes the page') {
+    await page.setViewportSize({ ...PHONE, height: PHONE.height - height })
+  } else {
+    await page.evaluate(
+      (detail) => window.dispatchEvent(new CustomEvent('e2e-keyboard', { detail })),
+      height,
+    )
+  }
+}
+
+/** Which parts of the field, its label included, can't be seen above the keyboard: off screen or under a bar. */
+function hiddenParts(field: Locator): Promise<string[]> {
+  return field.evaluate((el, visible) => {
+    const isSeen = (part: Element, y: number) => {
+      const { left, width } = part.getBoundingClientRect()
+      return y >= 0 && y <= visible && part.contains(document.elementFromPoint(left + width / 2, y))
+    }
+    const { top, bottom } = el.getBoundingClientRect()
+    const hidden = Object.entries({ top: top + 3, middle: (top + bottom) / 2, bottom: bottom - 3 })
+      .filter(([, y]) => !isSeen(el, y))
+      .map(([name, y]) => `${name} at ${Math.round(y)}`)
+    const label = (el as HTMLInputElement).labels?.[0]
+    const box = label?.getBoundingClientRect()
+    // A visually hidden label is 1px tall.
+    if (label && box && box.height > 1 && !isSeen(label, box.top + 3))
+      hidden.push(`label at ${Math.round(box.top)}`)
+    return hidden
+  }, PHONE.height - KEYBOARD)
+}
+
+const names = ['אבי', 'בני', 'גדי', 'דני', 'הדס', 'ורד', 'זיו', 'חן', 'טל', 'יעל', 'כרמל', 'לירון']
+
+async function open(page: Page, path: string): Promise<void> {
+  await seed(page, {
+    groups: [group('צוות', names, 'g1')],
+    schedules: [schedule('s1', 'ערב', 'g1', 10, ['ש״ג', 'סיור', 'מגדל'])],
+    citations: [{ id: 'c1', text: 'שומר ישראל', author: 'אבי', usedInListIds: [] }],
+  })
+  await page.goto(path)
+}
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+
+async function step2(page: Page): Promise<void> {
+  await open(page, '/')
+  await button(page, 'צור לוח שמירה')
+  await button(page, 'הבא')
+}
+
+async function review(page: Page): Promise<void> {
+  await open(page, '/')
+  await toStep4(page, { stations: ['ש.ג', 'סיור'], end: '08:00' })
+}
+
+/** Every control that opens the keyboard, reached and focused the way a user does. */
+const fields: Record<string, (page: Page) => Promise<Locator>> = {
+  'short list, minutes per warrior': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    await button(page, 'הבא')
+    return page.getByLabel('זמן שמירה לחייל (דקות)')
+  },
+  'short list, warriors per station': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    await button(page, 'הבא')
+    return page.getByLabel('מספר חיילים לעמדה')
+  },
+  'step 1, custom station count': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    await button(page, 'אחר')
+    return page.getByPlaceholder('מספר עמדות')
+  },
+  'step 1, last station name': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    await button(page, '4')
+    return page.getByPlaceholder('עמדה 4', { exact: true })
+  },
+  'step 2, fixed duration': async (page) => {
+    await step2(page)
+    await button(page, 'זמן קבוע לכל לוחם')
+    return page.getByPlaceholder('למשל: 90')
+  },
+  'review, round name': async (page) => {
+    await review(page)
+    return page.getByRole('textbox').first()
+  },
+  'review, station duration': async (page) => {
+    await review(page)
+    await page
+      .getByRole('button', { name: /הגדרות תזמון/ })
+      .last()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: 'זמן קבוע לכל לוחם' }).click()
+    return sheet.getByLabel('משך קבוע לכל לוחם (דקות)')
+  },
+  'review, rename in place': async (page) => {
+    await review(page)
+    await nameButtons(page, names).last().click()
+    return page.locator('input:focus')
+  },
+  'review, duration in place': async (page) => {
+    await review(page)
+    await page.getByTitle('ערוך משך').last().click()
+    return page.locator('input:focus')
+  },
+  'review, add participant': async (page) => {
+    await review(page)
+    return page.getByLabel('הוסף משתתף').last()
+  },
+  'review, quote': async (page) => {
+    await review(page)
+    return page.getByLabel('ציטוט', { exact: true })
+  },
+  'review, quote author': async (page) => {
+    await review(page)
+    await page.getByLabel('ציטוט', { exact: true }).fill('שומר ישראל')
+    return page.getByLabel('מחבר הציטוט')
+  },
+  'result, round name in place': async (page) => {
+    await open(page, '/schedule/s1/result')
+    await page.getByTitle('לחץ לשינוי שם').click()
+    return page.getByLabel('שם הסבב')
+  },
+  'result, WhatsApp text': async (page) => {
+    await open(page, '/schedule/s1/result')
+    await button(page, 'ערוך טקסט')
+    return page.getByRole('textbox')
+  },
+  'continue round, name': async (page) => {
+    await open(page, '/schedule/s1/continue')
+    return page.getByRole('textbox')
+  },
+  'unite, search': async (page) => {
+    await open(page, '/schedule/s1/unite-picker')
+    return page.getByLabel('חיפוש')
+  },
+  'standby, title': async (page) => {
+    await open(page, '/standby')
+    return page.getByLabel('כותרת')
+  },
+  'standby, note': async (page) => {
+    await open(page, '/standby')
+    await button(page, 'טקסט חופשי')
+    return page.getByLabel('טקסט ההערה')
+  },
+  'new group, name': async (page) => {
+    await open(page, '/')
+    await button(page, 'קבוצה חדשה')
+    return page.getByLabel('שם הקבוצה')
+  },
+  'group, name': async (page) => {
+    await open(page, '/group/g1/edit')
+    return page.getByLabel('שם הקבוצה')
+  },
+  'group, last member in place': async (page) => {
+    await open(page, '/group/g1/edit')
+    await button(page, 'לירון')
+    return page.getByLabel('שם החבר')
+  },
+  'group, new member': async (page) => {
+    await open(page, '/group/g1/edit')
+    return page.getByLabel('שם חבר חדש')
+  },
+  'group, many members': async (page) => {
+    await open(page, '/group/g1/edit')
+    await button(page, 'הוסף מספר חברים בבת אחת')
+    return page.getByLabel('רשימת שמות')
+  },
+  'citations, search': async (page) => {
+    await open(page, '/citations')
+    return page.getByLabel('חיפוש ציטוטים')
+  },
+  'citation form, text': async (page) => {
+    await open(page, '/citations')
+    await button(page, 'הוסף ציטוט')
+    return page.getByLabel('טקסט הציטוט')
+  },
+  'citation form, author': async (page) => {
+    await open(page, '/citations')
+    await button(page, 'הוסף ציטוט')
+    return page.getByLabel('מחבר', { exact: true })
+  },
+  'sharing, invited username': async (page) => {
+    await open(page, '/sharing-center')
+    await button(page, 'הזמן חבר לשיתוף אוסף ציטוטים')
+    return page.getByLabel('שם המשתמש להזמנה')
+  },
+  'guest page, text': async (page) => {
+    await page.goto('/guest/someone')
+    return page.getByLabel('טקסט הציטוט')
+  },
+  'guest page, author': async (page) => {
+    await page.goto('/guest/someone')
+    return page.getByLabel('מחבר', { exact: true })
+  },
+}
+
+for (const kind of ['resizes the page', 'covers the page'] as const) {
+  test.describe(`a keyboard that ${kind}`, () => {
+    test.beforeEach(async ({ page }) => {
+      if (kind === 'covers the page') await fakeVisualViewport(page)
+    })
+
+    for (const [name, reach] of Object.entries(fields)) {
+      test(`leaves the field in view: ${name}`, async ({ page, user: _ }) => {
+        const field = await reach(page)
+        await field.click()
+        await setKeyboard(page, kind, KEYBOARD)
+        await expect.poll(() => hiddenParts(field)).toEqual([])
+      })
+    }
+
+    test('leaves the username in view on the first screen', async ({ page }) => {
+      await page.goto('/')
+      const field = page.getByLabel('שם משתמש')
+      await expect(field).toBeFocused()
+      await setKeyboard(page, kind, KEYBOARD)
+      await expect.poll(() => hiddenParts(field)).toEqual([])
+    })
+
+    test('follows the focus from field to field and shows an error', async ({ page, user: _ }) => {
+      const minutes = await fields['short list, minutes per warrior'](page)
+      const perStation = page.getByLabel('מספר חיילים לעמדה')
+      await perStation.fill('99')
+      await button(page, 'צור רשימה')
+      await minutes.click()
+      await setKeyboard(page, kind, KEYBOARD)
+      await expect.poll(() => hiddenParts(minutes)).toEqual([])
+      await page.keyboard.press('Tab')
+      await expect(perStation).toBeFocused()
+      await expect.poll(() => hiddenParts(perStation)).toEqual([])
+      const error = page.getByText('חיילים נדרשים, אבל רק 12 זמינים')
+      await expect.poll(() => hiddenParts(error)).toEqual([])
+    })
+
+    test('puts the page back when it closes', async ({ page, user: _ }) => {
+      const field = await fields['group, new member'](page)
+      await field.click()
+      const before = await page.evaluate(() => window.scrollY)
+      await setKeyboard(page, kind, KEYBOARD)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before)
+      await setKeyboard(page, kind, 0)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before)
+    })
+
+    test('leaves the page where the user scrolled it', async ({ page, user: _ }) => {
+      const field = await fields['group, new member'](page)
+      await field.click()
+      await setKeyboard(page, kind, KEYBOARD)
+      await expect.poll(() => hiddenParts(field)).toEqual([])
+      await page.mouse.move(PHONE.width / 2, 150)
+      await page.mouse.wheel(0, -400)
+      await page.waitForTimeout(300)
+      const scrolled = await page.evaluate(() => window.scrollY)
+      await setKeyboard(page, kind, 0)
+      await page.waitForTimeout(100)
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+    })
+  })
+}

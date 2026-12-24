@@ -62,6 +62,14 @@ Height follows the content, never a blanket rule:
 
 Heights use `dvh`, and the viewport's `interactive-widget=resizes-content` shrinks them with the on-screen keyboard on Android, so bars and footers stay above it.
 
+## Fields and the keyboard
+
+`useFieldAboveKeyboard`, mounted once in `App`, keeps the focused field in view while the on-screen keyboard is open, on every page and in every modal, and puts the scroll back when it closes unless the user scrolled or left the screen meanwhile. A new field needs nothing of its own.
+
+- The browser counts a field under the `BottomBar` as visible, so the hook asks for a scroll itself, and `scroll-padding` on `html` (`src/index.css`) says how much the header and the bar cover. The bar is found by its `data-bottom-bar`; a taller bar needs a larger value there. `scroll-margin` on the fields leaves room for the label and the hint or error.
+- Where the keyboard is laid over the page instead of shrinking it (iOS Safari, some in-app browsers), and the browser hasn't scrolled the field clear by itself, the hook sets `--keyboard` to the covered height. Pages get that much more to scroll and modals end above it, so anything `fixed` that holds a field takes `bottom-[var(--keyboard)]` instead of `bottom-0`.
+- The scroll is instant: it lands together with the browser's own resize, so there is no motion to reduce.
+
 ## Motion
 
 Only subtle transitions: color and a 0.98 press scale on buttons, the 0.18s `animate-fadein` (opacity only) on screens and modals, the progress bar's width. Nothing animates layout size, so nothing jumps. Never put a transform or a filled-forwards animation on a screen: it would pin the screen's fixed bars and modals to the page instead of the viewport. `prefers-reduced-motion` turns `animate-fadein` off.

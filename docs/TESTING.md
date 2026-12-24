@@ -35,6 +35,7 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 
 - Specs import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture signs in a fresh username with the clock fixed at `NOW`, so specs share one fake store and run in parallel. `kv` reads and seeds raw Redis keys; `seed()` writes localStorage for state a spec isn't about. Area helpers live in `e2e/helpers/`.
 - Query by role, placeholder or Hebrew text, never CSS. Assert what the user sees, and the KV key where the feature is a backup.
+- A headless browser has no on-screen keyboard: `e2e/keyboard.spec.ts` shrinks the page, or only a faked `visualViewport`, by a keyboard's height. Its `fields` table holds every control that opens the keyboard, so a new one gets a row there. It can't show what a phone's browser scrolls by itself.
 - A known bug is a spec of the correct behaviour marked `test.fail(true, '<the bug>')`; CI prints why each one failed, so a spec failing for the wrong reason shows. Fixing the bug turns it red: drop the mark then.
 - After a dnd-kit drop, wait out its click suppression before the next click (`helpers/wizard.ts` `drag`).
 
