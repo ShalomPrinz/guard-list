@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { getCitations } from '../../citations/storage/citations'
 import { getCitationAuthorLinks } from '../../citations/storage/citationAuthorLinks'
-import { pickRandomCitation } from '../../citations/logic/citations'
-import type { Citation, WizardSession } from '../../../shared/types'
+import {
+  autoAuthorOf,
+  fillAuthorFromWarrior,
+  pickRandomCitation,
+} from '../../citations/logic/citations'
+import type { Citation, Member, WizardSession } from '../../../shared/types'
 import type { CitationMode } from '../logic/review'
 
 function linkedMemberId(author: string | undefined): string {
@@ -13,7 +17,7 @@ function linkedMemberId(author: string | undefined): string {
 }
 
 /** Step 4's quote choice: mode, picked citation, manual quote fields and the warrior links. */
-export function useReviewCitation(session: WizardSession | null) {
+export function useReviewCitation(session: WizardSession | null, groupMembers: Member[]) {
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -50,7 +54,24 @@ export function useReviewCitation(session: WizardSession | null) {
   })
   const [saveToCollection, setSaveToCollection] = useState(session?.saveToCollection ?? true)
   const [autoFormatAuthor, setAutoFormatAuthor] = useState(session?.autoFormatAuthor ?? true)
-  const [manualLinkedMemberId, setManualLinkedMemberId] = useState('')
+  const [manualLinkedMemberId, setManualLinkedMemberId] = useState(
+    () => session?.quoteMemberId ?? linkedMemberId(session?.quoteAuthor),
+  )
+  // The manual author as filled from the warrior ('' = typed by hand)
+  const [autoQuoteAuthor, setAutoQuoteAuthor] = useState(() =>
+    autoAuthorOf(quoteAuthor, memberName(manualLinkedMemberId)),
+  )
+
+  function memberName(memberId: string): string | undefined {
+    return groupMembers.find((m) => m.id === memberId)?.name
+  }
+
+  function chooseManualWarrior(memberId: string) {
+    const filled = fillAuthorFromWarrior(quoteAuthor, autoQuoteAuthor, memberName(memberId))
+    setManualLinkedMemberId(memberId)
+    setQuoteAuthor(filled.author)
+    setAutoQuoteAuthor(filled.autoAuthor)
+  }
 
   function setCitationMode(mode: CitationMode) {
     setCitationModeState(mode)
@@ -75,6 +96,7 @@ export function useReviewCitation(session: WizardSession | null) {
     return {
       quote,
       quoteAuthor,
+      quoteMemberId: manualLinkedMemberId,
       citationMode,
       citationId: selectedCitation?.id,
       saveToCollection,
@@ -99,7 +121,7 @@ export function useReviewCitation(session: WizardSession | null) {
     autoFormatAuthor,
     setAutoFormatAuthor,
     manualLinkedMemberId,
-    setManualLinkedMemberId,
+    chooseManualWarrior,
   }
 }
 

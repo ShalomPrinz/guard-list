@@ -5,6 +5,7 @@ Code: `src/features/citations/` (`storage/citations.ts`, `citationShare.ts`, `ci
 ## Citations
 
 - A `Citation` stores its author pre-formatted. `formatAuthorName()` turns "יוסי ישראלי" into "י. ישראלי" and leaves a single word alone; CitationsScreen applies it on blur with a live preview, Step4 does when `autoFormatAuthor` is on, and an accepted guest submission is formatted on accept.
+- Both citation forms (CitationsScreen's modal and Step4's manual quote) show the warrior select before the author. `fillAuthorFromWarrior()` fills an empty author with the chosen warrior's formatted name; a filled author follows a change of warrior and empties on "ללא שיוך", while one typed by hand stays. A saved author equal to its linked warrior's formatted name counts as filled (`autoAuthorOf()`). A warrior chosen in the modal is never replaced by the link stored for a typed author.
 - `createdByUsername` is set on new citations; `undefined` means legacy and counts as the current user's. Only the owner (or a legacy citation) can edit or delete.
 - `pickRandomCitation()` picks at random among citations whose `usedInListIds` is empty, otherwise among the least used. Creating a schedule adds its id to the chosen citation's `usedInListIds`.
 - Statistics attribute a citation to a member through `citationAuthorLinks` (`author → memberId`, or a skip marker), falling back to matching the formatted author against member names.
