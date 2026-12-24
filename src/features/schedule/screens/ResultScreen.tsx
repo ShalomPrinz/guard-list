@@ -148,8 +148,8 @@ export default function ResultScreen() {
 
   function doBack() {
     if (!schedule) return
+    // A session left over from another list would open, and overwrite, that list instead
     if (schedule.createdFromShortList) {
-      // A session left over from another list would overwrite that list on create
       if (shortListSession?.createdScheduleId !== schedule.id) {
         const shortListSess = buildShortListSessionFromSchedule(schedule)
         if (shortListSess) {
@@ -158,7 +158,9 @@ export default function ResultScreen() {
       }
       navigate('/short-list/step2')
     } else {
-      if (!session) initSession(buildSessionFromSchedule(schedule))
+      if (session?.createdScheduleId !== schedule.id) {
+        initSession(buildSessionFromSchedule(schedule))
+      }
       navigate('/schedule/new/step4')
     }
   }
