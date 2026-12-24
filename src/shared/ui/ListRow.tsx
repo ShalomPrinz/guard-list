@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useRowMotion, type RowEnter, type RowExit } from '../hooks/useRowMotion'
 import { cn } from './cn'
 
 /** A card-styled list whose rows are separated by hairlines. */
@@ -23,9 +24,26 @@ interface Props {
   /** Makes the row's main area a button; actions sit beside it, never inside it. */
   onClick?: () => void
   actions?: ReactNode
+  /** Set when the item is deleted: the row can't be tapped while it leaves, then calls `onExited`. */
+  exit?: RowExit
+  /** How a row that shows up because of a delete comes in; read once, on mount. */
+  enter?: RowEnter
+  onExited?: () => void
 }
 
-export default function ListRow({ title, subtitle, icon: Icon, onClick, actions }: Props) {
+export default function ListRow({
+  title,
+  subtitle,
+  icon: Icon,
+  onClick,
+  actions,
+  exit,
+  enter,
+  onExited,
+}: Props) {
+  const ref = useRef<HTMLLIElement>(null)
+  useRowMotion(ref, { exit, enter, onExited })
+
   const body = (
     <>
       {Icon && (
@@ -42,7 +60,7 @@ export default function ListRow({ title, subtitle, icon: Icon, onClick, actions 
   const bodyClass = 'flex min-h-[60px] min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-start'
 
   return (
-    <li className="flex items-center">
+    <li ref={ref} className={cn('flex items-center', exit && exit !== 'fold' && 'bg-danger-soft')}>
       {onClick ? (
         <button
           type="button"
