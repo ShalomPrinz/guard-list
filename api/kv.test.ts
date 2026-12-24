@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.hoisted ensures kvMock is defined before the vi.mock factory executes
 const kvMock = vi.hoisted(() => ({
@@ -24,10 +24,7 @@ vi.mock("@upstash/ratelimit", () => {
   return { Ratelimit: RatelimitMock };
 });
 
-// Provide required env vars before handler module evaluates
-process.env.KV_REST_API_URL = "https://mock.upstash.io";
-process.env.KV_REST_API_TOKEN = "mock-token";
-
+import { Redis } from "@upstash/redis";
 import handler from "./kv";
 
 // ── helpers ────────────────────────────────────────────────────────────────────
@@ -63,6 +60,25 @@ function makeReq(body: unknown, opts: ReqOpts = {}): Request {
 }
 
 // ── tests ──────────────────────────────────────────────────────────────────────
+
+describe("api/kv database", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("connects with the prefixed names even when the plain ones are set", async () => {
+    vi.stubEnv("KV_REST_API_URL", "https://archived.upstash.io");
+    vi.stubEnv("KV_REST_API_TOKEN", "archived-token");
+    vi.stubEnv("UPSTASH_KV_GUARD_APP_KV_REST_API_URL", "https://live.upstash.io");
+    vi.stubEnv("UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN", "live-token");
+    vi.mocked(Redis).mockClear();
+    vi.resetModules();
+
+    await import("./kv");
+
+    expect(vi.mocked(Redis).mock.calls).toEqual([
+      [{ url: "https://live.upstash.io", token: "live-token" }],
+    ]);
+  });
+});
 
 describe("api/kv handler", () => {
   beforeEach(() => {

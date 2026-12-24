@@ -3,9 +3,10 @@ import { Ratelimit } from "@upstash/ratelimit";
 
 export const config = { runtime: "edge" };
 
+// Never the unprefixed KV_REST_API_* names: on Vercel they can belong to another, archived store.
 const kv = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
+  url: process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_URL!,
+  token: process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN!,
 });
 
 // SECURITY: Sliding-window rate limiter backed by Redis — shared across all Edge Function

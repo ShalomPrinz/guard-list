@@ -5,8 +5,8 @@ import type { IncomingMessage } from 'node:http'
 import { register } from 'node:module'
 
 register('./hooks.mjs', import.meta.url)
-process.env.KV_REST_API_URL = 'http://fake-redis.invalid'
-process.env.KV_REST_API_TOKEN = 'e2e'
+process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_URL = 'http://fake-redis.invalid'
+process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN = 'e2e'
 
 const { default: handler } = await import('../../api/kv.ts')
 const { Redis } = await import('@upstash/redis')
