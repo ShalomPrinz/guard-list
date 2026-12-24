@@ -1,5 +1,6 @@
 import type { Schedule, StationConfig, Member } from '../../../shared/types'
 import { getGroupById } from '../../groups/storage/groups'
+import { localToday } from '../../../shared/logic/formatting'
 import { buildStationSchedule } from '../../schedule/logic/generateSchedule'
 
 /**
@@ -61,7 +62,7 @@ export function generateShortListSchedule(
   })
 
   // Build schedule for each station
-  const today = new Date().toISOString().split('T')[0]
+  const today = localToday()
   const startTimeStr = startTime
 
   const scheduleStations = stations.map((station) => {
