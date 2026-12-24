@@ -407,11 +407,18 @@ describe('buildWizardStations', () => {
     })
 
     it('uses a custom time, falling back to the session start when blank', () => {
-      expect(startOf({ n1: { type: 'custom', time: '05:30' } })).toEqual({
-        startTime: '05:30',
+      expect(startOf({ n1: { type: 'custom', time: '22:30' } })).toEqual({
+        startTime: '22:30',
         startDate: '2024-03-01',
       })
       expect(startOf({ n1: { type: 'custom', time: '' } }).startTime).toBe('21:00')
+    })
+
+    it('puts a custom time earlier than the round start on the next day', () => {
+      expect(startOf({ n1: { type: 'custom', time: '05:30' } })).toEqual({
+        startTime: '05:30',
+        startDate: '2024-03-02',
+      })
     })
 
     it("inherits the chosen previous station's last end time and date", () => {

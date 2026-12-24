@@ -8,7 +8,12 @@ import Field from '../../../shared/ui/Field'
 import Select from '../../../shared/ui/Select'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import type { RoundingAlgorithm } from '../../../shared/types'
-import type { DurationMode, ReviewStation, TimingConfig } from '../logic/review'
+import {
+  timingStartDate,
+  type DurationMode,
+  type ReviewStation,
+  type TimingConfig,
+} from '../logic/review'
 
 const ROUNDING_OPTIONS: { value: RoundingAlgorithm; label: string }[] = [
   { value: 'round-up-10', label: 'עיגול מעלה ל-10 דק׳' },
@@ -19,10 +24,12 @@ const ROUNDING_OPTIONS: { value: RoundingAlgorithm; label: string }[] = [
 /** Drafts start from the station each time the modal mounts, so Cancel discards them. */
 export default function StationTimingModal({
   station,
+  round,
   onClose,
   onSave,
 }: {
   station: ReviewStation
+  round: { date: string; startTime: string }
   onClose: () => void
   onSave: (stationId: string, config: TimingConfig) => void
 }) {
@@ -36,13 +43,14 @@ export default function StationTimingModal({
   )
   const [draftRounding, setDraftRounding] = useState<RoundingAlgorithm>(station.roundingAlgorithm)
 
-  const startDate = station.startDate
+  const startDate = timingStartDate(station, draftStartTime, round)
   const endDate = draftEndTime < draftStartTime ? addDaysToDate(startDate, 1) : startDate
   const crossesMidnight = startDate !== endDate
 
   function handleSaveTiming() {
     onSave(station.stationConfigId, {
       startTime: draftStartTime,
+      startDate,
       endTime: draftDurationMode === 'endingHour' ? draftEndTime : undefined,
       roundingAlgorithm: draftRounding,
       durationMode: draftDurationMode,

@@ -10,6 +10,11 @@ export function addDaysToDate(dateStr: string, days: number): string {
   return d.toISOString().split('T')[0]
 }
 
+/** The date of a post's start hour typed alone: an hour earlier than the round's start is the next day. */
+export function typedStartDate(time: string, round: { date: string; startTime: string }): string {
+  return time < round.startTime ? addDaysToDate(round.date, 1) : round.date
+}
+
 // ─── Array shuffle ────────────────────────────────────────────────────────────
 
 /** Fisher-Yates shuffle — returns a new array. */

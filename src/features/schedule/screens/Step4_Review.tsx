@@ -186,6 +186,7 @@ export default function Step4_Review() {
             <ReviewStationCard
               key={st.stationConfigId}
               station={st}
+              round={{ date: session.date, startTime: session.timeConfig.startTime }}
               onRename={review.handleRename}
               onDurationChange={review.handleDurationChange}
               onAdd={review.handleAdd}
