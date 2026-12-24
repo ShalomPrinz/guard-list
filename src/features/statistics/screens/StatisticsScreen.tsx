@@ -5,13 +5,15 @@ import { useStatistics } from '../hooks/useStatistics'
 import { useCitationAuthorLinks, useCitations } from '../../citations/hooks/useCitationsStore'
 import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
-import { History, RotateCcw } from 'lucide-react'
+import { ChartColumn, History, Quote, RotateCcw } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import EmptyState from '../../../shared/ui/EmptyState'
 import IconButton from '../../../shared/ui/IconButton'
 import PageHeader from '../../../shared/ui/PageHeader'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
+import Screen from '../../../shared/ui/Screen'
 
 type Tab = 'guard-time' | 'citations'
 
@@ -24,8 +26,6 @@ const tableHead =
   'grid items-center gap-x-3 border-b border-line px-4 py-2.5 text-sm font-medium text-fg-muted'
 const tableRow = 'grid min-h-[56px] items-center gap-x-3 px-4 py-1.5 text-base'
 const numCell = 'text-center tabular-nums text-fg-muted'
-const emptyNote =
-  'rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-fg-muted'
 
 function formatDuration(totalMinutes: number): string {
   const h = Math.floor(totalMinutes / 60)
@@ -86,7 +86,7 @@ export default function StatisticsScreen() {
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader title="סטטיסטיקות" onBack={() => navigate('/')} />
 
       <div className="mb-4">
@@ -96,9 +96,9 @@ export default function StatisticsScreen() {
       {activeTab === 'guard-time' && (
         <>
           {guardRows.length === 0 ? (
-            <p className={`${emptyNote} mb-6`}>
+            <EmptyState icon={ChartColumn}>
               אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.
-            </p>
+            </EmptyState>
           ) : (
             <Card className="mb-6 overflow-hidden p-0">
               <div className={`${tableHead} grid-cols-[1fr_2.5rem_4rem_2.75rem]`}>
@@ -137,10 +137,10 @@ export default function StatisticsScreen() {
       {activeTab === 'citations' && (
         <>
           {citationRows.length === 0 ? (
-            <p className={emptyNote}>
+            <EmptyState icon={Quote}>
               אין ציטוטים משויכים עדיין. לאחר שימוש בציטוט מהאוסף, תישאל לשייך אותו ללוחם — ואז
               הנתונים יופיעו כאן.
-            </p>
+            </EmptyState>
           ) : (
             <Card className="overflow-hidden p-0">
               <div className={`${tableHead} grid-cols-[1fr_3.5rem_3.5rem]`}>
@@ -170,6 +170,6 @@ export default function StatisticsScreen() {
           onCancel={() => setConfirmReset(false)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

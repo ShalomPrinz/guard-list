@@ -10,9 +10,9 @@ export default function Layout() {
   }, [location.pathname])
 
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <Header />
       <Outlet />
-    </>
+    </div>
   )
 }

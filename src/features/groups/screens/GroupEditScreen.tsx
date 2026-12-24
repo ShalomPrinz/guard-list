@@ -13,6 +13,7 @@ import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
+import Screen from '../../../shared/ui/Screen'
 
 export default function GroupEditScreen() {
   const { groupId } = useParams<{ groupId: string }>()
@@ -198,7 +199,7 @@ export default function GroupEditScreen() {
   const emptyNote = 'rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-fg-muted'
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader
         title="עריכת קבוצה"
         onBack={() => navigate('/')}
@@ -308,6 +309,6 @@ export default function GroupEditScreen() {
           onCancel={() => setConfirmDeleteMember(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

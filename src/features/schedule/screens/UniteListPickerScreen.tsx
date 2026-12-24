@@ -2,9 +2,12 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useSchedules } from '../hooks/useSchedules'
 import { formatDate } from '../../../shared/logic/formatting'
+import { SearchX } from 'lucide-react'
+import EmptyState from '../../../shared/ui/EmptyState'
 import Field from '../../../shared/ui/Field'
 import ListRow, { List } from '../../../shared/ui/ListRow'
 import PageHeader from '../../../shared/ui/PageHeader'
+import Screen from '../../../shared/ui/Screen'
 
 export default function UniteListPickerScreen() {
   const { scheduleId } = useParams<{ scheduleId: string }>()
@@ -23,7 +26,7 @@ export default function UniteListPickerScreen() {
   const filtered = search.trim() ? others.filter((s) => s.name.includes(search.trim())) : others
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader title="בחר רשימה לאיחוד" onBack={() => navigate(-1)} />
 
       <Field
@@ -37,7 +40,7 @@ export default function UniteListPickerScreen() {
       />
 
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-base text-fg-muted">לא נמצאו רשימות.</p>
+        <EmptyState icon={SearchX}>לא נמצאו רשימות.</EmptyState>
       ) : (
         <List>
           {filtered.map((s) => (
@@ -50,6 +53,6 @@ export default function UniteListPickerScreen() {
           ))}
         </List>
       )}
-    </div>
+    </Screen>
   )
 }

@@ -11,6 +11,7 @@ import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import Field from '../../../shared/ui/Field'
+import Screen from '../../../shared/ui/Screen'
 
 export default function ShortListStep2() {
   const navigate = useNavigate()
@@ -155,7 +156,7 @@ export default function ShortListStep2() {
   const totalWarriors = (parseInt(numberOfWarriorsStr, 10) || 0) * session.stations.length
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <StepHeader step={2} total={2} title="הגדרת רשימה קצרה" />
 
       <div className="flex flex-col gap-5">
@@ -209,6 +210,6 @@ export default function ShortListStep2() {
           צור רשימה
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

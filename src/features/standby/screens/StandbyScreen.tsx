@@ -12,6 +12,7 @@ import Field from '../../../shared/ui/Field'
 import PageHeader from '../../../shared/ui/PageHeader'
 import ShareBar from '../../../shared/ui/ShareBar'
 import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
+import Screen from '../../../shared/ui/Screen'
 
 export { formatStandbyText }
 
@@ -33,7 +34,7 @@ export default function StandbyScreen() {
   const output = useStandbyOutput(whatsappText)
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader
         title="כיתת כוננות"
         subtitle={selection.groups.length === 1 ? selection.group?.name : undefined}
@@ -104,6 +105,6 @@ export default function StandbyScreen() {
       )}
 
       <ShareBar text={output.displayedText} disabled={!hasOutput} />
-    </div>
+    </Screen>
   )
 }

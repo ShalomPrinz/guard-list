@@ -7,6 +7,7 @@ import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import Spinner from '../../../shared/ui/Spinner'
 import { cn } from '../../../shared/ui/cn'
+import Screen from '../../../shared/ui/Screen'
 import { useSharingCenter } from '../hooks/useSharingCenter'
 import { useGuestInbox } from '../hooks/useGuestInbox'
 import SharingCenterHeader from '../components/SharingCenterHeader'
@@ -29,18 +30,18 @@ export default function SharingCenterScreen() {
 
   if (sharing.loading) {
     return (
-      <div className="animate-fadein mx-auto max-w-lg px-4 py-6" dir="rtl">
+      <Screen>
         <SharingCenterHeader />
-        <p className="flex items-center justify-center gap-2 py-8 text-sm text-fg-muted">
+        <p className="flex grow items-center justify-center gap-2 text-sm text-fg-muted">
           <Spinner className="h-5 w-5" />
           טוען...
         </p>
-      </div>
+      </Screen>
     )
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6" dir="rtl">
+    <Screen>
       <SharingCenterHeader />
 
       {/* Cancelled invitation banner */}
@@ -152,6 +153,6 @@ export default function SharingCenterScreen() {
           onReject={inbox.handleReject}
         />
       )}
-    </div>
+    </Screen>
   )
 }

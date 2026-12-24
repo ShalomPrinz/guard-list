@@ -8,6 +8,7 @@ import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import ShareBar from '../../../shared/ui/ShareBar'
 import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
+import Screen from '../../../shared/ui/Screen'
 
 export default function UniteScreen() {
   const { scheduleId, targetScheduleId } = useParams<{
@@ -39,7 +40,7 @@ export default function UniteScreen() {
   const displayedText = customText ?? whatsappText
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader
         title={unified.name}
         subtitle="רשימה מאוחדת"
@@ -77,6 +78,6 @@ export default function UniteScreen() {
       )}
 
       <ShareBar text={displayedText} />
-    </div>
+    </Screen>
   )
 }

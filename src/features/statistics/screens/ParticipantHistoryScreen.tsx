@@ -1,8 +1,11 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useStatistics } from '../hooks/useStatistics'
 import { formatDate } from '../../../shared/logic/formatting'
+import { History } from 'lucide-react'
+import EmptyState from '../../../shared/ui/EmptyState'
 import { List } from '../../../shared/ui/ListRow'
 import PageHeader from '../../../shared/ui/PageHeader'
+import Screen from '../../../shared/ui/Screen'
 
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
@@ -29,7 +32,7 @@ export default function ParticipantHistoryScreen() {
     : []
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader
         title={name}
         subtitle={
@@ -40,9 +43,7 @@ export default function ParticipantHistoryScreen() {
       />
 
       {!participant || history.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-fg-muted">
-          אין היסטוריה למשתתף זה.
-        </p>
+        <EmptyState icon={History}>אין היסטוריה למשתתף זה.</EmptyState>
       ) : (
         <List>
           {history.map((record, i) => (
@@ -64,6 +65,6 @@ export default function ParticipantHistoryScreen() {
           ))}
         </List>
       )}
-    </div>
+    </Screen>
   )
 }

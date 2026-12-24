@@ -9,6 +9,7 @@ import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
+import Screen from '../../../shared/ui/Screen'
 
 export default function CommandersSelectScreen() {
   const { groupId } = useParams<{ groupId: string }>()
@@ -86,7 +87,7 @@ export default function CommandersSelectScreen() {
   const backToEdit = () => navigate(`/group/${group.id}/edit`)
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader title="בחר מפקדים" onBack={backToEdit} />
 
       <section className="mb-4">
@@ -112,6 +113,6 @@ export default function CommandersSelectScreen() {
           שמור וחזור
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

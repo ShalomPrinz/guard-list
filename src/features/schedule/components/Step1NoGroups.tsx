@@ -1,7 +1,8 @@
 import { ChevronRight, Users } from 'lucide-react'
 import StepHeader from '../../../shared/ui/StepHeader'
-import Card from '../../../shared/ui/Card'
 import Button from '../../../shared/ui/Button'
+import EmptyState from '../../../shared/ui/EmptyState'
+import Screen from '../../../shared/ui/Screen'
 
 interface Props {
   onBack: () => void
@@ -10,17 +11,12 @@ interface Props {
 
 export default function Step1NoGroups({ onBack, total }: Props) {
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <StepHeader step={1} total={total} title="הגדרת עמדות" />
-      <Card className="mb-4 flex flex-col items-center gap-3 py-8 text-center">
-        <Users aria-hidden className="h-8 w-8 text-fg-muted" />
-        <p className="text-base text-fg-muted">
-          אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.
-        </p>
-      </Card>
+      <EmptyState icon={Users}>אין קבוצות שמורות. צור קבוצה לפני יצירת לוח שמירה.</EmptyState>
       <Button variant="secondary" size="lg" fullWidth icon={ChevronRight} onClick={onBack}>
         לדף הבית
       </Button>
-    </div>
+    </Screen>
   )
 }

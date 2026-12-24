@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
+import Screen from '../../../shared/ui/Screen'
 import Step1NoGroups from '../components/Step1NoGroups'
 import Step1GroupSelector from '../components/Step1GroupSelector'
 import Step1StationCountSelector from '../components/Step1StationCountSelector'
@@ -113,7 +114,7 @@ export default function Step1_Stations() {
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <StepHeader step={1} total={totalSteps} title="הגדרת עמדות" />
 
       <Step1GroupSelector
@@ -168,6 +169,6 @@ export default function Step1_Stations() {
           הבא
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

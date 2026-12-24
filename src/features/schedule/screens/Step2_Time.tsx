@@ -20,6 +20,7 @@ import Field from '../../../shared/ui/Field'
 import Select from '../../../shared/ui/Select'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import { cn } from '../../../shared/ui/cn'
+import Screen from '../../../shared/ui/Screen'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -186,7 +187,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <StepHeader step={2} total={4} title="הגדרת זמנים" />
 
       <div className="flex flex-col gap-5">
@@ -368,6 +369,6 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
           הבא
         </Button>
       </BottomBar>
-    </div>
+    </Screen>
   )
 }

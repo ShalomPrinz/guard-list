@@ -12,14 +12,16 @@ import useCitationSections from '../hooks/useCitationSections'
 import CitationCard from '../components/CitationCard'
 import CitationSection from '../components/CitationSection'
 import CitationEditModal, { type EditState } from '../components/CitationEditModal'
-import { Plus, Search, Users } from 'lucide-react'
+import { Plus, Quote, Search, SearchX, Users } from 'lucide-react'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import EmptyState from '../../../shared/ui/EmptyState'
 import { inputClass } from '../../../shared/ui/Field'
 import PageHeader from '../../../shared/ui/PageHeader'
 import Spinner from '../../../shared/ui/Spinner'
 import { cn } from '../../../shared/ui/cn'
+import Screen from '../../../shared/ui/Screen'
 import type { Citation, Member } from '../../../shared/types'
 
 export default function CitationsScreen() {
@@ -128,7 +130,7 @@ export default function CitationsScreen() {
   }
 
   return (
-    <div className="animate-fadein mx-auto max-w-lg px-4 py-6">
+    <Screen>
       <PageHeader
         title={selectionMode ? 'בחר ציטוט' : 'ציטוטים'}
         onBack={() => navigate(selectionMode ? '/schedule/new/step4' : '/')}
@@ -170,13 +172,9 @@ export default function CitationsScreen() {
 
       {/* Citations list */}
       {citations.length === 0 && !loading ? (
-        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-fg-muted">
-          אין ציטוטים עדיין.
-        </p>
+        <EmptyState icon={Quote}>אין ציטוטים עדיין.</EmptyState>
       ) : sections.length === 0 && search ? (
-        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-fg-muted">
-          אין תוצאות לחיפוש זה.
-        </p>
+        <EmptyState icon={SearchX}>אין תוצאות לחיפוש זה.</EmptyState>
       ) : (
         // Sectioned view (search filter applied per-section)
         <div className="mb-4">
@@ -241,6 +239,6 @@ export default function CitationsScreen() {
           onCancel={() => setConfirmDeleteId(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }
