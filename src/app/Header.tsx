@@ -112,17 +112,19 @@ export default function Header() {
           <button
             onClick={handleHome}
             aria-label="חזרה לדף הבית"
-            className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-11 shrink-0 grow items-center gap-2.5 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <img
               src="/app-icon.png"
               alt=""
               className="h-8 w-8 rounded-xl object-cover dark:brightness-0 dark:invert"
             />
-            <span className="text-lg font-bold text-fg">רשימת שמירה</span>
+            <span className="whitespace-nowrap text-lg font-bold text-fg">רשימת שמירה</span>
           </button>
           {getUsername() && (
-            <span className="mx-1 truncate text-sm text-fg-muted">שלום, {getUsername()}</span>
+            <span className="mx-1 min-w-0 truncate text-sm text-fg-muted">
+              שלום, {getUsername()}
+            </span>
           )}
           <IconButton icon={Cloud} label="גיבוי ענן" onClick={openBackup} />
           <IconButton

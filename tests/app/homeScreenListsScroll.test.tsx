@@ -54,6 +54,11 @@ function renderHomeScreen() {
   )
 }
 
+/** Every schedule row on the page: the latest one's section, then the earlier ones. */
+function scheduleRows() {
+  return screen.getAllByRole('listitem').filter((row) => row.textContent?.includes('עמדות'))
+}
+
 describe('HomeScreen Lists Infinite Scroll', () => {
   beforeEach(() => {
     mockNavigate.mockClear()
@@ -76,8 +81,7 @@ describe('HomeScreen Lists Infinite Scroll', () => {
     renderHomeScreen()
 
     // Count list items in the schedules section
-    const scheduleSection = screen.getByText('לוחות שמירה קודמים').closest('section')
-    const allListItems = scheduleSection?.querySelectorAll('li') || []
+    const allListItems = scheduleRows()
 
     // Should show exactly 5 schedules
     expect(allListItems.length).toBe(5)
@@ -126,8 +130,7 @@ describe('HomeScreen Lists Infinite Scroll', () => {
     renderHomeScreen()
 
     // Initially should show 5
-    let scheduleSection = screen.getByText('לוחות שמירה קודמים').closest('section')
-    let visibleSchedules = scheduleSection?.querySelectorAll('li') || []
+    let visibleSchedules = scheduleRows()
     expect(visibleSchedules.length).toBe(5)
 
     // Click load more
@@ -135,8 +138,7 @@ describe('HomeScreen Lists Infinite Scroll', () => {
     fireEvent.click(loadMoreButton)
 
     // Should now show 15 schedules (5 + 10)
-    scheduleSection = screen.getByText('לוחות שמירה קודמים').closest('section')
-    visibleSchedules = scheduleSection?.querySelectorAll('li') || []
+    visibleSchedules = scheduleRows()
     expect(visibleSchedules.length).toBe(15)
   })
 
@@ -197,8 +199,7 @@ describe('HomeScreen Lists Infinite Scroll', () => {
     fireEvent.click(loadMoreButton)
 
     // Should show all 12 schedules (not try to show 15)
-    const scheduleSection = screen.getByText('לוחות שמירה קודמים').closest('section')
-    const visibleSchedules = scheduleSection?.querySelectorAll('li') || []
+    const visibleSchedules = scheduleRows()
     expect(visibleSchedules.length).toBe(12)
   })
 
@@ -254,5 +255,40 @@ describe('HomeScreen Lists Infinite Scroll', () => {
     // Now sentinel should exist
     sentinel = scheduleSection?.querySelector('.h-1.mt-4')
     expect(sentinel).toBeTruthy()
+  })
+
+  it('gives the latest schedule its own section and names the last two days', () => {
+    upsertGroup(createTestGroup())
+    const daysAgo = [3, 1, 0]
+    for (const days of daysAgo) {
+      const createdAt = new Date()
+      createdAt.setDate(createdAt.getDate() - days)
+      createdAt.setHours(20, 30, 0, 0)
+      upsertSchedule({
+        ...createTestSchedule(days),
+        createdAt: createdAt.toISOString(),
+      })
+    }
+
+    renderHomeScreen()
+
+    const latest = screen.getByText('לוח השמירה האחרון').closest('section')
+    expect(latest?.querySelectorAll('li')).toHaveLength(1)
+    expect(latest?.textContent).toContain('Schedule 0')
+    expect(latest?.textContent).toContain('היום 20:30')
+    const earlier = screen.getByText('לוחות שמירה קודמים').closest('section')
+    expect(earlier?.querySelectorAll('li')).toHaveLength(2)
+    expect(earlier?.textContent).toContain('אתמול 20:30')
+    expect(earlier?.textContent).toMatch(/\d\d\/\d\d\/\d{4} 20:30/)
+  })
+
+  it('shows no empty earlier section when there is a single schedule', () => {
+    upsertGroup(createTestGroup())
+    upsertSchedule(createTestSchedule(0))
+
+    renderHomeScreen()
+
+    expect(scheduleRows()).toHaveLength(1)
+    expect(screen.queryByText('לוחות שמירה קודמים')).toBeNull()
   })
 })

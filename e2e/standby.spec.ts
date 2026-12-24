@@ -36,6 +36,9 @@ test.describe('standby squad', () => {
     await expect(page.getByRole('combobox')).toHaveCount(0)
 
     // Defaults: every base warrior selected, a start-time note, no commander.
+    const headline = page.getByRole('button', { name: /^כותרת והערה/ })
+    await expect(headline).toContainText('כיתת כוננות - החל מהשעה 22:00')
+    await headline.click()
     await expect(page.getByRole('switch', { name: 'הוסף הערה' })).toBeChecked()
     await expectWhatsApp(page, [
       '*כיתת כוננות* - החל מהשעה 22:00',

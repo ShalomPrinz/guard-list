@@ -128,6 +128,21 @@ describe('GroupEditScreen — בחר מפקדים button', () => {
     })
   })
 
+  it('a ticked row stays where it was', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderCommandersSelect()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Charlie' }))
+
+    expect(screen.getByText('נבחר מפקד אחד')).toBeTruthy()
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Alice',
+      'Bob',
+      'Charlie',
+    ])
+  })
+
   it('demoting a commander back to warrior persists role: warrior to localStorage', async () => {
     const user = userEvent.setup()
     upsertGroup(

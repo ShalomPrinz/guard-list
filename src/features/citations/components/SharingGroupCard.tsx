@@ -83,9 +83,10 @@ export default function SharingGroupCard({
       </Card>
 
       <Button
-        variant="danger-soft"
+        variant="ghost"
         icon={LogOut}
         fullWidth
+        className="!text-danger-text"
         onClick={onLeaveClick}
         disabled={loadingAction !== null}
         loading={loadingAction === 'leave'}
