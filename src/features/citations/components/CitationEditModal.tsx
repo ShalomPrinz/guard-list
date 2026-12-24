@@ -14,12 +14,15 @@ export interface EditState {
   text: string
   author: string
   linkedMemberId: string // '' = no link
+  warriorPicked: boolean // the link was chosen in this form, so the author's stored link can't replace it
+  autoAuthor: string // the author filled from the warrior; '' = none
 }
 
 interface Props {
   editing: EditState
   allMembers: Member[]
   onChange: (patch: Partial<EditState>) => void
+  onWarriorChange: (memberId: string) => void
   onAuthorBlur: () => void
   onDelete: () => void
   onClose: () => void
@@ -30,6 +33,7 @@ export default function CitationEditModal({
   editing,
   allMembers,
   onChange,
+  onWarriorChange,
   onAuthorBlur,
   onDelete,
   onClose,
@@ -74,20 +78,11 @@ export default function CitationEditModal({
           />
         </div>
 
-        <Field
-          label="מחבר"
-          value={editing.author}
-          onChange={(e) => onChange({ author: e.target.value })}
-          onBlur={onAuthorBlur}
-          placeholder="שם המחבר..."
-          hint={showPreview ? `יוצג כ: ${formattedPreview}` : undefined}
-        />
-
         {allMembers.length > 0 && (
           <Select
             label="לוחם מקושר (אופציונלי)"
             value={editing.linkedMemberId}
-            onChange={(e) => onChange({ linkedMemberId: e.target.value })}
+            onChange={(e) => onWarriorChange(e.target.value)}
           >
             <option value="">ללא שיוך</option>
             {allMembers.map((m) => (
@@ -97,6 +92,15 @@ export default function CitationEditModal({
             ))}
           </Select>
         )}
+
+        <Field
+          label="מחבר"
+          value={editing.author}
+          onChange={(e) => onChange({ author: e.target.value })}
+          onBlur={onAuthorBlur}
+          placeholder="שם המחבר..."
+          hint={showPreview ? `יוצג כ: ${formattedPreview}` : undefined}
+        />
       </div>
     </Modal>
   )

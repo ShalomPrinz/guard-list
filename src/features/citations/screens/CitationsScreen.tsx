@@ -4,7 +4,7 @@ import { upsertCitation, deleteCitation } from '../storage/citations'
 import { saveCitationAuthorLink, clearCitationAuthorLink } from '../storage/citationAuthorLinks'
 import { getUsername } from '../../../services/userStorage'
 import { useGroups } from '../../groups/hooks/useGroups'
-import { formatAuthorName } from '../logic/citations'
+import { autoAuthorOf, fillAuthorFromWarrior, formatAuthorName } from '../logic/citations'
 import { linkedMemberIdAfterFormat, resolveLinkedMemberId } from '../logic/citationSections'
 import useSyncedCitations from '../hooks/useSyncedCitations'
 import { useCitationAuthorLinks } from '../hooks/useCitationsStore'
@@ -59,17 +59,31 @@ export default function CitationsScreen() {
     }
   }
 
+  function memberName(memberId: string): string | undefined {
+    return allMembers.find((m) => m.id === memberId)?.name
+  }
+
   function openEdit(citation: Citation) {
+    const linkedMemberId = resolveLinkedMemberId(authorLinks, citation.author)
     setEditing({
       id: citation.id,
       text: citation.text,
       author: citation.author,
-      linkedMemberId: resolveLinkedMemberId(authorLinks, citation.author),
+      linkedMemberId,
+      warriorPicked: false,
+      autoAuthor: autoAuthorOf(citation.author, memberName(linkedMemberId)),
     })
   }
 
   function openNew() {
-    setEditing({ id: null, text: '', author: '', linkedMemberId: '' })
+    setEditing({
+      id: null,
+      text: '',
+      author: '',
+      linkedMemberId: '',
+      warriorPicked: false,
+      autoAuthor: '',
+    })
   }
 
   function handleSave() {
@@ -115,15 +129,25 @@ export default function CitationsScreen() {
     navigate('/schedule/new/step4', { state: { selectedCitation: citation } })
   }
 
+  function handleWarriorChange(memberId: string) {
+    setEditing((prev) =>
+      prev
+        ? {
+            ...prev,
+            linkedMemberId: memberId,
+            warriorPicked: true,
+            ...fillAuthorFromWarrior(prev.author, prev.autoAuthor, memberName(memberId)),
+          }
+        : prev,
+    )
+  }
+
   function handleAuthorBlur() {
     if (!editing) return
     const formatted = formatAuthorName(editing.author)
-    const newLinkedMemberId = linkedMemberIdAfterFormat(
-      authorLinks,
-      editing.author,
-      formatted,
-      editing.linkedMemberId,
-    )
+    const newLinkedMemberId = editing.warriorPicked
+      ? editing.linkedMemberId
+      : linkedMemberIdAfterFormat(authorLinks, editing.author, formatted, editing.linkedMemberId)
     setEditing((prev) =>
       prev ? { ...prev, author: formatted, linkedMemberId: newLinkedMemberId } : prev,
     )
@@ -224,6 +248,7 @@ export default function CitationsScreen() {
           editing={editing}
           allMembers={allMembers}
           onChange={(patch) => setEditing((prev) => (prev ? { ...prev, ...patch } : prev))}
+          onWarriorChange={handleWarriorChange}
           onAuthorBlur={handleAuthorBlur}
           onDelete={() => setConfirmDeleteId(editing.id)}
           onClose={() => setEditing(null)}

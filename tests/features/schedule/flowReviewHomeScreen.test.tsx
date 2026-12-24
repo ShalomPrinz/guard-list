@@ -159,6 +159,34 @@ describe('Step4_Review — quote and author persistence', () => {
     })
   })
 
+  it('fills the author from the chosen warrior, also after Back and after create', async () => {
+    const user = userEvent.setup()
+    await goToStep4WithQuote(user)
+    const warriorSelect = () => screen.getByLabelText<HTMLSelectElement>(/^שייך ללוחם/)
+    const authorInput = () => screen.getByPlaceholderText<HTMLInputElement>('שם המחבר...')
+    expect(
+      warriorSelect().compareDocumentPosition(authorInput()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    await user.selectOptions(warriorSelect(), 'm1')
+    expect(authorInput().value).toBe('מ. לדוגמה') // typed by hand, so it stays
+    await user.clear(authorInput())
+    await user.selectOptions(warriorSelect(), 'm2')
+    expect(authorInput().value).toBe('Bob')
+
+    await user.click(screen.getByText('חזרה'))
+    await user.click(screen.getByText('הבא'))
+    expect(warriorSelect().value).toBe('m2')
+    await user.selectOptions(warriorSelect(), 'm3')
+    expect(authorInput().value).toBe('Charlie')
+
+    await user.click(screen.getByText('צור לוח שמירה'))
+    await user.click(await screen.findByText(/חזרה לעריכה/))
+    expect(warriorSelect().value).toBe('m3')
+    await user.selectOptions(warriorSelect(), 'm1')
+    expect(authorInput().value).toBe('Alice')
+  })
+
   it('restores quote and author when navigating back from result to step4', async () => {
     const user = userEvent.setup()
     await goToStep4WithQuote(user)

@@ -36,8 +36,9 @@ export default function Step4_Review() {
   const [error, setError] = useState('')
   const review = useReviewStations(session, updateSession, updateStations, setError)
   const { stations } = review
-  const citation = useReviewCitation(session)
   const group = useGroup(session?.groupId)
+  const groupMembers = group?.members ?? []
+  const citation = useReviewCitation(session, groupMembers)
   const [scheduleName, setScheduleName] = useState(session?.scheduleName || defaultName)
 
   useEffect(() => {
@@ -48,8 +49,6 @@ export default function Step4_Review() {
     if (!session) navigate('/fallback')
   }, [session, navigate])
   if (!session) return null
-
-  const groupMembers = group?.members ?? []
 
   // Step 4 unmounts on Back and while the quote collection is open, so its edits go to the session first.
   function saveDraft() {
@@ -144,6 +143,7 @@ export default function Step4_Review() {
       stations: toWizardStations(session.stations, stations),
       quote: resolved.quote,
       quoteAuthor: resolved.quoteAuthor,
+      quoteMemberId: citationMode === 'manual' ? citation.manualLinkedMemberId : undefined,
       citationMode,
       citationId: resolved.citationId,
       ...durationSettings(stations),

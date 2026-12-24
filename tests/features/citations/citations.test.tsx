@@ -219,6 +219,71 @@ describe('CitationsScreen', () => {
     })
   })
 
+  describe('choosing a warrior', () => {
+    function seedWarriors() {
+      upsertGroup({
+        id: 'g1',
+        name: 'מחלקה א',
+        members: [
+          { id: 'm1', name: 'יוסי ישראלי', availability: 'base' },
+          { id: 'm2', name: 'דנה כהן', availability: 'base' },
+        ],
+        createdAt: new Date().toISOString(),
+      })
+    }
+    const warriorSelect = () => screen.getByLabelText<HTMLSelectElement>(/^לוחם מקושר/)
+    const authorInput = () => screen.getByPlaceholderText<HTMLInputElement>('שם המחבר...')
+
+    it('shows the warrior before the author and fills the author from it', async () => {
+      const user = userEvent.setup()
+      seedWarriors()
+      renderCitations()
+
+      await user.click(screen.getByText('הוסף ציטוט'))
+      expect(
+        warriorSelect().compareDocumentPosition(authorInput()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      await user.type(screen.getByPlaceholderText('הכנס טקסט ציטוט...'), 'ציטוט חדש')
+      await user.selectOptions(warriorSelect(), 'm1')
+      expect(authorInput().value).toBe('י. ישראלי')
+      await user.selectOptions(warriorSelect(), 'm2')
+      expect(authorInput().value).toBe('ד. כהן')
+      await user.click(screen.getByText('שמור'))
+
+      expect(getCitations()[0].author).toBe('ד. כהן')
+      expect(getCitationAuthorLinks()).toEqual({ 'ד. כהן': 'm2' })
+    })
+
+    it('keeps the chosen warrior when a typed author has another stored link', async () => {
+      const user = userEvent.setup()
+      seedWarriors()
+      saveCitationAuthorLink('י. ישראלי', 'm1')
+      renderCitations()
+
+      await user.click(screen.getByText('הוסף ציטוט'))
+      await user.selectOptions(warriorSelect(), 'm2')
+      await user.clear(authorInput())
+      await user.type(authorInput(), 'יוסי ישראלי')
+      await user.tab()
+
+      expect(authorInput().value).toBe('י. ישראלי')
+      expect(warriorSelect().value).toBe('m2')
+    })
+
+    it('replaces a saved author that is its linked warrior’s name', async () => {
+      const user = userEvent.setup()
+      seedWarriors()
+      upsertCitation(makeCitation('c1', { text: 'ציטוט שמור', author: 'י. ישראלי' }))
+      saveCitationAuthorLink('י. ישראלי', 'm1')
+      renderCitations()
+
+      await user.click(screen.getByText('ציטוט שמור'))
+      await user.selectOptions(screen.getByLabelText(/^לוחם מקושר \(/), 'm2')
+
+      expect(authorInput().value).toBe('ד. כהן')
+    })
+  })
+
   it('deletes a citation after confirmation', async () => {
     const user = userEvent.setup()
     upsertCitation(makeCitation('c1', { text: 'למחיקה' }))
