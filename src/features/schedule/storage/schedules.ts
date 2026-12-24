@@ -1,5 +1,6 @@
 import type { Schedule } from '../../../shared/types'
 import { backupSchedule, removeScheduleBackup } from '../../../services/backup'
+import { removeScheduleShifts, renameScheduleShifts } from '../../statistics/storage/statistics'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const SCHEDULES_KEY = 'schedules'
@@ -43,6 +44,7 @@ export function deleteSchedule(id: string, storage: Storage = window.localStorag
     storage,
   )
   if (schedule) void removeScheduleBackup(schedule.groupId, id)
+  removeScheduleShifts(id, storage)
 }
 
 export function updateScheduleName(
@@ -54,6 +56,7 @@ export function updateScheduleName(
     getSchedules(storage).map((s) => (s.id === id ? { ...s, name } : s)),
     storage,
   )
+  renameScheduleShifts(id, name, storage)
   const updated = getScheduleById(id, storage)
   if (updated) void backupSchedule(updated)
 }

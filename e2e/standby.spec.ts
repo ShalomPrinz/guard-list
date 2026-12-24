@@ -47,11 +47,11 @@ test.describe('standby squad', () => {
       '2. בני',
       '3. גדי',
     ])
-    await expect(page.getByRole('radio', { name: 'שגיא' })).toBeDisabled()
+    await expect(page.getByRole('checkbox', { name: 'שגיא' })).toBeDisabled()
     await expect(page.getByRole('checkbox', { name: 'דני' })).toHaveCount(0)
 
     // Commander, a deselected warrior and a warrior brought back to base for this screen only.
-    await page.getByRole('radio', { name: 'רועי' }).check()
+    await page.getByRole('checkbox', { name: 'רועי' }).check()
     await page.getByRole('checkbox', { name: 'בני' }).uncheck()
     await memberRow(page, 'דני').getByRole('button', { name: 'בית' }).click()
     await page.getByRole('checkbox', { name: 'דני' }).check()
@@ -84,7 +84,7 @@ test.describe('standby squad', () => {
 
     // Sending the commander home drops the commander line; no note leaves the bare title.
     await memberRow(page, 'רועי').getByRole('button', { name: 'בסיס' }).click()
-    await expect(page.getByRole('radio', { name: 'רועי' })).toBeDisabled()
+    await expect(page.getByRole('checkbox', { name: 'רועי' })).toBeDisabled()
     await page.getByRole('switch', { name: 'הוסף הערה' }).click()
     await expectWhatsApp(page, ['*כוננות לילה*', '', '1. אבי', '2. גדי', '3. דני'])
 
@@ -128,7 +128,7 @@ test.describe('standby squad', () => {
       '3. גדי',
     ])
     await expect(page.getByRole('checkbox', { name: 'דני' })).toHaveCount(0)
-    await expect(page.getByRole('radio', { name: 'רועי' })).toBeEnabled()
+    await expect(page.getByRole('checkbox', { name: 'רועי' })).toBeEnabled()
 
     await page.getByRole('button', { name: 'חזרה', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
@@ -143,10 +143,10 @@ test.describe('standby squad', () => {
     })
     await page.goto('/standby')
 
-    await page.getByRole('radio', { name: 'רועי' }).check()
+    await page.getByRole('checkbox', { name: 'רועי' }).check()
     await expect(page.getByRole('combobox')).toHaveValue(GROUP_ID)
     await page.getByRole('combobox').selectOption({ label: 'צוות ב' })
     await expectWhatsApp(page, ['*כיתת כוננות* - החל מהשעה 22:00', '', '1. זיו', '2. טל'])
-    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'רועי' })).toHaveCount(0)
   })
 })

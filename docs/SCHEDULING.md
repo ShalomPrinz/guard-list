@@ -18,6 +18,8 @@ Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing
 
 Participant _i_ starts at participant _i−1_'s start plus the duration. `crossesMidnight()` treats `end <= start` as crossing, and a participant's `date` advances by one day once their start passes 00:00. Sort anything by date and time together (`datetimeToSortKey`), never by the `HH:MM` string alone.
 
+A new list's date is today on the device's clock, always from `localToday()`: `toISOString()` gives the UTC day, which in Israel is still yesterday until 02:00 (03:00 in summer). Date arithmetic on a `Date.UTC` value (`addDaysToDate`, `computeEndDate`) is the one correct use of `toISOString()` for a date.
+
 ## Continue round
 
 `ContinueRoundScreen` builds a new wizard session from a saved schedule and enters at `Step1_Stations` (never later), with the stations of the previous round and `parentScheduleId` set.
@@ -28,7 +30,7 @@ Participant _i_ starts at participant _i−1_'s start plus the duration. `crosse
 
 ## Short list
 
-`HomeScreen`'s "רשימה קצרה" opens `/short-list/step1/:groupId` (the first group), then `ShortListStep2` collects start time, minutes per warrior (default 60) and warriors **per station**. `generateShortListSchedule()` shuffles the base members, deals them round-robin across stations, and returns `null` when there aren't enough. The session is never persisted; the schedule is saved with `createdFromShortList: true` so Back from `ResultScreen` can rebuild the session.
+`HomeScreen`'s "רשימה קצרה" opens `/short-list/step1/:groupId` (the first group), then `ShortListStep2` collects start time, minutes per warrior (default 60) and warriors **per station**. `generateShortListSchedule()` shuffles the base members, deals them round-robin across stations, and returns `null` when there aren't enough. The session is never persisted; the schedule is saved with `createdFromShortList: true` so Back from `ResultScreen` can rebuild the session. Creating again after Back overwrites the same list: the session's `createdScheduleId` names it, and the new list keeps its id, name and date. Home's button, or picking another group in Step 1, starts a new list.
 
 ## WhatsApp text
 

@@ -8,7 +8,7 @@ interface Props {
   member: Member
   availability: Availability
   onAvailabilityToggle: (memberId: string, status: Availability) => void
-  /** The checkbox or radio; a home member gets none and the row dims. */
+  /** The checkbox; a home member gets none and the row dims. */
   control: ReactNode
 }
 

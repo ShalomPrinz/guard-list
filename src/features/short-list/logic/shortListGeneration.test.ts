@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { generateShortListSchedule } from './shortListGeneration'
 import { saveGroups } from '@/features/groups/storage/groups'
 import { createLocalStorageMock } from '@/shared/testing/localStorageMock'
@@ -255,5 +255,36 @@ describe('generateShortListSchedule', () => {
       totalWarriors += station.participants.length
     }
     expect(totalWarriors).toBe(5)
+  })
+
+  describe('date', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllEnvs()
+    })
+
+    it.each([
+      ['before midnight', '2026-01-15T21:59:00Z', '2026-01-15'],
+      ['after midnight', '2026-01-15T22:01:00Z', '2026-01-16'],
+    ])('is the local day %s', (_when, instant, expected) => {
+      vi.stubEnv('TZ', 'Asia/Jerusalem')
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(instant) })
+      const group = createMockGroup(4, 4)
+      saveGroups([group], mockStorage)
+      const result = generateShortListSchedule(group.id, mockStations, '01:00', 60, 1, mockStorage)!
+      expect(result.date).toBe(expected)
+      expect(result.stations[0].participants[0].date).toBe(expected)
+    })
+  })
+
+  it('takes over the id, name and date of the list being edited', () => {
+    const group = createMockGroup(4, 4)
+    saveGroups([group], mockStorage)
+    const args = [group.id, mockStations, '14:00', 60, 1, 'שם', mockStorage] as const
+    const first = generateShortListSchedule(...args)!
+    const saved = { ...first, name: 'שם חדש', date: '2026-01-02' }
+    const again = generateShortListSchedule(...args, saved)!
+    expect(again).toMatchObject({ id: first.id, name: 'שם חדש', date: '2026-01-02' })
+    expect(again.stations[0].participants[0].date).toBe('2026-01-02')
   })
 })

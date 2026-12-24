@@ -176,6 +176,63 @@ describe('StandbyScreen — checkbox interaction', () => {
   })
 })
 
+// ─── Commander ────────────────────────────────────────────────────────────────
+
+describe('StandbyScreen — commander', () => {
+  function renderWithCommanders() {
+    upsertGroup(
+      makeGroup({
+        members: [
+          { id: 'c1', name: 'Dana', availability: 'base', role: 'commander' },
+          { id: 'c2', name: 'Eli', availability: 'base', role: 'commander' },
+          { id: 'm1', name: 'Alice', availability: 'base' },
+        ],
+      }),
+    )
+    renderStandby()
+  }
+  const commander = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
+  const preview = () => document.querySelector('pre')?.textContent
+
+  it('tapping the picked commander again clears the pick and leaves them at base', async () => {
+    const user = userEvent.setup()
+    renderWithCommanders()
+
+    // A tap on the name goes through the row's label, so it must toggle exactly once.
+    await user.click(screen.getByText('Dana'))
+    expect(commander('Dana').checked).toBe(true)
+    expect(preview()).toContain('מפקד: Dana')
+
+    await user.click(screen.getByText('Dana'))
+    expect(commander('Dana').checked).toBe(false)
+    expect(commander('Dana').disabled).toBe(false)
+    expect(preview()).not.toContain('מפקד')
+    expect(preview()).toContain('1. Alice')
+  })
+
+  it('picking another commander replaces the first', async () => {
+    const user = userEvent.setup()
+    renderWithCommanders()
+
+    await user.click(commander('Dana'))
+    await user.click(commander('Eli'))
+    expect(commander('Dana').checked).toBe(false)
+    expect(commander('Eli').checked).toBe(true)
+    expect(preview()).toContain('מפקד: Eli')
+  })
+
+  it('Space picks and clears the focused commander', async () => {
+    const user = userEvent.setup()
+    renderWithCommanders()
+
+    commander('Dana').focus()
+    await user.keyboard(' ')
+    expect(commander('Dana').checked).toBe(true)
+    await user.keyboard(' ')
+    expect(commander('Dana').checked).toBe(false)
+  })
+})
+
 // ─── Select all / Deselect all ────────────────────────────────────────────────
 
 describe('StandbyScreen — select all / deselect all', () => {

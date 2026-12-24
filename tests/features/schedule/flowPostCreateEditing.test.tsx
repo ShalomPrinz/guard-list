@@ -6,6 +6,7 @@
  * 2. Re-save idempotency — clicking "Create Schedule" a second time
  *    (after back navigation) overwrites the existing schedule rather
  *    than inserting a duplicate.
+ * 3. Statistics follow the edit instead of keeping the first save's shifts.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
@@ -20,6 +21,7 @@ import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { getSchedules } from '@/features/schedule/storage/schedules'
+import { getStatistics } from '@/features/statistics/storage/statistics'
 import type { Group } from '@/shared/types'
 
 // ─── Group factories ──────────────────────────────────────────────────────────
@@ -112,5 +114,25 @@ describe('Post-create state preservation', () => {
       const schedules = getSchedules()
       expect(schedules).toHaveLength(1)
     })
+  })
+
+  it('re-saving from step4 replaces the shifts the first save recorded', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup3())
+    renderApp()
+    await runSingleStationWizard(user)
+
+    await user.click(screen.getByText('חזרה לעריכה'))
+    await user.click(screen.getByRole('button', { name: 'Alice' }))
+    await user.clear(screen.getByDisplayValue('Alice'))
+    await user.keyboard('Dana{Enter}')
+    await user.click(screen.getByText('צור לוח שמירה'))
+    await screen.findByTitle('לחץ לשינוי שם')
+
+    const { participants } = getStatistics()
+    expect(Object.keys(participants).sort()).toEqual(['Bob', 'Charlie', 'Dana'])
+    for (const p of Object.values(participants)) {
+      expect(p).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
+    }
   })
 })

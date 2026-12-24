@@ -30,6 +30,17 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 | `share:*`, `guestCitations:{id}`      | see [CITATIONS](CITATIONS.md)    |
 | `device:{username}` (unscoped)        | username registration (`rawSet`) |
 
+## Statistics
+
+`statistics` holds, per participant, one shift record per guard turn (each with its `scheduleId`), and totals always computed from those records. It mirrors the saved lists:
+
+- **Save:** `recordScheduleShifts()` replaces that list's records on every save, so an edit moves the hours.
+- **Rename:** `updateScheduleName()` renames the list in its records.
+- **Delete:** `deleteSchedule()` removes the list's records. This is a product decision, not a bug, and covers old lists too: a list that no longer exists counts for nobody.
+- **Reset:** clears everything recorded so far. Lists stay, and one saved again afterwards counts again, once.
+
+A participant left with no records disappears, along with their `statistics:{name}` backup key; otherwise a new device would restore the old numbers. Participants a save doesn't change are not written to KV.
+
 ## Startup sync
 
 `syncFromCloud()` runs once per app load from `AuthenticatedApp`:
