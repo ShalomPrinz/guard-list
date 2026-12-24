@@ -18,6 +18,12 @@ import {
 } from '../services/backup'
 import { syncFromCloud, pushLocalToCloud } from '../services/syncFromCloud'
 
+type CloudAction = 'push' | 'sync' | 'remove' | 'reenable'
+
+const MIN_BUSY_MS = 600 // so a quick action still shows that something happened
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 export default function Header() {
   const navigate = useNavigate()
   const { resetSession } = useWizard()
@@ -26,7 +32,7 @@ export default function Header() {
   const [showBackup, setShowBackup] = useState(false)
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false)
   const [showReenableConfirm, setShowReenableConfirm] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [cloudAction, setCloudAction] = useState<CloudAction | null>(null)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [noBackup, setNoBackup] = useState(() => !!localStorage.getItem('noBackup'))
   const [suspendedUntil, setSuspendedUntil] = useState<number | null>(null)
@@ -54,32 +60,34 @@ export default function Header() {
     setShowBackup(true)
   }
 
+  /** Runs one action of the menu, whose button says so meanwhile. */
+  async function runCloudAction(action: CloudAction, work: () => Promise<void>) {
+    setCloudAction(action)
+    setStatusMsg(null)
+    await Promise.all([work(), wait(MIN_BUSY_MS)])
+    setCloudAction(null)
+  }
+
   async function handleRemoveBackup() {
     setShowRemoveConfirm(false)
-    setLoading(true)
-    await removeAllBackup()
-    // Fire-and-forget: must be called before localStorage.setItem('noBackup') so kvSet's guard passes
-    void suspendBackupUntil(Date.now() + 24 * 60 * 60 * 1000)
-    localStorage.setItem('noBackup', '1')
+    await runCloudAction('remove', async () => {
+      await removeAllBackup()
+      // Fire-and-forget: must be called before localStorage.setItem('noBackup') so kvSet's guard passes
+      void suspendBackupUntil(Date.now() + 24 * 60 * 60 * 1000)
+      localStorage.setItem('noBackup', '1')
+    })
     setNoBackup(true)
-    setLoading(false)
     setStatusMsg('הגיבוי הוסר')
   }
 
   async function handleSyncFromCloud() {
-    setLoading(true)
-    setStatusMsg(null)
     localStorage.removeItem('synced')
-    await syncFromCloud()
-    setLoading(false)
+    await runCloudAction('sync', syncFromCloud)
     setStatusMsg('הסנכרון הושלם')
   }
 
   async function handlePushToCloud() {
-    setLoading(true)
-    setStatusMsg(null)
-    await pushLocalToCloud()
-    setLoading(false)
+    await runCloudAction('push', pushLocalToCloud)
     setStatusMsg('הנתונים נשמרו')
   }
 
@@ -92,18 +100,24 @@ export default function Header() {
       return
     }
     setShowReenableConfirm(false)
-    setLoading(true)
-    localStorage.removeItem('noBackup')
-    await clearNoBackupFlag()
-    void clearBackupSuspension()
-    // The confirmation promises an upload; kvSet only writes once the flag above is gone.
-    await pushLocalToCloud()
+    await runCloudAction('reenable', async () => {
+      localStorage.removeItem('noBackup')
+      await clearNoBackupFlag()
+      void clearBackupSuspension()
+      // The confirmation promises an upload; kvSet only writes once the flag above is gone.
+      await pushLocalToCloud()
+    })
     setNoBackup(false)
     setSuspendedUntil(null)
-    setStatusMsg(null)
-    setLoading(false)
     setShowBackup(false)
   }
+
+  /** The running action's button stays at full strength, with a spinner in place of its icon. */
+  const busyProps = (action: CloudAction) => ({
+    fullWidth: true,
+    loading: cloudAction === action,
+    className: cloudAction === action ? 'disabled:!opacity-100' : undefined,
+  })
 
   return (
     <>
@@ -150,18 +164,16 @@ export default function Header() {
                 {statusMsg}
               </p>
             )}
-            {loading && <p className="text-sm text-fg-muted">טוען...</p>}
-
             {noBackup && (
               <>
                 <Button
                   variant="primary"
                   icon={CloudUpload}
-                  fullWidth
+                  {...busyProps('reenable')}
                   onClick={() => setShowReenableConfirm(true)}
-                  disabled={suspendedUntil !== null || loading}
+                  disabled={suspendedUntil !== null || cloudAction !== null}
                 >
-                  חדש גיבוי
+                  {cloudAction === 'reenable' ? 'מחדש את הגיבוי...' : 'חדש גיבוי'}
                 </Button>
                 {suspendedUntil !== null && (
                   <p className="text-sm text-warning-text">
@@ -175,31 +187,31 @@ export default function Header() {
             <Button
               variant="secondary"
               icon={CloudDownload}
-              fullWidth
+              {...busyProps('sync')}
               onClick={handleSyncFromCloud}
-              disabled={loading || noBackup}
+              disabled={cloudAction !== null || noBackup}
             >
-              סנכרן מהענן
+              {cloudAction === 'sync' ? 'מסנכרן מהענן...' : 'סנכרן מהענן'}
             </Button>
 
             <Button
               variant="secondary"
               icon={CloudUpload}
-              fullWidth
+              {...busyProps('push')}
               onClick={handlePushToCloud}
-              disabled={loading || noBackup}
+              disabled={cloudAction !== null || noBackup}
             >
-              שמור לענן
+              {cloudAction === 'push' ? 'שומר לענן...' : 'שמור לענן'}
             </Button>
 
             <Button
               variant="danger-soft"
               icon={CloudOff}
-              fullWidth
+              {...busyProps('remove')}
               onClick={() => setShowRemoveConfirm(true)}
-              disabled={loading}
+              disabled={cloudAction !== null}
             >
-              הסר גיבוי
+              {cloudAction === 'remove' ? 'מסיר את הגיבוי...' : 'הסר גיבוי'}
             </Button>
           </div>
         </Modal>

@@ -8,6 +8,7 @@ import { calcStationDurations } from '../logic/scheduling'
 import { toWizardStations } from '../logic/orderBoard'
 import { buildReviewStations } from '../logic/review'
 import { useOrderBoard } from '../hooks/useOrderBoard'
+import { useShuffleMotion } from '../hooks/useShuffleMotion'
 import type { WizardSession } from '../../../shared/types'
 import { ChevronLeft, ChevronRight, Dices } from 'lucide-react'
 import StepHeader from '../../../shared/ui/StepHeader'
@@ -61,6 +62,18 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   } = useOrderBoard(session, allMembers, previousSchedule)
 
   const { stations, unassigned } = orderState
+  const { rememberPlaces, settle } = useShuffleMotion(orderState)
+
+  function handleShuffle(si: number) {
+    rememberPlaces(stations[si].participants.map((p) => p.id))
+    shuffleStation(si)
+  }
+
+  function handleReLottery() {
+    rememberPlaces(stations.flatMap((s) => s.participants.map((p) => p.id)))
+    reLottery()
+  }
+
   const orderedStations = toWizardStations(session.stations, stations)
   // The shifts Step 4 would open with for this order, so a row shows the hour it means
   const timed = buildReviewStations({ ...session, stations: orderedStations })
@@ -88,7 +101,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
         title="סדר שומרים"
         subtitle="החזק את הנקודות וגרור כדי לשנות סדר או עמדה"
         action={
-          <Button variant="secondary" icon={Dices} onClick={reLottery}>
+          <Button variant="secondary" icon={Dices} onClick={handleReLottery}>
             הגרלה מחדש
           </Button>
         }
@@ -98,7 +111,10 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
         sensors={sensors}
         collisionDetection={collisionDetection}
         measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-        onDragStart={onDragStart}
+        onDragStart={() => {
+          settle()
+          onDragStart()
+        }}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
@@ -112,7 +128,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
                 timed[si]?.items[0]?.durationMinutes ?? stationDurations[si]?.roundedDurationMinutes
               }
               startTimes={timed[si]?.items.map((item) => item.startTime) ?? []}
-              onShuffle={() => shuffleStation(si)}
+              onShuffle={() => handleShuffle(si)}
               onSendHome={(id) => toggleAvailabilityInStation(si, id)}
               onRemove={(id) => removeFromStation(si, id)}
             />

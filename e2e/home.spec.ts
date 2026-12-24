@@ -63,6 +63,31 @@ test.describe('history', () => {
     await expect(page.getByText('אין לוחות שמירה עדיין.')).toBeVisible()
     await expect.poll(() => kv.get(`${user}:schedules:g1:s1`)).toBeNull()
   })
+
+  test('deleting the latest schedule brings the next one into its place', async ({
+    page,
+    user: _,
+  }) => {
+    const schedules = [1, 2, 3, 4, 5, 6, 7].map((day) =>
+      schedule(`s${day}`, `רשימה ${day}`, 'g1', day),
+    )
+    await seed(page, { groups: [group('צוות', ['אורי'], 'g1')], schedules })
+    const rows = historyRows(page)
+
+    await rows.first().getByRole('button', { name: 'מחיקה' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'מחיקה' }).click()
+    await expect(rows).toHaveCount(5)
+    await expect(rows).toContainText(['רשימה 6', 'רשימה 5', 'רשימה 4', 'רשימה 3', 'רשימה 2'])
+
+    await rows.nth(2).getByRole('button', { name: 'מחיקה' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'מחיקה' }).click()
+    await expect(rows).toContainText(['רשימה 6', 'רשימה 5', 'רשימה 3', 'רשימה 2', 'רשימה 1'])
+    await rows
+      .first()
+      .getByRole('button', { name: /רשימה 6/ })
+      .click()
+    await expect(page).toHaveURL(/\/schedule\/s6\/result$/)
+  })
 })
 
 test('deleting a group asks first, removes its backup, and the last one returns to welcome', async ({

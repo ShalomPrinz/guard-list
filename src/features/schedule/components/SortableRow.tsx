@@ -25,6 +25,7 @@ export default function SortableRow({
   return (
     <div
       ref={setNodeRef}
+      data-participant-id={item.id}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,

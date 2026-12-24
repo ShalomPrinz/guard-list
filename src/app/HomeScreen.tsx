@@ -5,6 +5,7 @@ import { deleteSchedule } from '../features/schedule/storage/schedules'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { useGroups } from '../features/groups/hooks/useGroups'
 import { useSchedules } from '../features/schedule/hooks/useSchedules'
+import { useLeavingItems } from '../shared/hooks/useLeavingItems'
 import { formatDate, formatTime } from '../shared/logic/formatting'
 import type { Schedule } from '../shared/types'
 import {
@@ -22,6 +23,7 @@ import ConfirmDialog from '../shared/ui/ConfirmDialog'
 import Button, { focusRing } from '../shared/ui/Button'
 import IconButton from '../shared/ui/IconButton'
 import ListRow, { List } from '../shared/ui/ListRow'
+import type { RowEnter, RowExit } from '../shared/hooks/useRowMotion'
 import Screen from '../shared/ui/Screen'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
@@ -32,7 +34,11 @@ export default function HomeScreen() {
   const navigate = useNavigate()
   const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
   const groups = useGroups()
-  const schedules = useSchedules()
+  const groupRows = useLeavingItems(groups)
+  const schedulesReversed = [...useSchedules()].reverse()
+  const scheduleRows = useLeavingItems(schedulesReversed)
+  const [latestReplaced, setLatestReplaced] = useState(false)
+  const [deletedMsg, setDeletedMsg] = useState('')
   const [confirmDelete, setConfirmDelete] = useState<{
     type: 'group' | 'schedule'
     id: string
@@ -42,13 +48,17 @@ export default function HomeScreen() {
   const [visibleCount, setVisibleCount] = useState(INITIAL_DISPLAY)
   const [loadMoreClicked, setLoadMoreClicked] = useState(false)
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const latestHeadingRef = useRef<HTMLHeadingElement>(null)
+  const groupsHeadingRef = useRef<HTMLHeadingElement>(null)
+  const earlierHeadingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  const schedulesReversed = [...schedules].reverse()
-  const [latest, ...earlier] = schedulesReversed.slice(0, visibleCount)
+  // The row that fills the freed place shows up while the deleted one leaves
+  const [latest, ...earlier] = scheduleRows.shown.slice(0, visibleCount + scheduleRows.leavingCount)
+  const latestLeaving = latest && scheduleRows.isLeaving(latest.id)
 
   // IntersectionObserver for infinite scroll
   useEffect(() => {
@@ -71,14 +81,23 @@ export default function HomeScreen() {
     setLoadMoreClicked(true)
   }
 
-  function handleDeleteGroup(id: string) {
-    deleteGroup(id)
+  /** The heading of the row's section keeps the focus, as the row and the dialog both go away. */
+  function finishDelete(name: string, heading: HTMLElement | null) {
+    setDeletedMsg(`"${name}" נמחק`)
     setConfirmDelete(null)
+    heading?.focus({ preventScroll: true })
   }
 
-  function handleDeleteSchedule(id: string) {
+  function handleDeleteGroup(id: string, name: string) {
+    groupRows.startLeaving(id)
+    deleteGroup(id)
+    finishDelete(name, groupsHeadingRef.current)
+  }
+
+  function handleDeleteSchedule(id: string, name: string) {
+    scheduleRows.startLeaving(id)
     deleteSchedule(id)
-    setConfirmDelete(null)
+    finishDelete(name, (id === latest?.id ? latestHeadingRef : earlierHeadingRef).current)
   }
 
   /** "היום 20:30", "אתמול 20:30" or the full date, so rounds with the same name tell apart. */
@@ -93,9 +112,9 @@ export default function HomeScreen() {
   }
 
   // Welcome state — shown when no groups exist yet
-  if (groups.length === 0) {
+  if (groupRows.shown.length === 0) {
     return (
-      <Screen className="items-center justify-center text-center">
+      <Screen key="welcome" className="items-center justify-center text-center">
         <img
           src="/app-icon.png"
           alt=""
@@ -126,6 +145,7 @@ export default function HomeScreen() {
       icon: Zap,
       // TODO: show group selector modal for multiple groups
       onClick: () => {
+        if (groups.length === 0) return // the last one is on its way out
         // A session left from an earlier list keeps its settings, never the list it would overwrite
         if (shortListSession) {
           setShortListSession({ ...shortListSession, createdScheduleId: undefined })
@@ -138,7 +158,36 @@ export default function HomeScreen() {
     { label: 'ציטוטים', icon: Quote, onClick: () => navigate('/citations') },
   ]
 
-  function renderScheduleRow(schedule: Schedule) {
+  function renderLatest() {
+    const replaced = latestLeaving && earlier.length > 0
+    return renderScheduleRow(latest, {
+      exit: latestLeaving ? (replaced ? 'swap' : 'delete') : undefined,
+      enter: latestReplaced ? 'replace' : undefined,
+      onExited: () => {
+        setLatestReplaced(replaced)
+        scheduleRows.finishLeaving(latest.id)
+      },
+    })
+  }
+
+  function renderEarlier(schedule: Schedule, index: number) {
+    let exit: RowExit | undefined
+    if (scheduleRows.isLeaving(schedule.id)) exit = 'delete'
+    else if (latestLeaving && index === 0) exit = 'fold'
+    let enter: RowEnter | undefined
+    if (scheduleRows.leavingCount > 0) enter = latestLeaving ? 'open-with-fold' : 'open-with-delete'
+    return renderScheduleRow(schedule, {
+      exit,
+      enter,
+      // A folded row stays closed until it moves up into the latest list
+      onExited: exit === 'delete' ? () => scheduleRows.finishLeaving(schedule.id) : undefined,
+    })
+  }
+
+  function renderScheduleRow(
+    schedule: Schedule,
+    motion: { exit?: RowExit; enter?: RowEnter; onExited?: () => void },
+  ) {
     return (
       <ListRow
         key={schedule.id}
@@ -146,6 +195,7 @@ export default function HomeScreen() {
         title={schedule.name || 'ללא שם'}
         subtitle={`${formatScheduleDate(schedule.createdAt)} · ${schedule.stations.length} עמדות`}
         onClick={() => navigate(`/schedule/${schedule.id}/result`)}
+        {...motion}
         actions={
           <IconButton
             icon={Trash2}
@@ -194,15 +244,27 @@ export default function HomeScreen() {
 
       {latest && (
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-semibold text-fg">לוח השמירה האחרון</h2>
-          <List>{renderScheduleRow(latest)}</List>
+          <h2
+            ref={latestHeadingRef}
+            tabIndex={-1}
+            className="mb-3 text-lg font-semibold text-fg outline-none"
+          >
+            לוח השמירה האחרון
+          </h2>
+          <List>{renderLatest()}</List>
         </section>
       )}
 
       {/* Saved Groups */}
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-fg">קבוצות שמורות</h2>
+          <h2
+            ref={groupsHeadingRef}
+            tabIndex={-1}
+            className="text-lg font-semibold text-fg outline-none"
+          >
+            קבוצות שמורות
+          </h2>
           <Button
             variant="ghost"
             icon={Plus}
@@ -214,7 +276,7 @@ export default function HomeScreen() {
         </div>
 
         <List>
-          {groups.map((group) => (
+          {groupRows.shown.map((group) => (
             <ListRow
               key={group.id}
               icon={Users}
@@ -223,6 +285,8 @@ export default function HomeScreen() {
                 group.members.filter((m) => m.availability === 'base').length
               } בסיס`}
               onClick={() => navigate(`/group/${group.id}/edit`)}
+              exit={groupRows.isLeaving(group.id) ? 'delete' : undefined}
+              onExited={() => groupRows.finishLeaving(group.id)}
               actions={
                 <IconButton
                   icon={Trash2}
@@ -242,7 +306,7 @@ export default function HomeScreen() {
       {!latest && (
         <section>
           <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line py-8 text-center">
+          <div className="animate-fadein flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line py-8 text-center">
             <ClipboardList aria-hidden className="h-6 w-6 text-fg-muted" />
             <p className="text-sm text-fg-muted">אין לוחות שמירה עדיין.</p>
           </div>
@@ -250,9 +314,15 @@ export default function HomeScreen() {
       )}
       {earlier.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
-          <List className="mb-4">{earlier.map(renderScheduleRow)}</List>
-          {!loadMoreClicked && schedulesReversed.length > INITIAL_DISPLAY && (
+          <h2
+            ref={earlierHeadingRef}
+            tabIndex={-1}
+            className="mb-3 text-lg font-semibold text-fg outline-none"
+          >
+            לוחות שמירה קודמים
+          </h2>
+          <List className="mb-4">{earlier.map(renderEarlier)}</List>
+          {!loadMoreClicked && scheduleRows.shown.length > INITIAL_DISPLAY && (
             <Button variant="secondary" fullWidth onClick={handleLoadMore}>
               טען רשימות ישנות
             </Button>
@@ -260,6 +330,10 @@ export default function HomeScreen() {
           {loadMoreClicked && <div ref={sentinelRef} className="mt-4 h-1" />}
         </section>
       )}
+
+      <p role="status" className="sr-only">
+        {deletedMsg}
+      </p>
 
       {/* Modals */}
       {showCreateGroup && (
@@ -277,8 +351,8 @@ export default function HomeScreen() {
           message={`למחוק את "${confirmDelete.name}"?`}
           onConfirm={() =>
             confirmDelete.type === 'group'
-              ? handleDeleteGroup(confirmDelete.id)
-              : handleDeleteSchedule(confirmDelete.id)
+              ? handleDeleteGroup(confirmDelete.id, confirmDelete.name)
+              : handleDeleteSchedule(confirmDelete.id, confirmDelete.name)
           }
           onCancel={() => setConfirmDelete(null)}
         />

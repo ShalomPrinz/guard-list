@@ -165,6 +165,42 @@ describe('Step3_Order — shuffle', () => {
   })
 })
 
+describe('Step3_Order — shuffle motion', () => {
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).animate
+    vi.mocked(Math.random).mockRestore()
+  })
+
+  it.each(['ערבב סדר', 'הגרלה מחדש'])(
+    '"%s" moves every row, also when the order comes out the same',
+    async (button) => {
+      const user = userEvent.setup()
+      upsertGroup(makeGroup())
+      renderApp()
+      await navigateToStep3(user)
+
+      const cancel = vi.fn()
+      const moved: Element[] = []
+      Element.prototype.animate = vi.fn(function (this: Element) {
+        moved.push(this)
+        return { cancel } as unknown as Animation
+      })
+      vi.spyOn(Math, 'random').mockReturnValue(0.999) // Fisher-Yates then swaps nothing
+      const rows = [...document.querySelectorAll('[data-participant-id]')]
+      expect(rows).toHaveLength(3)
+
+      await user.click(screen.getByText(button))
+      expect([...document.querySelectorAll('[data-participant-id]')]).toEqual(rows)
+      expect(moved).toEqual(rows)
+
+      // A second shuffle takes over from the first
+      await user.click(screen.getByText(button))
+      expect(cancel).toHaveBeenCalledTimes(3)
+      expect(moved).toHaveLength(6)
+    },
+  )
+})
+
 describe('Step3_Order — navigation', () => {
   it('Next button navigates to step4', async () => {
     const user = userEvent.setup()
