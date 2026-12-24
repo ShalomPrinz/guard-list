@@ -7,7 +7,7 @@ import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
-import { Link2, Pencil, Repeat } from 'lucide-react'
+import { ChevronRight, Link2, Pencil, Repeat } from 'lucide-react'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import NotFound from '../../../shared/ui/NotFound'
@@ -164,7 +164,7 @@ export default function ResultScreen() {
   return (
     <Screen>
       {/* Header — inline-editable round name */}
-      <div className="mb-6">
+      <div className="mb-3">
         {editingName ? (
           <input
             ref={nameInputRef}
@@ -195,7 +195,18 @@ export default function ResultScreen() {
             <Pencil aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
           </button>
         )}
-        <p className="mt-1 text-sm text-fg-muted">{formatDate(schedule.date)}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-fg-muted">{formatDate(schedule.date)}</p>
+          {/* Back — navigates based on how the schedule was created */}
+          <Button
+            variant="ghost"
+            icon={ChevronRight}
+            onClick={handleBack}
+            className="-me-2 !text-accent-text"
+          >
+            חזרה לעריכה
+          </Button>
+        </div>
       </div>
 
       <WhatsAppPreview
@@ -214,10 +225,9 @@ export default function ResultScreen() {
         onRevert={handleRevertToOriginal}
       />
 
-      <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <Button
           variant="secondary"
-          fullWidth
           icon={Repeat}
           onClick={() => navigate(`/schedule/${schedule.id}/continue`)}
         >
@@ -226,7 +236,6 @@ export default function ResultScreen() {
         {/* Unite lists — available on every schedule */}
         <Button
           variant="secondary"
-          fullWidth
           icon={Link2}
           onClick={() => {
             if (schedule.parentScheduleId) {
@@ -237,10 +246,6 @@ export default function ResultScreen() {
           }}
         >
           איחוד רשימות
-        </Button>
-        {/* Back — navigates based on how the schedule was created */}
-        <Button variant="ghost" fullWidth icon={Pencil} onClick={handleBack}>
-          חזרה לעריכה
         </Button>
       </div>
 

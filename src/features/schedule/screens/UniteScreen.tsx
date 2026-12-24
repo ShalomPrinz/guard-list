@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Quote } from 'lucide-react'
 import { useSchedule } from '../hooks/useSchedules'
 import { uniteSchedules, formatUnifiedScheduleForWhatsApp } from '../logic/continueRound'
-import Card from '../../../shared/ui/Card'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import ShareBar from '../../../shared/ui/ShareBar'
@@ -48,6 +46,7 @@ export default function UniteScreen() {
       />
 
       <WhatsAppPreview
+        caption="תצוגה מקדימה - כך זה ייראה בוואצאפ"
         text={displayedText}
         isEditing={isEditing}
         editDraft={editDraft}
@@ -64,18 +63,6 @@ export default function UniteScreen() {
         onCancelEdit={() => setIsEditing(false)}
         onRevert={() => setCustomText(undefined)}
       />
-
-      {unified.quote && (
-        <Card className="mb-6 flex gap-3">
-          <Quote aria-hidden className="h-5 w-5 shrink-0 text-accent" />
-          <div>
-            <p className="text-base italic text-fg">"{unified.quote}"</p>
-            {unified.quoteAuthor && (
-              <p className="mt-1 text-sm text-fg-muted">— {unified.quoteAuthor}</p>
-            )}
-          </div>
-        </Card>
-      )}
 
       <ShareBar text={displayedText} />
     </Screen>

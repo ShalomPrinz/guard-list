@@ -47,7 +47,13 @@ export default function UniteListPickerScreen() {
             <ListRow
               key={s.id}
               title={s.name}
-              subtitle={`${formatDate(s.date)} · ${s.stations.length} עמדות`}
+              subtitle={[
+                formatDate(s.date),
+                s.stations[0]?.participants[0]?.startTime,
+                `${s.stations.length} עמדות`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               onClick={() => navigate(`/schedule/${scheduleId}/unite/${s.id}`)}
             />
           ))}
