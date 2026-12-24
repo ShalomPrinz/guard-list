@@ -18,14 +18,15 @@ import { markCitationUsed, upsertCitation } from '../../citations/storage/citati
 import { saveCitationAuthorLink } from '../../citations/storage/citationAuthorLinks'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Quote } from 'lucide-react'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
-import Button from '../../../shared/ui/Button'
+import Button, { focusRing } from '../../../shared/ui/Button'
+import { cn } from '../../../shared/ui/cn'
 import Field from '../../../shared/ui/Field'
 import Screen from '../../../shared/ui/Screen'
 import ReviewStationCard from '../components/ReviewStationCard'
-import ReviewCitationSection from '../components/ReviewCitationSection'
+import ReviewCitationSection, { citationSectionId } from '../components/ReviewCitationSection'
 
 const defaultName = 'רשימת שמירה'
 
@@ -49,6 +50,9 @@ export default function Step4_Review() {
     if (!session) navigate('/fallback')
   }, [session, navigate])
   if (!session) return null
+
+  const quoteText =
+    citation.citationMode === 'manual' ? citation.quote.trim() : citation.selectedCitation?.text
 
   // Step 4 unmounts on Back and while the quote collection is open, so its edits go to the session first.
   function saveDraft() {
@@ -154,15 +158,36 @@ export default function Step4_Review() {
 
   return (
     <Screen className="touch-pan-y">
-      <StepHeader step={4} total={4} title="סקירה ועריכה" />
+      <StepHeader
+        step={4}
+        total={4}
+        title="סקירה ועריכה"
+        subtitle="הקש על שם או על מספר הדקות כדי לשנות"
+      />
 
       <Field
         label="שם לוח השמירה"
         value={scheduleName}
         onChange={(e) => setScheduleName(e.target.value)}
         placeholder={defaultName}
-        className="mb-5"
+        className="mb-3"
       />
+
+      {/* The quote sits after the stations, as in the message; this says what it is and jumps there */}
+      <button
+        type="button"
+        onClick={() => document.getElementById(citationSectionId)?.scrollIntoView()}
+        className={cn(
+          'mb-5 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-start text-sm text-fg-muted hover:bg-surface-muted active:bg-surface-muted',
+          focusRing,
+        )}
+      >
+        <Quote aria-hidden className="h-4 w-4 shrink-0 text-accent" />
+        <span className="min-w-0 flex-1 truncate">
+          {quoteText ? `ציטוט: ${quoteText}` : 'ללא ציטוט, הקש להוספה'}
+        </span>
+        <ChevronDown aria-hidden className="h-5 w-5 shrink-0" />
+      </button>
 
       {/* Stations */}
       <DndContext

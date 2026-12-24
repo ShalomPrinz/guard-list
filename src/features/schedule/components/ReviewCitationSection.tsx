@@ -13,6 +13,9 @@ import ManualCitationFields from './ManualCitationFields'
 import type { Member, WizardSession } from '../../../shared/types'
 import type { ReviewCitation } from '../hooks/useReviewCitation'
 
+/** Step 4's shortcut above the stations scrolls here. */
+export const citationSectionId = 'review-citation'
+
 export default function ReviewCitationSection({
   citation,
   groupMembers,
@@ -40,7 +43,7 @@ export default function ReviewCitationSection({
   }
 
   return (
-    <section className="mb-6">
+    <section id={citationSectionId} className="mb-6">
       <p className="mb-1.5 text-sm font-medium text-fg">ציטוט</p>
 
       <SegmentedControl
