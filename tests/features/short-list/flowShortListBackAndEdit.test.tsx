@@ -211,10 +211,10 @@ describe('Short-list back navigation fix', () => {
     await user.click(await screen.findByRole('button', { name: /חזרה לעריכה/ }))
 
     await waitFor(() => expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy())
-    expect(screen.getByText('סך הכל: 1 חיילים')).toBeTruthy()
+    expect(screen.getByText(/סך הכל: 1 חיילים/)).toBeTruthy()
   })
 
-  it('clears session when clicking cancel in Step2', async () => {
+  it('goes back a step at a time from Step2, then home', async () => {
     const user = userEvent.setup()
 
     // Setup
@@ -232,11 +232,10 @@ describe('Short-list back navigation fix', () => {
       expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy()
     })
 
-    // Click cancel button
-    const cancelBtn = screen.getByRole('button', { name: /ביטול/ })
-    await user.click(cancelBtn)
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
+    expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
 
-    // Should navigate to home
     await waitFor(() => {
       expect(screen.getByText(/קבוצות שמורות/)).toBeTruthy()
     })
@@ -317,5 +316,41 @@ describe('Short-list back navigation fix', () => {
     await user.click(screen.getByRole('link', { name: 'ישנה' }))
     await user.click(await screen.findByRole('button', { name: /חזרה לעריכה/ }))
     expect(screen.getAllByRole('spinbutton')[0]).toHaveProperty('value', '25')
+  })
+
+  it('stays the same list through step 1, and becomes a new one from Home', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    render(
+      <ShortListWizardProvider>
+        <WizardProvider>
+          <MemoryRouter initialEntries={['/short-list/step1/g1']}>
+            <Link to="/">בית</Link>
+            <Routes>
+              <Route path="/" element={<HomeScreen />} />
+              <Route path="/short-list/step1/:groupId" element={<Step1_Stations />} />
+              <Route path="/short-list/step2" element={<ShortListStep2 />} />
+              <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
+            </Routes>
+          </MemoryRouter>
+        </WizardProvider>
+      </ShortListWizardProvider>,
+    )
+    const create = async () => {
+      await user.click(screen.getByText('הבא'))
+      await user.click(screen.getByRole('button', { name: /צור רשימה/ }))
+      await screen.findByTitle('לחץ לשינוי שם')
+    }
+    await create()
+    await user.click(screen.getByRole('button', { name: /חזרה לעריכה/ }))
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
+    await create()
+    expect(getSchedules()).toHaveLength(1)
+
+    // Leaving without the logo keeps the session, as the phone's back button does
+    await user.click(screen.getByRole('link', { name: 'בית' }))
+    await user.click(screen.getByRole('button', { name: 'רשימה קצרה' }))
+    await create()
+    expect(getSchedules()).toHaveLength(2)
   })
 })

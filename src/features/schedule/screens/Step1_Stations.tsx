@@ -10,6 +10,7 @@ import { localToday } from '../../../shared/logic/formatting'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import Screen from '../../../shared/ui/Screen'
 import Step1NoGroups from '../components/Step1NoGroups'
 import Step1GroupSelector from '../components/Step1GroupSelector'
@@ -136,8 +137,8 @@ export default function Step1_Stations() {
         onCustomChange={handleCustomChange}
       />
 
-      {/* Station cards */}
-      <div className="flex flex-col gap-3">
+      {/* Station names, all in one card so a few posts fit without scrolling */}
+      <Card className="flex flex-col gap-3">
         {stationForms.map((station, i) => (
           <Step1StationCard
             key={station.id}
@@ -151,7 +152,7 @@ export default function Step1_Stations() {
             onStartTimeChange={(sel) => setNewStationTime(station.id, sel)}
           />
         ))}
-      </div>
+      </Card>
 
       <BottomBar error={error}>
         <Button

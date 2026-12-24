@@ -270,12 +270,11 @@ describe('Short-List Creation Flow', () => {
       // Go to Step2
       await user.click(screen.getByText('הבא'))
 
-      // Cancel and go back
-      const cancelBtn = screen.getByText('ביטול')
-      await user.click(cancelBtn)
+      await user.click(screen.getByText('חזרה'))
 
-      // Should be back at home
-      expect(screen.getByText('רשימה קצרה')).toBeTruthy()
+      // Step1 again, with the three stations still there
+      expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
+      expect(screen.getByDisplayValue('עמדה 3')).toBeTruthy()
     })
 
     it('back from ResultScreen reconstructs short-list session', async () => {

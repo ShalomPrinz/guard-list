@@ -81,7 +81,7 @@ export default function ReviewItemRow({
             setEditingName(true)
             setTimeout(() => nameInputRef.current?.select(), 0)
           }}
-          className="min-h-11 min-w-0 flex-1 truncate rounded-lg px-1 text-right text-base text-fg active:bg-surface"
+          className="min-h-11 min-w-0 flex-1 truncate rounded-lg px-1 text-right text-base text-fg underline decoration-fg-muted/60 decoration-dotted underline-offset-[6px] active:bg-surface"
         >
           {item.name}
         </button>
@@ -112,7 +112,7 @@ export default function ReviewItemRow({
             setEditingDuration(true)
             setTimeout(() => durationInputRef.current?.select(), 0)
           }}
-          className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-sm tabular-nums text-fg-muted active:bg-surface"
+          className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-sm tabular-nums text-fg-muted underline decoration-fg-muted/60 decoration-dotted underline-offset-[6px] active:bg-surface"
           title="ערוך משך"
         >
           {item.durationMinutes}′

@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Plus, Settings2 } from 'lucide-react'
+import { Clock, Plus } from 'lucide-react'
 import Card from '../../../shared/ui/Card'
-import IconButton from '../../../shared/ui/IconButton'
-import { inputClass } from '../../../shared/ui/Field'
-import { cn } from '../../../shared/ui/cn'
+import Button from '../../../shared/ui/Button'
 import ReviewItemRow from './ReviewItemRow'
 import ReviewDroppableZone from './ReviewDroppableZone'
 import StationTimingModal from './StationTimingModal'
@@ -35,12 +33,23 @@ export default function ReviewStationCard({
   return (
     <Card className="overflow-visible">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-lg font-semibold text-fg">{station.stationName}</p>
-        <IconButton
-          icon={Settings2}
-          label={`הגדרות תזמון עמדה ${station.stationName}`}
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold text-fg">{station.stationName}</p>
+          {station.items.length > 0 && (
+            <p className="text-sm text-fg-muted">
+              {station.items.length} שומרים, עד {station.items[station.items.length - 1].endTime}
+            </p>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          icon={Clock}
+          aria-label={`הגדרות תזמון עמדה ${station.stationName}`}
           onClick={() => setTimingModalOpen(true)}
-        />
+          className="shrink-0 !text-accent-text"
+        >
+          תזמון
+        </Button>
       </div>
 
       {timingModalOpen && (
@@ -69,8 +78,9 @@ export default function ReviewStationCard({
         </ReviewDroppableZone>
       </SortableContext>
 
-      {/* Add participant */}
-      <div className="mt-3 flex gap-2">
+      {/* Add participant: a quiet last row, with its button only once there is a name to add */}
+      <div className="mt-1.5 flex min-h-12 items-center gap-1 rounded-xl border border-dashed border-line pr-3 focus-within:border-accent">
+        <Plus aria-hidden className="h-5 w-5 shrink-0 text-fg-muted" />
         <input
           value={addName}
           onChange={(e) => setAddName(e.target.value)}
@@ -79,14 +89,13 @@ export default function ReviewStationCard({
           onKeyDown={(e) => {
             if (e.key === 'Enter') addParticipant()
           }}
-          className={cn(inputClass, 'min-w-0 flex-1')}
+          className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base text-fg outline-none placeholder:text-fg-muted"
         />
-        <IconButton
-          icon={Plus}
-          label="הוסף"
-          onClick={addParticipant}
-          className="border border-line bg-surface text-accent-text"
-        />
+        {addName.trim() && (
+          <Button variant="ghost" onClick={addParticipant} className="!text-accent-text">
+            הוסף
+          </Button>
+        )}
       </div>
     </Card>
   )

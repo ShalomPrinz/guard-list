@@ -8,29 +8,26 @@ import type {
   TimeInputMode,
   WizardSession,
 } from '../../../shared/types'
-import { calcStationDurations, distributeParticipants } from '../logic/scheduling'
+import { addMinutesToTime, calcStationDurations, distributeParticipants } from '../logic/scheduling'
 import { formatDate, computeEndDate, localToday } from '../../../shared/logic/formatting'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
-import Card from '../../../shared/ui/Card'
 import Field from '../../../shared/ui/Field'
-import Select from '../../../shared/ui/Select'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
+import Step2Preview from '../components/Step2Preview'
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// A time beside its date; the inputs may shrink below the width the browser gives them
+const pairClass =
+  'grid grid-cols-2 items-start gap-3 [&>*]:min-w-0 [&_input]:min-w-0 [&_input]:appearance-none'
 
-function formatDuration(minutes: number): string {
-  if (minutes <= 0) return '—'
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (h === 0) return `${m} דק'`
-  if (m === 0) return `${h} ש'`
-  return `${h} ש' ${m} דק'`
+interface FieldError {
+  field: 'start' | 'end' | 'duration'
+  text: string
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -80,7 +77,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   )
   const [rounding, setRounding] = useState<RoundingAlgorithm>(tc.roundingAlgorithm)
   const [unevenMode, setUnevenMode] = useState<UnevenMode>(tc.unevenMode)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<FieldError | null>(null)
+  const clearError = () => setError(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const [endDate, setEndDate] = useState(() =>
     computeEndDate(session.date || today, tc.startTime, tc.endTime ?? ''),
   )
@@ -90,16 +89,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   function handleModeChange(mode: TimeInputMode) {
     if (mode === timeMode) return
-    if (mode === 'fixed-duration') {
-      // Leaving end-time mode: clear end time
-      setEndTime('')
-      userEditedEndDate.current = false
-    } else {
-      // Leaving fixed-duration mode: clear fixed duration
-      setFixedDuration('')
-    }
+    // What was typed in the other mode stays, for a switch back; only the active mode is ever used
     setTimeMode(mode)
-    setError('')
+    clearError()
   }
 
   // ── Derived values ────────────────────────────────────────────────────────
@@ -140,18 +132,23 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   const autoEndDate = computeEndDate(startDate, startTime, endTime)
   const showEndDate = timeMode === 'end-time' && endTime !== '' && autoEndDate !== startDate
 
+  const startChanged = startTime !== tc.startTime || startDate !== session.date
+
   // ── Validation ────────────────────────────────────────────────────────────
 
-  function validate(): string | null {
-    if (!startTime) return 'יש להזין שעת התחלה'
-    if (timeMode === 'end-time' && !endTime) return 'יש להזין שעת סיום'
+  function validate(): FieldError | null {
+    if (!startTime) return { field: 'start', text: 'יש להזין שעת התחלה' }
+    if (timeMode === 'end-time' && !endTime) return { field: 'end', text: 'יש להזין שעת סיום' }
     if (timeMode === 'fixed-duration') {
-      if (!fixedDuration) return 'יש להזין משך קבוע'
+      if (!fixedDuration) return { field: 'duration', text: 'יש להזין משך קבוע' }
       if (isNaN(Number(fixedDuration)) || Number(fixedDuration) <= 0)
-        return 'משך חייב להיות מספר חיובי'
+        return { field: 'duration', text: 'משך חייב להיות מספר חיובי' }
     }
     const anyZero = durations.some((d) => d.roundedDurationMinutes <= 0)
-    if (anyZero) return 'משך המשמרת חייב להיות גדול מ-0'
+    if (anyZero) {
+      const field = timeMode === 'end-time' ? 'end' : 'duration'
+      return { field, text: 'משך המשמרת חייב להיות גדול מ-0' }
+    }
     return null
   }
 
@@ -161,13 +158,18 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     const err = validate()
     if (err) {
       setError(err)
+      formRef.current?.querySelector<HTMLElement>(`[data-field="${err.field}"] input`)?.focus()
       return
     }
+    saveAndGo('/schedule/new/step3')
+  }
 
+  // Both directions save the form, so Step 2 reopens with what was typed.
+  function saveAndGo(path: string) {
     // If the user changed the global start time or date, propagate to all stations.
     // This preserves per-station start times (e.g. continue-round "actual" mode) when
     // the user hasn't touched the field, while correctly overriding them when they have.
-    if (startTime !== tc.startTime || startDate !== session.date) {
+    if (startChanged) {
       updateStations(session.stations.map((s) => ({ ...s, startTime, startDate })))
     }
 
@@ -181,7 +183,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
       unevenMode,
       timeInputMode: timeMode,
     })
-    navigate('/schedule/new/step3')
+    navigate(path)
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -190,26 +192,27 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     <Screen>
       <StepHeader step={2} total={4} title="הגדרת זמנים" />
 
-      <div className="flex flex-col gap-5">
-        <Field
-          label="תאריך התחלה"
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          hint={formatDate(startDate)}
-          className="dark:[color-scheme:dark]"
-        />
-
-        <div>
-          <p className="mb-1.5 text-sm font-medium text-fg">שעת התחלה</p>
-          <TimePicker
-            label="שעת התחלה"
-            value={startTime}
-            onChange={(v) => {
-              setStartTime(v)
-              setError('')
-            }}
-            className="w-full"
+      <div ref={formRef} className="flex flex-col gap-5">
+        <div className={pairClass}>
+          <div data-field="start">
+            <p className="mb-1.5 text-sm font-medium text-fg">שעת התחלה</p>
+            <TimePicker
+              label="שעת התחלה"
+              value={startTime}
+              onChange={(v) => {
+                setStartTime(v)
+                clearError()
+              }}
+              invalid={error?.field === 'start'}
+            />
+          </div>
+          <Field
+            label="תאריך התחלה"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            hint={formatDate(startDate)}
+            className="dark:[color-scheme:dark]"
           />
         </div>
 
@@ -224,17 +227,17 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         />
 
         {timeMode === 'end-time' && (
-          <div className="flex flex-col gap-3">
-            <div>
+          <div className={pairClass}>
+            <div data-field="end">
               <p className="mb-1.5 text-sm font-medium text-fg">שעת סיום</p>
               <TimePicker
                 label="שעת סיום"
                 value={endTime}
                 onChange={(v) => {
                   setEndTime(v)
-                  setError('')
+                  clearError()
                 }}
-                className="w-full"
+                invalid={error?.field === 'end'}
               />
             </div>
             {/* End date: shown when the schedule crosses midnight, editable */}
@@ -255,30 +258,23 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         )}
 
         {timeMode === 'fixed-duration' && (
-          <Field
-            label="משך קבוע לכל שומר (דקות)"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={fixedDuration}
-            onChange={(e) => {
-              setFixedDuration(e.target.value)
-              setError('')
-            }}
-            placeholder="למשל: 90"
-          />
+          <div data-field="duration">
+            <Field
+              label="משך קבוע לכל שומר (דקות)"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={fixedDuration}
+              onChange={(e) => {
+                setFixedDuration(e.target.value)
+                clearError()
+              }}
+              placeholder="למשל: 90"
+              aria-invalid={error?.field === 'duration' || undefined}
+              className="[&_[aria-invalid]]:border-danger"
+            />
+          </div>
         )}
-
-        <Select
-          label="עיגול משך המשמרת"
-          value={rounding}
-          onChange={(e) => setRounding(e.target.value as RoundingAlgorithm)}
-          className="dark:[color-scheme:dark]"
-        >
-          <option value="round-up-10">עיגול למעלה ל-10 דקות (מומלץ)</option>
-          <option value="round-up-5">עיגול למעלה ל-5 דקות</option>
-          <option value="round-nearest">עיגול לדקה הקרובה</option>
-        </Select>
 
         {/* Uneven distribution mode: only shown when relevant */}
         {isUneven && (
@@ -327,41 +323,34 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
           </fieldset>
         )}
 
-        {/* Live preview */}
-        {durations.length > 0 && (
-          <Card>
-            <p className="mb-3 text-sm font-semibold text-fg-muted">זמן שמירה בכל עמדה</p>
-            <div className="flex flex-col gap-2">
-              {session.stations.map((station, i) => {
-                const d = durations[i]
-                return (
-                  <div key={station.config.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate text-base text-fg">
-                      {station.config.name}
-                    </span>
-                    <div className="shrink-0 text-left">
-                      <span className="text-base font-semibold tabular-nums text-fg">
-                        {formatDuration(d.roundedDurationMinutes)}
-                      </span>
-                      <span className="mr-2 text-sm text-fg-muted">
-                        × {d.participantCount} שומרים
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </Card>
-        )}
+        <Step2Preview
+          rows={session.stations.map((station, i) => ({
+            id: station.config.id,
+            name: station.config.name,
+            count: durations[i].participantCount,
+            minutes: durations[i].roundedDurationMinutes,
+            endTime: addMinutesToTime(
+              startChanged ? startTime || '00:00' : station.startTime,
+              durations[i].roundedDurationMinutes * durations[i].participantCount,
+            ).time,
+          }))}
+          emptyHint={
+            timeMode === 'end-time'
+              ? 'בחר שעת סיום כדי לראות כמה זמן כל לוחם שומר'
+              : 'הזן משך כדי לראות מתי כל עמדה מסיימת'
+          }
+          rounding={rounding}
+          onRoundingChange={setRounding}
+        />
       </div>
 
-      <BottomBar error={error}>
+      <BottomBar error={error?.text}>
         <Button
           variant="secondary"
           size="lg"
           icon={ChevronRight}
           className="flex-1"
-          onClick={() => navigate('/schedule/new/step1')}
+          onClick={() => saveAndGo('/schedule/new/step1')}
         >
           חזרה
         </Button>
