@@ -328,3 +328,23 @@ describe('TimePicker — desktop spinner zero-padding', () => {
     expect((startMinuteInput as HTMLInputElement).value).toBe('05')
   })
 })
+
+describe('Step2_Time — start date of a new round', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['before midnight', '2026-01-15T21:59:00Z', '15/01/2026'],
+    ['after midnight', '2026-01-15T22:01:00Z', '16/01/2026'],
+  ])('is the local day %s', async (_when, instant, expected) => {
+    vi.stubEnv('TZ', 'Asia/Jerusalem')
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(instant) })
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep2(user)
+    expect(screen.getByText(expected)).toBeTruthy()
+  })
+})

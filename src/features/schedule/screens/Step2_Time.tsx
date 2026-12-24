@@ -9,7 +9,7 @@ import type {
   WizardSession,
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations, distributeParticipants } from '../logic/scheduling'
-import { formatDate, computeEndDate } from '../../../shared/logic/formatting'
+import { formatDate, computeEndDate, localToday } from '../../../shared/logic/formatting'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
 import StepHeader from '../../../shared/ui/StepHeader'
@@ -57,7 +57,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   // ── Local form state (pre-filled from session if coming back) ─────────────
 
   const tc = session.timeConfig
-  const today = new Date().toISOString().split('T')[0]
+  const today = localToday()
   const [startDate, setStartDate] = useState(session.date || today)
   const [startTime, setStartTime] = useState(tc.startTime)
 

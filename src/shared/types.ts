@@ -127,6 +127,8 @@ export interface ShortListWizardSession {
   minutesPerWarrior: number
   numberOfWarriors: number
   name?: string
+  /** The saved list this session edits; creating again overwrites it. */
+  createdScheduleId?: string
 }
 
 // ─── Wizard Session ───────────────────────────────────────────────────────────

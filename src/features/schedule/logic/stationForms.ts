@@ -134,6 +134,7 @@ export function validateStep1(
   return { ok: true, group }
 }
 
+/** Keeps the settings, and the saved list being edited unless the group changed, which makes it another list. */
 export function buildShortListSession(
   groupId: string,
   stations: StationConfig[],
@@ -147,6 +148,9 @@ export function buildShortListSession(
     minutesPerWarrior: prev?.minutesPerWarrior ?? 60,
     numberOfWarriors: prev?.numberOfWarriors ?? 1,
     name: prev?.name ?? 'רשימת שמירה',
+    ...(prev?.createdScheduleId && prev.groupId === groupId
+      ? { createdScheduleId: prev.createdScheduleId }
+      : {}),
   }
 }
 

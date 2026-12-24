@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deleteGroup } from '../features/groups/storage/groups'
 import { deleteSchedule } from '../features/schedule/storage/schedules'
+import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { useGroups } from '../features/groups/hooks/useGroups'
 import { useSchedules } from '../features/schedule/hooks/useSchedules'
 import { formatDate, formatTime } from '../shared/logic/formatting'
@@ -29,6 +30,7 @@ const LOAD_MORE_COUNT = 10
 
 export default function HomeScreen() {
   const navigate = useNavigate()
+  const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
   const groups = useGroups()
   const schedules = useSchedules()
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -123,7 +125,13 @@ export default function HomeScreen() {
       label: 'רשימה קצרה',
       icon: Zap,
       // TODO: show group selector modal for multiple groups
-      onClick: () => navigate(`/short-list/step1/${groups[0].id}`),
+      onClick: () => {
+        // A session left from an earlier list keeps its settings, never the list it would overwrite
+        if (shortListSession) {
+          setShortListSession({ ...shortListSession, createdScheduleId: undefined })
+        }
+        navigate(`/short-list/step1/${groups[0].id}`)
+      },
     },
     { label: 'כיתת כוננות', icon: Shield, onClick: () => navigate('/standby') },
     { label: 'סטטיסטיקות', icon: ChartColumn, onClick: () => navigate('/statistics') },
