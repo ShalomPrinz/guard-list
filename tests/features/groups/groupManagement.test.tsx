@@ -176,7 +176,7 @@ describe('GroupEditScreen — add member', () => {
     })
   })
 
-  it('silently ignores duplicate member names (case-insensitive)', async () => {
+  it('says so when the name is already in the group (case-insensitive) and keeps it for fixing', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup({ id: 'g1' }))
     renderApp('/group/g1/edit')
@@ -184,9 +184,22 @@ describe('GroupEditScreen — add member', () => {
     await user.type(screen.getByPlaceholderText('הוסף חבר…'), 'alice')
     await user.click(screen.getByText('הוסף'))
 
-    await waitFor(() => {
-      expect(getGroupById('g1')?.members).toHaveLength(2)
-    })
+    expect(screen.getByRole('status').textContent).toBe('"alice" כבר בקבוצה')
+    expect(screen.getByDisplayValue('alice')).toBeTruthy()
+    expect(getGroupById('g1')?.members).toHaveLength(2)
+  })
+
+  it('confirms an added name and stays in the box for the next one', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup({ id: 'g1' }))
+    renderApp('/group/g1/edit')
+
+    const box = screen.getByPlaceholderText('הוסף חבר…')
+    await user.type(box, 'Charlie')
+    await user.click(screen.getByText('הוסף'))
+
+    expect(screen.getByRole('status').textContent).toBe('"Charlie" נוסף לרשימה')
+    expect(document.activeElement).toBe(box)
   })
 })
 
@@ -308,6 +321,7 @@ describe('GroupEditScreen — bulk add members', () => {
       expect(group?.members).toHaveLength(3)
       expect(group?.members.map((m) => m.name)).toEqual(['Alice', 'Bob', 'charlie'])
     })
+    expect(screen.getByRole('status').textContent).toBe('נוסף חבר אחד, 2 כבר היו בקבוצה')
   })
 
   it('closes bulk textarea after adding and clears input', async () => {

@@ -163,10 +163,12 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
   },
   'standby, title': async (page) => {
     await open(page, '/standby')
+    await page.getByRole('button', { name: /^כותרת והערה/ }).click()
     return page.getByLabel('כותרת')
   },
   'standby, note': async (page) => {
     await open(page, '/standby')
+    await page.getByRole('button', { name: /^כותרת והערה/ }).click()
     await button(page, 'טקסט חופשי')
     return page.getByLabel('טקסט ההערה')
   },
@@ -261,7 +263,7 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     })
 
     test('puts the page back when it closes', async ({ page, user: _ }) => {
-      const field = await fields['group, new member'](page)
+      const field = await fields['group, last member in place'](page)
       await field.click()
       const before = await page.evaluate(() => window.scrollY)
       await setKeyboard(page, kind, KEYBOARD)
@@ -271,7 +273,7 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     })
 
     test('leaves the page where the user scrolled it', async ({ page, user: _ }) => {
-      const field = await fields['group, new member'](page)
+      const field = await fields['group, last member in place'](page)
       await field.click()
       await setKeyboard(page, kind, KEYBOARD)
       await expect.poll(() => hiddenParts(field)).toEqual([])

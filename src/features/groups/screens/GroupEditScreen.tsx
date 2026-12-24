@@ -5,7 +5,7 @@ import { parseNames } from '../logic/parseNames'
 import type { Group, Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import AvailabilityToggle from '../components/AvailabilityToggle'
-import { Check, Crown, Plus, UserPlus, X } from 'lucide-react'
+import { Check, Crown, Pencil, Plus, UserPlus, X } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
 import IconButton from '../../../shared/ui/IconButton'
@@ -15,6 +15,15 @@ import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
 
+/** What a bulk add did: how many names went in and how many were already there. */
+function bulkNote(added: number, skipped: number) {
+  if (added === 0) return { text: 'כל השמות כבר בקבוצה', skipped: true }
+  const addedText = added === 1 ? 'נוסף חבר אחד' : `נוספו ${added} חברים`
+  if (skipped === 0) return { text: addedText, skipped: false }
+  const skippedText = skipped === 1 ? 'שם אחד כבר היה בקבוצה' : `${skipped} כבר היו בקבוצה`
+  return { text: `${addedText}, ${skippedText}`, skipped: false }
+}
+
 export default function GroupEditScreen() {
   const { groupId } = useParams<{ groupId: string }>()
   const navigate = useNavigate()
@@ -22,6 +31,7 @@ export default function GroupEditScreen() {
   const [group, setGroup] = useState<Group | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [newMemberName, setNewMemberName] = useState('')
+  const [addNote, setAddNote] = useState<{ text: string; skipped: boolean } | null>(null)
   const [bulkText, setBulkText] = useState('')
   const [showBulk, setShowBulk] = useState(false)
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null)
@@ -29,6 +39,7 @@ export default function GroupEditScreen() {
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<Member | null>(null)
   const [savedFlash, setSavedFlash] = useState(false)
   const editInputRef = useRef<HTMLInputElement>(null)
+  const addInputRef = useRef<HTMLInputElement>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isFirstMount = useRef(true)
 
@@ -113,14 +124,17 @@ export default function GroupEditScreen() {
   function addMember() {
     const name = newMemberName.trim()
     if (!name) return
+    // Keeps the keyboard open for the next name
+    addInputRef.current?.focus()
     const exists = group?.members.some((m) => m.name.toLowerCase() === name.toLowerCase())
     if (exists) {
-      setNewMemberName('')
+      setAddNote({ text: `"${name}" כבר בקבוצה`, skipped: true })
       return
     }
     const member: Member = { id: crypto.randomUUID(), name, availability: 'base', role: 'warrior' }
     setGroup((prev) => (prev ? { ...prev, members: [...prev.members, member] } : prev))
     setNewMemberName('')
+    setAddNote({ text: `"${name}" נוסף לרשימה`, skipped: false })
   }
 
   function handleBulkAdd() {
@@ -139,6 +153,8 @@ export default function GroupEditScreen() {
     if (newMembers.length > 0) {
       setGroup((prev) => (prev ? { ...prev, members: [...prev.members, ...newMembers] } : prev))
     }
+    if (parsed.length > 0)
+      setAddNote(bulkNote(newMembers.length, parsed.length - newMembers.length))
     setBulkText('')
     setShowBulk(false)
   }
@@ -179,9 +195,10 @@ export default function GroupEditScreen() {
         ) : (
           <button
             onClick={() => startRename(member)}
-            className="min-h-11 min-w-0 flex-1 truncate rounded-xl px-2 text-start text-base text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-start text-base text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {member.name}
+            <span className="truncate">{member.name}</span>
+            <Pencil aria-hidden className="h-4 w-4 shrink-0 text-fg-muted/70" />
           </button>
         )}
 
@@ -195,7 +212,6 @@ export default function GroupEditScreen() {
     )
   }
 
-  const sectionTitle = 'mb-2 text-sm font-semibold text-fg-muted'
   const emptyNote = 'rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-fg-muted'
 
   return (
@@ -222,46 +238,24 @@ export default function GroupEditScreen() {
         type="text"
         value={group.name}
         onChange={(e) => updateGroupName(e.target.value)}
-        className="mb-4"
-      />
-
-      <Button
-        variant="secondary"
-        fullWidth
-        icon={Crown}
-        onClick={() => navigate(`/group/${group.id}/commanders`)}
         className="mb-6"
-      >
-        בחר מפקדים
-      </Button>
+      />
 
       <h2 className="mb-3 text-base font-semibold text-fg">
         חברים — {baseCount} בסיס / {homeCount} בית
       </h2>
 
-      {/* Commanders section */}
-      <section className="mb-4">
-        <h3 className={sectionTitle}>מפקדים</h3>
-        {commanders.length === 0 ? (
-          <p className={emptyNote}>לא נבחרו מפקדים</p>
-        ) : (
-          <List>{commanders.map((member) => renderMemberRow(member))}</List>
-        )}
-      </section>
-
-      {/* Warriors section */}
-      <section className="mb-6">
-        <h3 className={sectionTitle}>לוחמים</h3>
-        {warriors.length > 0 && <List>{warriors.map((member) => renderMemberRow(member))}</List>}
-      </section>
-
       {/* Add member */}
-      <div className="mb-3 flex gap-2">
+      <div className="flex gap-2">
         <input
+          ref={addInputRef}
           type="text"
           aria-label="שם חבר חדש"
           value={newMemberName}
-          onChange={(e) => setNewMemberName(e.target.value)}
+          onChange={(e) => {
+            setNewMemberName(e.target.value)
+            setAddNote(null)
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') addMember()
           }}
@@ -272,6 +266,16 @@ export default function GroupEditScreen() {
           הוסף
         </Button>
       </div>
+      <p
+        role="status"
+        className={cn(
+          'text-sm',
+          addNote && 'mt-2',
+          addNote?.skipped ? 'text-warning-text' : 'text-success-text',
+        )}
+      >
+        {addNote?.text}
+      </p>
 
       <Button
         variant="ghost"
@@ -279,7 +283,7 @@ export default function GroupEditScreen() {
         icon={UserPlus}
         onClick={() => setShowBulk(!showBulk)}
         aria-expanded={showBulk}
-        className="mb-4"
+        className="mb-4 mt-1"
       >
         הוסף מספר חברים בבת אחת
       </Button>
@@ -298,6 +302,40 @@ export default function GroupEditScreen() {
             הוסף
           </Button>
         </div>
+      )}
+
+      {group.members.length === 0 ? (
+        <p className={cn(emptyNote, 'py-8 text-center')}>
+          אין עדיין חברים בקבוצה. הוסף שמות בשדה למעלה.
+        </p>
+      ) : (
+        <>
+          <section className="mb-6">
+            <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-fg-muted">מפקדים</h3>
+              <Button
+                variant="ghost"
+                icon={Crown}
+                onClick={() => navigate(`/group/${group.id}/commanders`)}
+                className="-me-2 !text-accent-text"
+              >
+                בחר מפקדים
+              </Button>
+            </div>
+            {commanders.length === 0 ? (
+              <p className={emptyNote}>לא נבחרו מפקדים</p>
+            ) : (
+              <List>{commanders.map((member) => renderMemberRow(member))}</List>
+            )}
+          </section>
+
+          <section>
+            <h3 className="mb-2 text-sm font-semibold text-fg-muted">לוחמים</h3>
+            {warriors.length > 0 && (
+              <List>{warriors.map((member) => renderMemberRow(member))}</List>
+            )}
+          </section>
+        </>
       )}
 
       {/* Confirm delete member */}

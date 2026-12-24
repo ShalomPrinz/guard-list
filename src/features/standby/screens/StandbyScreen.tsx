@@ -5,10 +5,10 @@ import { useStandbySelection } from '../hooks/useStandbySelection'
 import { useStandbyNote } from '../hooks/useStandbyNote'
 import { useStandbyOutput } from '../hooks/useStandbyOutput'
 import GroupPicker from '../components/GroupPicker'
+import HeadlineSection from '../components/HeadlineSection'
 import NoteSection from '../components/NoteSection'
 import CommanderSection from '../components/CommanderSection'
 import WarriorSection from '../components/WarriorSection'
-import Field from '../../../shared/ui/Field'
 import PageHeader from '../../../shared/ui/PageHeader'
 import ShareBar from '../../../shared/ui/ShareBar'
 import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
@@ -47,24 +47,22 @@ export default function StandbyScreen() {
         onSelect={selection.setSelectedGroupId}
       />
 
-      <Field
-        label="כותרת"
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="mb-4"
-      />
-
-      <NoteSection
-        noteEnabled={note.noteEnabled}
-        onNoteEnabledChange={note.setNoteEnabled}
-        noteMode={note.noteMode}
-        onNoteModeChange={note.setNoteMode}
-        noteTime={note.noteTime}
-        onNoteTimeChange={note.setNoteTime}
-        noteText={note.noteText}
-        onNoteTextChange={note.setNoteText}
-      />
+      <HeadlineSection
+        title={title}
+        onTitleChange={setTitle}
+        noteSummary={note.timeNote ?? note.freetextBody}
+      >
+        <NoteSection
+          noteEnabled={note.noteEnabled}
+          onNoteEnabledChange={note.setNoteEnabled}
+          noteMode={note.noteMode}
+          onNoteModeChange={note.setNoteMode}
+          noteTime={note.noteTime}
+          onNoteTimeChange={note.setNoteTime}
+          noteText={note.noteText}
+          onNoteTextChange={note.setNoteText}
+        />
+      </HeadlineSection>
 
       {commanders.length > 0 && (
         <CommanderSection
@@ -82,6 +80,7 @@ export default function StandbyScreen() {
         hasBaseWarriors={selection.baseWarriors.length > 0}
         allWarriorsSelected={selection.allWarriorsSelected}
         selectedNames={selection.selectedNames}
+        selectedCount={orderedSelectedWarriors.length}
         onToggleMember={selection.toggleMember}
         onSelectAll={selection.selectAll}
         onDeselectAll={selection.deselectAll}

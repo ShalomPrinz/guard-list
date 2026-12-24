@@ -10,7 +10,6 @@ import Button from '../../../shared/ui/Button'
 import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import EmptyState from '../../../shared/ui/EmptyState'
-import IconButton from '../../../shared/ui/IconButton'
 import PageHeader from '../../../shared/ui/PageHeader'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import Screen from '../../../shared/ui/Screen'
@@ -25,6 +24,7 @@ const tabs = [
 const tableHead =
   'grid items-center gap-x-3 border-b border-line px-4 py-2.5 text-sm font-medium text-fg-muted'
 const tableRow = 'grid min-h-[56px] items-center gap-x-3 px-4 py-1.5 text-base'
+const guardCols = 'grid-cols-[1fr_5rem_3.5rem_1.5rem]'
 const numCell = 'text-center tabular-nums text-fg-muted'
 
 function formatDuration(totalMinutes: number): string {
@@ -46,6 +46,8 @@ export default function StatisticsScreen() {
   const guardRows = Object.entries(stats.participants)
     .map(([name, p]) => ({ name, totalShifts: p.totalShifts, totalMinutes: p.totalMinutes }))
     .sort((a, b) => b.totalMinutes - a.totalMinutes)
+  // At least 1, so an all-zero table draws empty bars
+  const maxMinutes = Math.max(1, guardRows[0]?.totalMinutes ?? 0)
 
   // ── Citations tab data ─────────────────────────────────────────────────────
 
@@ -93,46 +95,64 @@ export default function StatisticsScreen() {
         <SegmentedControl label="תצוגה" options={tabs} value={activeTab} onChange={setActiveTab} />
       </div>
 
-      {activeTab === 'guard-time' && (
-        <>
-          {guardRows.length === 0 ? (
-            <EmptyState icon={ChartColumn}>
-              אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.
-            </EmptyState>
-          ) : (
-            <Card className="mb-6 overflow-hidden p-0">
-              <div className={`${tableHead} grid-cols-[1fr_2.5rem_4rem_2.75rem]`}>
+      {activeTab === 'guard-time' &&
+        (guardRows.length === 0 ? (
+          <EmptyState icon={ChartColumn}>
+            אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.
+          </EmptyState>
+        ) : (
+          <>
+            <Card className="mb-6 overflow-hidden !p-0">
+              <div className={`${tableHead} ${guardCols}`}>
                 <span>שם</span>
+                <span>זמן</span>
                 <span className="text-center">משמרות</span>
-                <span className="text-center">זמן</span>
                 <span />
               </div>
               <ul className="divide-y divide-line">
                 {guardRows.map((row) => (
-                  <li key={row.name} className={`${tableRow} grid-cols-[1fr_2.5rem_4rem_2.75rem]`}>
-                    <span className="truncate font-medium text-fg">{row.name}</span>
+                  <li key={row.name} className={`${tableRow} ${guardCols} relative`}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-fg">{row.name}</span>
+                      <span
+                        aria-hidden
+                        className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-muted"
+                      >
+                        <span
+                          className="block h-full rounded-full bg-accent"
+                          style={{ width: `${(row.totalMinutes / maxMinutes) * 100}%` }}
+                        />
+                      </span>
+                    </span>
+                    <span className="whitespace-nowrap font-medium tabular-nums text-fg">
+                      {formatDuration(row.totalMinutes)}
+                    </span>
                     <span className={numCell}>{row.totalShifts}</span>
-                    <span className={numCell}>{formatDuration(row.totalMinutes)}</span>
-                    <IconButton
-                      icon={History}
-                      label="היסטוריה"
+                    {/* Its ::after covers the row, so a tap anywhere opens the history. */}
+                    <button
+                      type="button"
+                      aria-label="היסטוריה"
+                      title="היסטוריה"
                       onClick={() => navigate(`/statistics/${encodeURIComponent(row.name)}`)}
-                    />
+                      className="flex h-11 items-center justify-end text-fg-muted after:absolute after:inset-0 after:transition-colors after:duration-150 hover:after:bg-fg/[0.03] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent active:after:bg-fg/[0.06]"
+                    >
+                      <History aria-hidden className="h-5 w-5" />
+                    </button>
                   </li>
                 ))}
               </ul>
             </Card>
-          )}
-          <Button
-            variant="danger-soft"
-            icon={RotateCcw}
-            fullWidth
-            onClick={() => setConfirmReset(true)}
-          >
-            איפוס כל הסטטיסטיקות
-          </Button>
-        </>
-      )}
+            <Button
+              variant="ghost"
+              icon={RotateCcw}
+              fullWidth
+              onClick={() => setConfirmReset(true)}
+              className="!text-danger-text"
+            >
+              איפוס כל הסטטיסטיקות
+            </Button>
+          </>
+        ))}
 
       {activeTab === 'citations' && (
         <>
@@ -142,7 +162,7 @@ export default function StatisticsScreen() {
               הנתונים יופיעו כאן.
             </EmptyState>
           ) : (
-            <Card className="overflow-hidden p-0">
+            <Card className="overflow-hidden !p-0">
               <div className={`${tableHead} grid-cols-[1fr_3.5rem_3.5rem]`}>
                 <span>לוחם</span>
                 <span className="text-center">באוסף</span>

@@ -12,7 +12,9 @@ Code: `src/features/citations/` (`storage/citations.ts`, `citationShare.ts`, `ci
 
 ## CitationsScreen
 
-Always grouped in sections by creator: "הציטוטים שלי" first (key `ME_KEY = currentUsername ?? '__me__'`), then one per sharing-group member. Each section shows 3, "טען עוד ציטוטים" adds 10, after which a per-section sentinel keeps adding 10. Search filters each section by text or author, hides empty sections, shows "אין תוצאות לחיפוש זה." when nothing matches, and resets every section to 3. On mount, in a sharing group, it pulls each member's citations (`kvCrossReadGroupMember`, then `upsertCitation` / `deleteCitationSilent`) behind "מסנכרן ציטוטים...", re-reading local citations in `finally`. "🤝 מרכז השיתוף" opens the sharing center.
+Always grouped in sections by creator: "הציטוטים שלי" first (key `ME_KEY = currentUsername ?? '__me__'`), then one per sharing-group member. Each section shows 3, "טען עוד ציטוטים" adds 10, after which a per-section sentinel keeps adding 10. Search filters each section by text or author, hides empty sections, shows "אין תוצאות לחיפוש זה." when nothing matches, and resets every section to 3. On mount, in a sharing group, it pulls each member's citations (`kvCrossReadGroupMember`, then `upsertCitation` / `deleteCitationSilent`) behind "מסנכרן ציטוטים...", re-reading local citations in `finally`. "מרכז השיתוף", beside the title, opens the sharing center.
+
+A `CitationCard` shows the whole text. Tapping anywhere on it opens or selects the citation, except the author's row end, where `WarriorLinkSelect` links the author to a warrior; that select is the only way to link a citation someone else created.
 
 ## Sharing groups
 
@@ -27,7 +29,7 @@ Types `SharingGroup` and `GroupInvitation` live in `src/shared/types.ts`. All `s
 
 ## SharingCenterScreen
 
-Notification banner, the guest link card ("העתק קישור", "שתף בוואצאפ"), the guest inbox (badge, opens a modal), and group management. Guest citations are fetched with `kvListGuestCitationsLatest` only when the inbox opens. Buttons use `loadingAction` (the busy one shows `Button`'s `loading` spinner, the rest are disabled): `'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null`; accept, decline and cancel toast success, leave navigates to `/citations`.
+Notification banner, an incoming invitation (first, since it waits for an answer), the guest link card ("העתק קישור", "שתף בוואצאפ"), the guest inbox (badge, opens a modal), and group management. Guest citations are fetched with `kvListGuestCitationsLatest` only when the inbox opens. Buttons use `loadingAction` (the busy one shows `Button`'s `loading` spinner, the rest are disabled): `'accept' | 'decline' | 'sendInvite' | 'cancelInvite' | 'leave' | null`; accept, decline and cancel toast success, leave navigates to `/citations`.
 
 ## Guest submissions
 

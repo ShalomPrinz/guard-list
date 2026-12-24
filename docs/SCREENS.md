@@ -4,10 +4,11 @@ What each screen does. Routes are in [ARCHITECTURE](ARCHITECTURE.md#routing); al
 
 ## Groups
 
-- **HomeScreen:** welcome state with no groups. Otherwise the primary "צור לוח שמירה" button, a 2×2 grid of equal shortcuts ("רשימה קצרה", "כיתת כוננות", "סטטיסטיקות", "ציטוטים"), then the groups and history as `List`/`ListRow`s: the row opens it, its trash `IconButton` ("מחיקה") asks first. History is newest first: 5 shown, "טען רשימות ישנות" adds 10, then an `IntersectionObserver` sentinel keeps adding 10.
+- **HomeScreen:** welcome state with no groups. Otherwise the primary "צור לוח שמירה" button, one row of equal shortcuts ("רשימה קצרה", "כיתת כוננות", "סטטיסטיקות", "ציטוטים"; two rows under 380px), then `List`/`ListRow`s: "לוח השמירה האחרון" (the newest schedule alone), the groups, and "לוחות שמירה קודמים", last because it grows while scrolling. The row opens it, its trash `IconButton` ("מחיקה") asks first. A schedule row shows when it was created, with "היום" or "אתמול" in place of the date. Schedules are newest first: 5 shown (the latest included), "טען רשימות ישנות" adds 10, then an `IntersectionObserver` sentinel keeps adding 10.
 - **Header:** sticky, translucent; the logo goes home, then the greeting, the backup menu (cloud icon, "גיבוי ענן") and the theme toggle (sun/moon).
 - **CreateGroupModal:** asks only for a name, creates an empty group and the caller opens its edit screen.
-- **GroupEditScreen:** "מפקדים" then "לוחמים" sections, `AvailabilityToggle` per member, single add plus a bulk-add textarea (`parseNames()`, comma or newline, duplicates and existing names dropped case-insensitively, new members `base` + `warrior`). Autosaves on every change. "בחר מפקדים" opens CommandersSelectScreen, which saves on every checkbox.
+- **GroupEditScreen:** the group name, then adding members above the list so it never needs a scroll: single add plus a bulk-add textarea (`parseNames()`, comma or newline, duplicates and existing names dropped case-insensitively, new members `base` + `warrior`). A line under the box says what was added or was already there; an existing name stays in the box to be fixed, and the box keeps the focus for the next name. Below, "מפקדים" then "לוחמים" sections with an `AvailabilityToggle` per member and a pencil beside each name (tap to rename); an empty group shows a note instead. Autosaves on every change. "בחר מפקדים", on the commanders' heading, opens CommandersSelectScreen.
+- **CommandersSelectScreen:** one checkbox list, commanders first as of opening, so a ticked row never moves. Saves on every checkbox; "סיום" only goes back.
 
 ## Wizard
 
@@ -24,8 +25,8 @@ Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a sched
 - **ResultScreen:** the round name (tap to rename) and date, then the WhatsApp text in one `<pre>` (never a second rendering of the same data) in the shared `WhatsAppPreview`: a pencil `IconButton` ("ערוך טקסט") for an inline edit saved as `customWhatsAppText`, with "חזור לטקסט המקורי" to drop it. Below it "המשך סבב", "איחוד רשימות" (shortcut to the parent for a continued round, otherwise the newest-first searchable picker) and "חזרה לעריכה", which asks whether to keep or delete a custom text first, then returns to Step4 or ShortListStep2, rebuilding the session from the schedule when none is active. The `ShareBar` at the bottom holds "העתק לוואצאפ" and "שלח בוואצאפ".
 - **ContinueRoundScreen:** new round name, and a planned/actual start choice only when stations end at different times; "התחל סבב" in the bottom bar opens Step 1.
 - **UniteScreen:** the merged text of two schedules, never saved, same `WhatsAppPreview` and `ShareBar` with the edit in local state.
-- **StandbyScreen:** one commander, any number of warriors, WhatsApp text in the shared `WhatsAppPreview` and `ShareBar` (disabled until someone is picked); nothing is saved.
-- **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים" in a `SegmentedControl`; a row's "היסטוריה" icon button opens ParticipantHistoryScreen.
+- **StandbyScreen:** the title and note folded into one "כותרת והערה" row that shows them as they will be sent and opens to edit them, one commander, any number of warriors with a count of the chosen, WhatsApp text in the shared `WhatsAppPreview` and `ShareBar` (disabled until someone is picked); nothing is saved.
+- **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים" in a `SegmentedControl`. A guard-time row draws a bar relative to the longest time, and a tap anywhere on it (its "היסטוריה" button covers the row) opens ParticipantHistoryScreen; the reset is a quiet text button under the table, there only when there is data.
 
 ## Citations
 
