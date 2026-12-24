@@ -26,7 +26,7 @@ Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a sched
 - **ContinueRoundScreen:** new round name, and a planned/actual start choice only when stations end at different times; "התחל סבב" in the bottom bar opens Step 1.
 - **UniteScreen:** the merged text of two schedules, never saved, same `WhatsAppPreview` and `ShareBar` with the edit in local state.
 - **StandbyScreen:** the title and note folded into one "כותרת והערה" row that shows them as they will be sent and opens to edit them, one commander, any number of warriors with a count of the chosen, WhatsApp text in the shared `WhatsAppPreview` and `ShareBar` (disabled until someone is picked); nothing is saved.
-- **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים" in a `SegmentedControl`; a row's "היסטוריה" icon button opens ParticipantHistoryScreen.
+- **StatisticsScreen:** tabs "זמני שמירה" and "ציטוטים" in a `SegmentedControl`. A guard-time row draws a bar relative to the longest time, and a tap anywhere on it (its "היסטוריה" button covers the row) opens ParticipantHistoryScreen; the reset is a quiet text button under the table, there only when there is data.
 
 ## Citations
 
