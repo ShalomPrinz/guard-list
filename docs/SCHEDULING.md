@@ -25,6 +25,7 @@ A new list's date is today on the device's clock, always from `localToday()`: `t
 `ContinueRoundScreen` builds a new wizard session from a saved schedule and enters at `Step1_Stations` (never later), with the stations of the previous round and `parentScheduleId` set.
 
 - Start time: default `planned`, which is the latest actual end across the stations. When the stations end at different times, `actual` starts each station at its own last end.
+- A station's end is its last shift's start plus its duration (`stationEnd`), so a shift that ends at or after 00:00 ends on the day after its `date`, and the new round takes that later date.
 - A new station may get its own start time.
 - Roster: rebuilt from the group's current base members. Warriors who weren't in the previous round go first, shuffled; the rest are ordered by their earliest previous start, ties kept in previous station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
 

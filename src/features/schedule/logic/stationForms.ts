@@ -7,6 +7,7 @@ import type {
   WizardSession,
   WizardStation,
 } from '../../../shared/types'
+import { stationEnd } from './continueRound'
 
 export interface StationForm {
   id: string
@@ -182,9 +183,9 @@ export function buildWizardStations(
         const prevSt = parentSchedule.stations.find(
           (s) => s.stationConfigId === sel.stationConfigId,
         )
-        const lastP = prevSt?.participants[prevSt.participants.length - 1]
-        startTime = lastP?.endTime ?? continued.timeConfig.startTime
-        startDate = lastP?.date ?? continued.date
+        const prevEnd = prevSt ? stationEnd(prevSt) : null
+        startTime = prevEnd?.time ?? continued.timeConfig.startTime
+        startDate = prevEnd?.date ?? continued.date
       } else {
         startTime = continued.timeConfig.startTime
         startDate = continued.date

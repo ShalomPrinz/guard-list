@@ -1,5 +1,11 @@
-import type { Schedule, WizardStation, WizardParticipant } from '../../../shared/types'
-import { shuffleArray } from './generateSchedule'
+import type {
+  Schedule,
+  ScheduleStation,
+  WizardStation,
+  WizardParticipant,
+} from '../../../shared/types'
+import { addDaysToDate, shuffleArray } from './generateSchedule'
+import { addMinutesToTime } from './scheduling'
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -27,6 +33,33 @@ export interface UnifiedSchedule {
     stationName: string
     participants: Array<{ name: string; startTime: string; date: string; durationMinutes: number }>
   }>
+}
+
+// ─── Previous round's end ─────────────────────────────────────────────────────
+
+export interface RoundEnd {
+  time: string
+  date: string
+}
+
+/** When a station's last shift ends, or null without shifts; a shift's own date is the day it starts. */
+export function stationEnd(station: ScheduleStation): RoundEnd | null {
+  const last = station.participants[station.participants.length - 1]
+  if (!last) return null
+  // The duration, unlike the end time alone, also tells how many midnights a long shift crosses
+  const { dateOffset } = addMinutesToTime(last.startTime, last.durationMinutes)
+  return { time: last.endTime, date: addDaysToDate(last.date, dateOffset) }
+}
+
+/** The stations' earliest and latest ends, or null when no station has a shift. */
+export function roundEndRange(
+  stations: ScheduleStation[],
+): { earliest: RoundEnd; latest: RoundEnd } | null {
+  const ends = stations
+    .map(stationEnd)
+    .filter((end): end is RoundEnd => end !== null)
+    .sort((a, b) => datetimeToSortKey(a.date, a.time) - datetimeToSortKey(b.date, b.time))
+  return ends.length > 0 ? { earliest: ends[0], latest: ends[ends.length - 1] } : null
 }
 
 // ─── Continue round ordering ──────────────────────────────────────────────────

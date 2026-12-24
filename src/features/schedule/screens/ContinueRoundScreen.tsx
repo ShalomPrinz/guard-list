@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useSchedule } from '../hooks/useSchedules'
-import { parseTimeToMinutes } from '../logic/scheduling'
+import { roundEndRange, stationEnd } from '../logic/continueRound'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
-import type { ScheduleStation } from '../../../shared/types'
 import { ChevronLeft, Clock } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import BottomBar from '../../../shared/ui/BottomBar'
@@ -11,21 +10,6 @@ import Field from '../../../shared/ui/Field'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import Screen from '../../../shared/ui/Screen'
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Returns the actual end time and date for the last participant in a station. */
-function stationActualEnd(st: ScheduleStation): { time: string; date: string } | null {
-  if (!st.participants.length) return null
-  const last = st.participants[st.participants.length - 1]
-  return { time: last.endTime, date: last.date }
-}
-
-/** Compare two date+time pairs; returns total minutes from epoch-like reference. */
-function dateTimeToMins(date: string, time: string): number {
-  const [y, m, d] = date.split('-').map(Number)
-  return (y * 365 + m * 30 + d) * 1440 + parseTimeToMinutes(time)
-}
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -40,29 +24,13 @@ export default function ContinueRoundScreen() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
-  // ── Derive per-station end times ─────────────────────────────────────────
+  // ── Derive the previous round's end ──────────────────────────────────────
 
-  const endTimes = (schedule?.stations ?? []).map((s) => stationActualEnd(s))
-
-  // Planned end = maximum actual end across all stations
-  let plannedEndTime = ''
-  let plannedEndDate = ''
-  if (endTimes.length > 0) {
-    let maxMins = -Infinity
-    endTimes.forEach((et) => {
-      if (!et) return
-      const m = dateTimeToMins(et.date, et.time)
-      if (m > maxMins) {
-        maxMins = m
-        plannedEndTime = et.time
-        plannedEndDate = et.date
-      }
-    })
-  }
-
-  // Do stations have different actual end times?
-  const uniqueEndKeys = new Set(endTimes.filter(Boolean).map((et) => `${et!.date}T${et!.time}`))
-  const stationsHaveDifferentEnds = uniqueEndKeys.size > 1
+  const ends = roundEndRange(schedule?.stations ?? [])
+  const plannedEndTime = ends?.latest.time ?? ''
+  const stationsHaveDifferentEnds =
+    ends !== null &&
+    (ends.earliest.date !== ends.latest.date || ends.earliest.time !== ends.latest.time)
 
   // ── State ────────────────────────────────────────────────────────────────
 
@@ -79,42 +47,24 @@ export default function ContinueRoundScreen() {
     if (!schedule) return
 
     const useActual = stationsHaveDifferentEnds && endTimeMode === 'actual'
+    const plannedStart = {
+      time: ends?.latest.time ?? DEFAULT_TIME_CONFIG.startTime,
+      date: ends?.latest.date ?? schedule.date,
+    }
+    // The round itself starts when its first station does
+    const roundStart = useActual ? (ends?.earliest ?? plannedStart) : plannedStart
 
     // Build wizard stations with pre-filled configs (empty participants — filled in Step3)
     const wizardStations = schedule.stations.map((st) => {
-      const end = stationActualEnd(st)
-      const startTime = useActual ? (end?.time ?? plannedEndTime) : plannedEndTime
-      const startDate = useActual ? (end?.date ?? plannedEndDate) : plannedEndDate
+      const start = (useActual && stationEnd(st)) || plannedStart
 
       return {
         config: { id: st.stationConfigId, name: st.stationName, type: 'time-based' as const },
         participants: [],
-        startTime,
-        startDate,
+        startTime: start.time,
+        startDate: start.date,
       }
     })
-
-    // Use the earliest station's actual end as global start time reference
-    let globalStartTime: string
-    let newDate: string
-
-    if (useActual && schedule.stations.length > 0) {
-      let minMins = Infinity
-      globalStartTime = plannedEndTime || DEFAULT_TIME_CONFIG.startTime
-      newDate = plannedEndDate || schedule.date
-      endTimes.forEach((et) => {
-        if (!et) return
-        const m = dateTimeToMins(et.date, et.time)
-        if (m < minMins) {
-          minMins = m
-          globalStartTime = et.time
-          newDate = et.date
-        }
-      })
-    } else {
-      globalStartTime = plannedEndTime || DEFAULT_TIME_CONFIG.startTime
-      newDate = plannedEndDate || schedule.date
-    }
 
     initSession({
       mode: 'continue',
@@ -125,10 +75,10 @@ export default function ContinueRoundScreen() {
       stations: wizardStations,
       timeConfig: {
         ...DEFAULT_TIME_CONFIG,
-        startTime: globalStartTime,
+        startTime: roundStart.time,
       },
       scheduleName: roundName.trim() || `המשך — ${schedule.name}`,
-      date: newDate,
+      date: roundStart.date,
     })
 
     navigate('/schedule/new/step1')
@@ -146,7 +96,7 @@ export default function ContinueRoundScreen() {
       value: 'actual' as const,
       title: 'זמן סיום בפועל לכל עמדה',
       hint: schedule.stations
-        .map((st) => `${st.stationName} ${stationActualEnd(st)?.time ?? plannedEndTime}`)
+        .map((st) => `${st.stationName} ${stationEnd(st)?.time ?? plannedEndTime}`)
         .join(' · '),
     },
   ]

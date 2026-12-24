@@ -239,3 +239,66 @@ describe('Continue Round — user start time override (E015)', () => {
     })
   })
 })
+
+describe('Continue Round — previous round ends around midnight', () => {
+  const lateStation = (id: string, name: string, warrior: string, start: string, end: string) => ({
+    stationConfigId: id,
+    stationName: name,
+    stationType: 'time-based' as const,
+    participants: [
+      { name: warrior, startTime: start, endTime: end, date: '2026-03-16', durationMinutes: 60 },
+    ],
+  })
+
+  async function continueRound(pickActual: boolean) {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    addSchedule(
+      makeSchedule({
+        stations: [
+          lateStation('st1', 'עמדה 1', 'Alice', '22:30', '23:30'),
+          lateStation('st2', 'עמדה 2', 'Bob', '23:30', '00:30'),
+        ],
+      }),
+    )
+    renderApp('/schedule/sched1/continue')
+
+    if (pickActual) await user.click(screen.getByRole('radio', { name: /זמן סיום בפועל לכל עמדה/ }))
+    await user.click(screen.getByText('התחל סבב'))
+    await user.click(screen.getByText('הבא')) // Step1 → Step2
+    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
+    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+    await user.click(screen.getByText('הבא')) // Step2 → Step3
+    await user.click(screen.getByText('הבא')) // Step3 → Step4
+    await user.click(screen.getByText('צור לוח שמירה'))
+
+    await waitFor(() => {
+      expect(getSchedules().some((s) => s.parentScheduleId === 'sched1')).toBe(true)
+    })
+    const round = getSchedules().find((s) => s.parentScheduleId === 'sched1')!
+    return {
+      date: round.date,
+      starts: round.stations.map((s) => [s.participants[0].date, s.participants[0].startTime]),
+    }
+  }
+
+  it('starts every post at the latest end, on the day it falls', async () => {
+    expect(await continueRound(false)).toEqual({
+      date: '2026-03-17',
+      starts: [
+        ['2026-03-17', '00:30'],
+        ['2026-03-17', '00:30'],
+      ],
+    })
+  })
+
+  it('starts each post at its own end, on its own day', async () => {
+    expect(await continueRound(true)).toEqual({
+      date: '2026-03-16',
+      starts: [
+        ['2026-03-16', '23:30'],
+        ['2026-03-17', '00:30'],
+      ],
+    })
+  })
+})

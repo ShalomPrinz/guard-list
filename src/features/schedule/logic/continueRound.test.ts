@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
-import { uniteSchedules, datetimeToSortKey, buildContinueRoundQueue } from './continueRound'
-import type { Schedule } from '../../../shared/types'
+import {
+  uniteSchedules,
+  datetimeToSortKey,
+  buildContinueRoundQueue,
+  roundEndRange,
+  stationEnd,
+} from './continueRound'
+import type { Schedule, ScheduleStation } from '../../../shared/types'
 
 function makeParticipant(name: string, startTime: string, endTime: string, date: string) {
   return { name, startTime, endTime, date, durationMinutes: 60 }
@@ -36,6 +42,92 @@ describe('datetimeToSortKey', () => {
     const end = datetimeToSortKey('2024-01-01', '23:00')
     const wrap = datetimeToSortKey('2024-01-02', '00:20')
     expect(wrap).toBeGreaterThan(end)
+  })
+})
+
+/** A station whose last shift starts at `startTime` on `date` and lasts `durationMinutes`. */
+function makeEndingStation(
+  startTime: string,
+  endTime: string,
+  date: string,
+  durationMinutes: number,
+): ScheduleStation {
+  return {
+    stationConfigId: `st-${startTime}`,
+    stationName: 'Alpha',
+    stationType: 'time-based',
+    participants: [
+      makeParticipant('First', '10:00', '11:00', date),
+      { name: 'Last', startTime, endTime, date, durationMinutes },
+    ],
+  }
+}
+
+describe('stationEnd', () => {
+  it.each([
+    ['before midnight', '21:00', '22:00', '2026-03-16', 60, '2026-03-16'],
+    ['exactly at 00:00', '23:00', '00:00', '2026-03-16', 60, '2026-03-17'],
+    ['after midnight', '23:00', '01:00', '2026-03-16', 120, '2026-03-17'],
+    ['after a start past midnight', '00:00', '01:00', '2026-03-17', 60, '2026-03-17'],
+    ['in the next month', '23:00', '00:30', '2026-01-31', 90, '2026-02-01'],
+    ['in the next year', '23:00', '00:30', '2026-12-31', 90, '2027-01-01'],
+    ['a full day later', '20:00', '20:00', '2026-03-16', 1440, '2026-03-17'],
+    ['more than a day later', '20:00', '22:00', '2026-03-16', 1560, '2026-03-17'],
+    ['two midnights later', '20:00', '01:00', '2026-03-16', 1740, '2026-03-18'],
+  ])('dates a last shift ending %s', (_case, start, end, date, minutes, endDate) => {
+    expect(stationEnd(makeEndingStation(start, end, date, minutes))).toEqual({
+      time: end,
+      date: endDate,
+    })
+  })
+
+  it('is null for a station without shifts', () => {
+    const empty = { ...makeEndingStation('20:00', '21:00', '2026-03-16', 60), participants: [] }
+    expect(stationEnd(empty)).toBeNull()
+  })
+})
+
+describe('roundEndRange', () => {
+  it('orders posts that end on both sides of midnight', () => {
+    const range = roundEndRange([
+      makeEndingStation('23:00', '00:30', '2026-03-16', 90),
+      makeEndingStation('22:30', '23:30', '2026-03-16', 60),
+    ])
+    expect(range).toEqual({
+      earliest: { time: '23:30', date: '2026-03-16' },
+      latest: { time: '00:30', date: '2026-03-17' },
+    })
+  })
+
+  it('orders posts that end on both sides of a month and a year change', () => {
+    for (const [before, after] of [
+      ['2026-01-31', '2026-02-01'],
+      ['2026-12-31', '2027-01-01'],
+    ]) {
+      const range = roundEndRange([
+        makeEndingStation('23:00', '00:30', before, 90),
+        makeEndingStation('22:30', '23:30', before, 60),
+      ])
+      expect(range?.earliest).toEqual({ time: '23:30', date: before })
+      expect(range?.latest).toEqual({ time: '00:30', date: after })
+    }
+  })
+
+  it('gives one end when a post crosses midnight into the hour another post ends', () => {
+    const range = roundEndRange([
+      makeEndingStation('23:00', '01:00', '2026-03-16', 120),
+      makeEndingStation('00:00', '01:00', '2026-03-17', 60),
+    ])
+    expect(range?.earliest).toEqual(range?.latest)
+  })
+
+  it('skips stations without shifts and is null when none has one', () => {
+    const station = makeEndingStation('21:00', '22:00', '2026-03-16', 60)
+    const empty = { ...station, participants: [] }
+    const end = { time: '22:00', date: '2026-03-16' }
+    expect(roundEndRange([empty, station])).toEqual({ earliest: end, latest: end })
+    expect(roundEndRange([empty])).toBeNull()
+    expect(roundEndRange([])).toBeNull()
   })
 })
 
