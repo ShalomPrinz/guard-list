@@ -8,6 +8,7 @@ import {
   kvGet,
   kvSet,
   kvDel,
+  kvDelAll,
   kvList,
   kvGetRaw,
   kvSetRaw,
@@ -417,6 +418,49 @@ describe('cloudStorage', () => {
       await vi.advanceTimersByTimeAsync(5_000)
       await failed
       vi.useRealTimers()
+    })
+  })
+
+  describe('kvDelAll', () => {
+    it('deletes every key the server lists under the prefix', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ keys: ['testuser:statistics:a', 'testuser:statistics:b'] }),
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      await kvDelAll('statistics:')
+
+      const bodies = fetchMock.mock.calls.map(
+        ([, init]) => JSON.parse((init as RequestInit).body as string) as unknown,
+      )
+      expect(bodies).toEqual([
+        { action: 'list', prefix: 'testuser:statistics:', username: 'testuser' },
+        { action: 'del', key: 'testuser:statistics:a', username: 'testuser' },
+        { action: 'del', key: 'testuser:statistics:b', username: 'testuser' },
+      ])
+    })
+
+    it('throws KvUnreachableError when a key could not be deleted', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce({
+            ok: true,
+            json: () => Promise.resolve({ keys: ['testuser:statistics:a'] }),
+          })
+          .mockResolvedValue({ ok: false, status: 429 }),
+      )
+      await expect(kvDelAll('statistics:')).rejects.toBeInstanceOf(KvUnreachableError)
+    })
+
+    it('does nothing without a username', async () => {
+      vi.stubGlobal('localStorage', createLocalStorageMock())
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+      await kvDelAll('statistics:')
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 

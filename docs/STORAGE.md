@@ -5,13 +5,13 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 ## Rules
 
 - Components and logic never touch `localStorage` or KV directly; they use the typed helpers in each feature's `storage/` and in `src/services/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`.
-- Every write helper updates localStorage, calls `notifyStorageChange()` so screens re-read it ([ARCHITECTURE](ARCHITECTURE.md#data-layer)), then fires a KV write without awaiting it. KV failures are swallowed, except by the sharing reads a screen waits for: those throw `KvUnreachableError`, so the screen can say the server gave no answer.
+- Every write helper updates localStorage, calls `notifyStorageChange()` so screens re-read it ([ARCHITECTURE](ARCHITECTURE.md#data-layer)), then fires a KV write without awaiting it. KV failures are swallowed, except by the sharing reads a screen waits for, which throw `KvUnreachableError` so the screen can say the server gave no answer, and by a statistics [reset](#statistics), which is finished later.
 - Fetch from KV only what the screen needs now, never data only a later action needs.
 - Timestamps a user could tamper with (`backupSuspendedUntil`) live in KV and are re-read inside the guarded action, never trusted from React state.
 
 ## localStorage keys
 
-`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group`, `share:groupInvitation`, `share:outgoingInvitation`, `share:deleteLog`, and the flags `synced`, `noBackup`, `deviceKeyHealed`.
+`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group`, `share:groupInvitation`, `share:outgoingInvitation`, `share:deleteLog`, and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
 Wizard sessions, the short-list session, unite text and standby selections are memory only.
 
@@ -37,7 +37,7 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 - **Save:** `recordScheduleShifts()` replaces that list's records on every save, so an edit moves the hours.
 - **Rename:** `updateScheduleName()` renames the list in its records.
 - **Delete:** `deleteSchedule()` removes the list's records. This is a product decision, not a bug, and covers old lists too: a list that no longer exists counts for nobody.
-- **Reset:** clears everything recorded so far. Lists stay, and one saved again afterwards counts again, once.
+- **Reset:** clears everything recorded so far, on the device and in KV, including participants only KV holds. Lists stay, and one saved again afterwards counts again, once. `statisticsResetPending` is set until every `statistics:` key is deleted, so a reset made while the server is unreachable (or over its rate limit) is finished at the next app start, and no sync restores the old numbers meanwhile. What was recorded since the reset is then backed up again.
 
 A participant left with no records disappears, along with their `statistics:{name}` backup key; otherwise a new device would restore the old numbers. Participants a save doesn't change are not written to KV.
 
@@ -46,7 +46,8 @@ A participant left with no records disappears, along with their `statistics:{nam
 `syncFromCloud()` runs once per app load from `AuthenticatedApp`:
 
 1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
-2. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. It also syncs sharing-group citations, then sets `synced`.
+2. Finishes a pending statistics [reset](#statistics).
+3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. It also syncs sharing-group citations, then sets `synced`.
 
 `pushLocalToCloud()` re-uploads everything local; the Header's backup menu offers both.
 

@@ -7,6 +7,7 @@ vi.mock('./cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
   kvSet: vi.fn().mockResolvedValue(undefined),
   kvDel: vi.fn().mockResolvedValue(undefined),
+  kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvList: vi.fn().mockResolvedValue([]),
   kvMGet: vi.fn().mockResolvedValue([]),
   kvCrossReadGroupMember: vi.fn().mockResolvedValue(null),
@@ -18,6 +19,7 @@ vi.mock('./cloudStorage', () => ({
 }))
 
 import {
+  kvDelAll,
   kvGet,
   kvList,
   kvMGet,
@@ -194,6 +196,28 @@ describe('syncFromCloud', () => {
       participants: Record<string, ParticipantStats>
     }
     expect(stored.participants['Alice']).toEqual(participantStats)
+  })
+
+  it('finishes a pending statistics reset even when already synced', async () => {
+    storage.setItem('statisticsResetPending', '1')
+    storage.setItem('synced', '1')
+
+    await syncFromCloud()
+
+    expect(kvDelAll).toHaveBeenCalledWith('statistics:')
+    expect(storage.getItem('statisticsResetPending')).toBeNull()
+  })
+
+  it('does not restore the old statistics while their reset is still pending', async () => {
+    storage.setItem('statisticsResetPending', '1')
+    vi.mocked(kvDelAll).mockRejectedValueOnce(new Error('down'))
+    mockedKvList.mockResolvedValue(['statistics:Alice'])
+    mockedKvMGet.mockResolvedValue([{ totalShifts: 3, totalMinutes: 180, history: [] }])
+
+    await syncFromCloud()
+
+    expect(storage.getItem('statistics')).toBeNull()
+    expect(mockedKvList).not.toHaveBeenCalledWith('statistics:')
   })
 
   it('writes a station config from KV when not in localStorage', async () => {

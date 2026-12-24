@@ -10,6 +10,7 @@ import {
   kvClearBackupSuspension,
   kvClearUserData,
   kvDel,
+  kvDelAll,
   kvGet,
   kvGetBackupSuspension,
   kvGetNoBackup,
@@ -55,6 +56,11 @@ export function backupParticipantStats(name: string, stats: ParticipantStats): P
 
 export function removeParticipantStatsBackup(name: string): Promise<void> {
   return kvDel('statistics:' + name)
+}
+
+/** Unlike the other writes it throws when the server gives no answer, so a reset can be finished later. */
+export function removeAllParticipantStatsBackups(): Promise<void> {
+  return kvDelAll('statistics:')
 }
 
 export function backupTheme(theme: 'dark' | 'light'): Promise<void> {

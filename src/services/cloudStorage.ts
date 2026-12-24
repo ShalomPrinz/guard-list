@@ -16,8 +16,8 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet,
- * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest): those throw
- * KvUnreachableError, so "no answer" is never mistaken for "nothing there".
+ * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest) and kvDelAll, whose
+ * caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * If no username is set, all helpers bail out silently without calling KV.
  */
 
@@ -135,6 +135,21 @@ export async function kvDel(key: string): Promise<void> {
     await callKv({ action: 'del', key: prefixed, username })
   } catch (e) {
     console.error('[kv] del failed:', e)
+  }
+}
+
+/** Deletes every key under a prefix; throws KvUnreachableError if any may be left, so the caller can retry. */
+export async function kvDelAll(prefix: string): Promise<void> {
+  const username = getUsername()
+  const prefixed = scopedKey(prefix)
+  if (!prefixed || !username) return
+  try {
+    const { keys } = (await callKv({ action: 'list', prefix: prefixed, username })) as {
+      keys: string[]
+    }
+    for (const key of keys) await callKv({ action: 'del', key, username })
+  } catch (e) {
+    throw new KvUnreachableError(String(e))
   }
 }
 

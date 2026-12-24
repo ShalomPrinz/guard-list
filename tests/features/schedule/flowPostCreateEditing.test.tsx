@@ -7,11 +7,12 @@
  *    (after back navigation) overwrites the existing schedule rather
  *    than inserting a duplicate.
  * 3. Statistics follow the edit instead of keeping the first save's shifts.
+ * 4. Editing a list opens that list, never one left over in the wizard.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import { WizardProvider } from '@/features/schedule/WizardContext'
 import HomeScreen from '@/app/HomeScreen'
 import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
@@ -20,9 +21,9 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
-import { getSchedules } from '@/features/schedule/storage/schedules'
+import { getSchedules, upsertSchedule } from '@/features/schedule/storage/schedules'
 import { getStatistics } from '@/features/statistics/storage/statistics'
-import type { Group } from '@/shared/types'
+import type { Group, Schedule } from '@/shared/types'
 
 // ─── Group factories ──────────────────────────────────────────────────────────
 
@@ -39,12 +40,46 @@ function makeGroup3(): Group {
   }
 }
 
+function makeSavedSchedule(): Schedule {
+  return {
+    id: 'saved',
+    name: 'רשימה קודמת',
+    groupId: 'g1',
+    createdAt: '2026-01-15T18:00:00.000Z',
+    date: '2026-01-15',
+    stations: [
+      {
+        stationConfigId: 'st1',
+        stationName: 'ש.ג',
+        stationType: 'time-based',
+        participants: [
+          {
+            name: 'Dana',
+            startTime: '22:00',
+            endTime: '23:00',
+            date: '2026-01-15',
+            durationMinutes: 60,
+          },
+        ],
+      },
+    ],
+    unevenDistributionMode: 'equal-duration',
+  }
+}
+
 // ─── App renderer ─────────────────────────────────────────────────────────────
 
-function renderApp() {
+/** Stands in for the phone's back button, which leaves the wizard session in place. */
+function PhoneBack() {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(-1)}>phone back</button>
+}
+
+function renderApp(initialEntries = ['/schedule/new/step1']) {
   return render(
     <WizardProvider>
-      <MemoryRouter initialEntries={['/schedule/new/step1']}>
+      <MemoryRouter initialEntries={initialEntries}>
+        <PhoneBack />
         <Routes>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/schedule/new/step1" element={<Step1_Stations />} />
@@ -134,5 +169,50 @@ describe('Post-create state preservation', () => {
     for (const p of Object.values(participants)) {
       expect(p).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
     }
+  })
+})
+
+describe('Editing a list while the wizard still holds another one', () => {
+  /** Leaves the wizard for home with the phone's back button and opens the older list to edit it. */
+  async function editSavedList(user: ReturnType<typeof userEvent.setup>) {
+    while (!screen.queryByText('רשימה קודמת')) await user.click(screen.getByText('phone back'))
+    await user.click(screen.getByText('רשימה קודמת'))
+    await user.click(await screen.findByText('חזרה לעריכה'))
+    expect(screen.getByDisplayValue('רשימה קודמת')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Dana' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Alice' })).toBeNull()
+  }
+
+  it('opens the picked list, and saving it leaves the list just created alone', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup3())
+    upsertSchedule(makeSavedSchedule())
+    renderApp(['/', '/schedule/new/step1'])
+    await runSingleStationWizard(user)
+    const created = getSchedules().find((s) => s.id !== 'saved')!
+
+    await editSavedList(user)
+    await user.click(screen.getByText('צור לוח שמירה'))
+    await screen.findByTitle('לחץ לשינוי שם')
+
+    const schedules = getSchedules()
+    expect(schedules).toHaveLength(2)
+    expect(schedules.find((s) => s.id === created.id)).toEqual(created)
+    const saved = schedules.find((s) => s.id === 'saved')!
+    expect(saved.name).toBe('רשימה קודמת')
+    expect(saved.stations[0].participants.map((p) => p.name)).toEqual(['Dana'])
+  })
+
+  it('opens the picked list over a wizard abandoned before it was saved', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup3())
+    upsertSchedule(makeSavedSchedule())
+    renderApp(['/', '/schedule/new/step1'])
+    await user.click(screen.getByText('הבא'))
+
+    await editSavedList(user)
+    await user.click(screen.getByText('צור לוח שמירה'))
+    await screen.findByTitle('לחץ לשינוי שם')
+    expect(getSchedules().map((s) => s.id)).toEqual(['saved'])
   })
 })
