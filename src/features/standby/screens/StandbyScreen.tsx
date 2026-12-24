@@ -68,7 +68,7 @@ export default function StandbyScreen() {
         <CommanderSection
           commanders={commanders}
           selectedCommanderId={selection.selectedCommanderId}
-          onSelectCommander={selection.setSelectedCommanderId}
+          onToggleCommander={selection.toggleCommander}
           getMemberAvailability={selection.getMemberAvailability}
           onAvailabilityToggle={selection.handleLocalAvailabilityToggle}
         />

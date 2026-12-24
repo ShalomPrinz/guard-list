@@ -252,7 +252,7 @@ describe('StandbyScreen — commander section visibility', () => {
 })
 
 describe('StandbyScreen — commander selection', () => {
-  it('allows selecting a commander via radio button', async () => {
+  it('allows selecting a commander by tapping them', async () => {
     const user = userEvent.setup()
     upsertGroup(
       makeGroup({
@@ -276,9 +276,9 @@ describe('StandbyScreen — commander selection', () => {
     renderStandby()
 
     // Select Alice as commander
-    const aliceRadio = screen.getByRole('radio', { name: 'Alice' })
-    await user.click(aliceRadio)
-    expect((aliceRadio as HTMLInputElement).checked).toBe(true)
+    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
+    await user.click(aliceCheckbox)
+    expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
 
     // Copy to clipboard
     await user.click(screen.getByText('העתק לוואצאפ'))
@@ -340,8 +340,8 @@ describe('StandbyScreen — commander selection', () => {
 
     renderStandby()
 
-    const aliceRadio = screen.getByRole('radio', { name: 'Commander Alice' })
-    await user.click(aliceRadio)
+    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Commander Alice' })
+    await user.click(aliceCheckbox)
 
     await user.click(screen.getByText('העתק לוואצאפ'))
 
@@ -376,9 +376,9 @@ describe('StandbyScreen — commander deselection when toggled home', () => {
     renderStandby()
 
     // Select Alice as commander
-    const aliceRadio = screen.getByRole('radio', { name: 'Alice' })
-    await user.click(aliceRadio)
-    expect((aliceRadio as HTMLInputElement).checked).toBe(true)
+    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
+    await user.click(aliceCheckbox)
+    expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
 
     // Toggle Alice to home — she becomes unavailable
     const aliceBaseButton = screen.getAllByText('בסיס')[0]
