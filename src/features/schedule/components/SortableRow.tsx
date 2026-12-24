@@ -3,16 +3,19 @@ import { CSS } from '@dnd-kit/utilities'
 import { X } from 'lucide-react'
 import DragHandle from '../../../shared/ui/DragHandle'
 import IconButton from '../../../shared/ui/IconButton'
-import AvailabilityToggle from '../../groups/components/AvailabilityToggle'
+import { focusRing } from '../../../shared/ui/Button'
+import { cn } from '../../../shared/ui/cn'
 import type { ParticipantItem } from '../logic/orderBoard'
 
 export default function SortableRow({
   item,
-  onToggleAvailability,
+  startTime,
+  onSendHome,
   onRemove,
 }: {
   item: ParticipantItem
-  onToggleAvailability: (status: 'base' | 'home') => void
+  startTime: string | undefined
+  onSendHome: () => void
   onRemove: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -32,9 +35,19 @@ export default function SortableRow({
     >
       <DragHandle attributes={attributes} listeners={listeners} />
 
+      <span className="w-10 shrink-0 text-sm tabular-nums text-fg-muted">{startTime}</span>
       <span className="min-w-0 flex-1 truncate text-base text-fg">{item.name}</span>
 
-      <AvailabilityToggle status={item.availability} onChange={onToggleAvailability} />
+      <button
+        type="button"
+        onClick={onSendHome}
+        className={cn(
+          'min-h-11 shrink-0 rounded-lg px-1.5 text-sm text-fg-muted transition-colors duration-150 hover:text-fg active:bg-surface',
+          focusRing,
+        )}
+      >
+        הביתה
+      </button>
 
       <IconButton icon={X} label="הסר" variant="danger" onClick={onRemove} />
     </div>

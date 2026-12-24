@@ -9,12 +9,15 @@ import type { StationState } from '../logic/orderBoard'
 export default function StationCard({
   station,
   durationMinutes,
+  startTimes,
   onShuffle,
   onSendHome,
   onRemove,
 }: {
   station: StationState
   durationMinutes: number
+  /** When each participant's shift starts, in the station's order. */
+  startTimes: string[]
   onShuffle: () => void
   onSendHome: (id: string) => void
   onRemove: (id: string) => void
@@ -31,8 +34,13 @@ export default function StationCard({
             </p>
           )}
         </div>
-        <Button variant="ghost" icon={Shuffle} onClick={onShuffle} className="text-accent-text">
-          ערבב
+        <Button
+          variant="ghost"
+          icon={Shuffle}
+          onClick={onShuffle}
+          className="shrink-0 !text-accent-text"
+        >
+          ערבב סדר
         </Button>
       </div>
 
@@ -45,14 +53,12 @@ export default function StationCard({
             {station.participants.length === 0 && (
               <p className="py-3 text-center text-sm text-fg-muted">גרור שומר לכאן</p>
             )}
-            {station.participants.map((item) => (
+            {station.participants.map((item, i) => (
               <SortableRow
                 key={item.id}
                 item={item}
-                onToggleAvailability={(newStatus) => {
-                  if (newStatus === 'home') onSendHome(item.id)
-                  // Base is the default for station items; no-op if toggling to 'base'
-                }}
+                startTime={startTimes[i]}
+                onSendHome={() => onSendHome(item.id)}
                 onRemove={() => onRemove(item.id)}
               />
             ))}

@@ -96,9 +96,8 @@ describe('Step3_Order — availability toggle', () => {
     // 3 station participants shown by 3 "הסר" buttons
     expect(screen.getAllByLabelText('הסר').length).toBe(3)
 
-    // Click first "בסיס" toggle to move participant to unassigned
-    const baseButtons = screen.getAllByText('בסיס')
-    await user.click(baseButtons[0])
+    // Click first "הביתה" to move participant to unassigned
+    await user.click(screen.getAllByText('הביתה')[0])
 
     await waitFor(() => {
       // Now 2 station participants remain
@@ -159,7 +158,7 @@ describe('Step3_Order — shuffle', () => {
     renderApp()
     await navigateToStep3(user)
 
-    await user.click(screen.getByText('ערבב'))
+    await user.click(screen.getByText('ערבב סדר'))
 
     // All 3 participants should still be in station (3 "הסר" buttons)
     expect(screen.getAllByLabelText('הסר').length).toBe(3)

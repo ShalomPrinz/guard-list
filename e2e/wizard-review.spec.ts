@@ -213,9 +213,9 @@ test.describe('step 4 — review', () => {
     await setTime(page, 1, '22:00')
     await next(page)
     await expectStep(page, 3)
-    const baseToggles = page.getByRole('button', { name: 'בסיס', exact: true })
-    await baseToggles.first().click()
-    await baseToggles.first().click()
+    const sendHome = page.getByRole('button', { name: 'הביתה', exact: true })
+    await sendHome.first().click()
+    await sendHome.first().click()
     await expect(page.getByText('גרור שומר לכאן', { exact: true })).toBeVisible()
     await next(page)
 

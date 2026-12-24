@@ -6,6 +6,7 @@ import { useSchedule } from '../hooks/useSchedules'
 import { useWizard } from '../WizardContext'
 import { calcStationDurations } from '../logic/scheduling'
 import { toWizardStations } from '../logic/orderBoard'
+import { buildReviewStations } from '../logic/review'
 import { useOrderBoard } from '../hooks/useOrderBoard'
 import type { WizardSession } from '../../../shared/types'
 import { ChevronLeft, ChevronRight, Dices } from 'lucide-react'
@@ -59,13 +60,16 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
     toggleAvailabilityInUnassigned,
   } = useOrderBoard(session, allMembers, previousSchedule)
 
+  const { stations, unassigned } = orderState
+  const orderedStations = toWizardStations(session.stations, stations)
+  // The shifts Step 4 would open with for this order, so a row shows the hour it means
+  const timed = buildReviewStations({ ...session, stations: orderedStations })
+
   // Both directions save the board, so Step 3 reopens with the order the user set.
   function leaveTo(path: string) {
-    updateStations(toWizardStations(session.stations, orderState.stations))
+    updateStations(orderedStations)
     navigate(path)
   }
-
-  const { stations, unassigned } = orderState
 
   const stationDurations = calcStationDurations({
     startTime: session.timeConfig.startTime,
@@ -82,6 +86,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
         step={3}
         total={4}
         title="סדר שומרים"
+        subtitle="החזק את הנקודות וגרור כדי לשנות סדר או עמדה"
         action={
           <Button variant="secondary" icon={Dices} onClick={reLottery}>
             הגרלה מחדש
@@ -103,7 +108,10 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
             <StationCard
               key={station.stationConfigId}
               station={station}
-              durationMinutes={stationDurations[si]?.roundedDurationMinutes}
+              durationMinutes={
+                timed[si]?.items[0]?.durationMinutes ?? stationDurations[si]?.roundedDurationMinutes
+              }
+              startTimes={timed[si]?.items.map((item) => item.startTime) ?? []}
               onShuffle={() => shuffleStation(si)}
               onSendHome={(id) => toggleAvailabilityInStation(si, id)}
               onRemove={(id) => removeFromStation(si, id)}

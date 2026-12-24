@@ -84,13 +84,11 @@ describe('Step3_Order — availability toggle (Base → Home in station)', () =>
     expect(screen.getByText('סדר שומרים')).toBeTruthy()
     expect(screen.getByText('Alice')).toBeTruthy()
 
-    // Find the availability toggle button for Alice (shows 'בסיס')
-    // There may be multiple — find the one in the station section
-    const baseButtons = screen.getAllByText('בסיס')
-    expect(baseButtons.length).toBeGreaterThan(0)
+    const homeButtons = screen.getAllByText('הביתה')
+    expect(homeButtons.length).toBeGreaterThan(0)
 
-    // Click the first 'בסיס' toggle (Alice's toggle in the station)
-    await user.click(baseButtons[0])
+    // The first 'הביתה' button is Alice's
+    await user.click(homeButtons[0])
 
     // Alice should now be in לא משובצים with 'בית' status
     await waitFor(() => {
@@ -104,8 +102,8 @@ describe('Step3_Order — availability toggle (Base → Home in station)', () =>
     renderWizard()
     await navigateToStep3(user)
 
-    const baseButtons = screen.getAllByText('בסיס')
-    await user.click(baseButtons[0])
+    const homeButtons = screen.getAllByText('הביתה')
+    await user.click(homeButtons[0])
 
     // Group in localStorage should be unchanged
     const savedGroup = getGroups()[0]
@@ -172,8 +170,8 @@ describe('Step3_Order — availability toggle (Base → Home in לא משובצ�
     await navigateToStep3(user)
 
     // Toggle Alice to home (moves her to unassigned)
-    const baseButtons = screen.getAllByText('בסיס')
-    await user.click(baseButtons[0])
+    const homeButtons = screen.getAllByText('הביתה')
+    await user.click(homeButtons[0])
 
     // Now Alice is in unassigned with 'בית' status — she stays there
     await waitFor(() => {
