@@ -319,6 +319,12 @@ describe('buildShortListSession', () => {
     })
   })
 
+  it('keeps the saved list being edited, but not into another group', () => {
+    const prev = { ...makeShortList(), groupId: 'g1', createdScheduleId: 's1' }
+    expect(buildShortListSession('g1', stations, prev).createdScheduleId).toBe('s1')
+    expect(buildShortListSession('g2', stations, prev)).not.toHaveProperty('createdScheduleId')
+  })
+
   it('keeps the previous session settings', () => {
     expect(buildShortListSession('g2', stations, makeShortList())).toEqual({
       groupId: 'g2',

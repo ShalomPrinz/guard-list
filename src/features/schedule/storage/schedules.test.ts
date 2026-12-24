@@ -8,6 +8,7 @@ import {
   deleteSchedule,
   updateScheduleName,
 } from './schedules'
+import { getStatistics, recordScheduleShifts } from '../../statistics/storage/statistics'
 import type { Schedule } from '../../../shared/types'
 
 function makeSchedule(overrides: Partial<Schedule> = {}): Schedule {
@@ -21,6 +22,20 @@ function makeSchedule(overrides: Partial<Schedule> = {}): Schedule {
     unevenDistributionMode: 'equal-duration',
     ...overrides,
   }
+}
+
+function makeGuardedSchedule(): Schedule {
+  const shift = { startTime: '22:00', endTime: '23:00', date: '2026-01-01', durationMinutes: 60 }
+  return makeSchedule({
+    stations: [
+      {
+        stationConfigId: 'st1',
+        stationName: 'Main Gate',
+        stationType: 'time-based',
+        participants: [{ name: 'Alice', ...shift }],
+      },
+    ],
+  })
 }
 
 describe('getSchedules', () => {
@@ -74,6 +89,14 @@ describe('deleteSchedule', () => {
     expect(getScheduleById('s1', storage)).toBeUndefined()
   })
 
+  it("takes the list's hours out of the statistics", () => {
+    const storage = createLocalStorageMock()
+    addSchedule(makeGuardedSchedule(), storage)
+    recordScheduleShifts(makeGuardedSchedule(), storage)
+    deleteSchedule('s1', storage)
+    expect(getStatistics(storage)).toEqual({ participants: {} })
+  })
+
   it('is a no-op for unknown id', () => {
     const storage = createLocalStorageMock()
     saveSchedules([makeSchedule()], storage)
@@ -88,6 +111,14 @@ describe('updateScheduleName', () => {
     saveSchedules([makeSchedule({ id: 's1', name: 'Old Name' })], storage)
     updateScheduleName('s1', 'New Name', storage)
     expect(getScheduleById('s1', storage)?.name).toBe('New Name')
+  })
+
+  it('renames the list in the statistics history too', () => {
+    const storage = createLocalStorageMock()
+    addSchedule(makeGuardedSchedule(), storage)
+    recordScheduleShifts(makeGuardedSchedule(), storage)
+    updateScheduleName('s1', 'New Name', storage)
+    expect(getStatistics(storage).participants['Alice'].history[0].scheduleName).toBe('New Name')
   })
 
   it('leaves other schedules untouched', () => {

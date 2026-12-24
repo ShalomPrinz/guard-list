@@ -14,7 +14,7 @@ import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import { getSchedules } from '@/features/schedule/storage/schedules'
-import { formatDate } from '@/shared/logic/formatting'
+import { formatDate, localToday } from '@/shared/logic/formatting'
 import { addDaysToDate } from '@/features/schedule/logic/generateSchedule'
 import type { Group } from '@/shared/types'
 
@@ -234,7 +234,7 @@ describe('Step4_Review — timing config modal', () => {
     const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
     await user.click(gearButton)
 
-    const today = new Date().toISOString().split('T')[0]
+    const today = localToday()
     expect(screen.queryByText(formatDate(today))).toBeNull()
   })
 
@@ -259,7 +259,7 @@ describe('Step4_Review — timing config modal', () => {
     const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
     await user.click(gearButton)
 
-    const today = new Date().toISOString().split('T')[0]
+    const today = localToday()
     const tomorrow = addDaysToDate(today, 1)
     expect(screen.getByText(formatDate(today))).toBeTruthy()
     expect(screen.getByText(formatDate(tomorrow))).toBeTruthy()

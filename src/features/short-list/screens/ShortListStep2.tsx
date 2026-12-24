@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGroup } from '../../groups/hooks/useGroups'
-import { upsertSchedule } from '../../schedule/storage/schedules'
+import { getScheduleById, upsertSchedule } from '../../schedule/storage/schedules'
 import { addMinutesToTime } from '../../schedule/logic/scheduling'
-import { recordShift } from '../../statistics/storage/statistics'
+import { recordScheduleShifts } from '../../statistics/storage/statistics'
 import { useShortListWizard } from '../ShortListWizardContext'
 import { generateShortListSchedule } from '../logic/shortListGeneration'
 import { Check, ChevronRight } from 'lucide-react'
@@ -18,6 +18,7 @@ export default function ShortListStep2() {
   const navigate = useNavigate()
   const {
     session,
+    setSession,
     setStartTime: setContextStartTime,
     setMinutesPerWarrior: setContextMinutesPerWarrior,
     setNumberOfWarriors: setContextNumberOfWarriors,
@@ -123,6 +124,8 @@ export default function ShortListStep2() {
       parsedMinutes,
       parsedWarriors,
       session.name,
+      undefined,
+      session.createdScheduleId ? getScheduleById(session.createdScheduleId) : undefined,
     )
 
     if (!schedule) {
@@ -134,20 +137,9 @@ export default function ShortListStep2() {
     // Save schedule to localStorage
     upsertSchedule(schedule)
 
-    // Record statistics for all participants
-    for (const st of schedule.stations) {
-      for (const p of st.participants) {
-        recordShift(p.name, {
-          scheduleId: schedule.id,
-          scheduleName: schedule.name,
-          stationName: st.stationName,
-          date: p.date,
-          startTime: p.startTime,
-          endTime: p.endTime,
-          durationMinutes: p.durationMinutes,
-        })
-      }
-    }
+    recordScheduleShifts(schedule)
+    // Creating again after Back replaces this list instead of saving a second one
+    setSession({ ...session, createdScheduleId: schedule.id })
 
     // Navigate to result — do NOT clear session here, it must survive for back button
     navigate(`/schedule/${schedule.id}/result`)

@@ -6,6 +6,7 @@ import { useSchedule, useStationsConfig } from '../hooks/useSchedules'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { localToday } from '../../../shared/logic/formatting'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
@@ -93,7 +94,7 @@ export default function Step1_Stations() {
       return
     }
 
-    const today = new Date().toISOString().split('T')[0]
+    const today = localToday()
     const stations = buildWizardStations(
       stationForms,
       session,

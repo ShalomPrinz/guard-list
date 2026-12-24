@@ -1,5 +1,6 @@
 import type { Schedule, StationConfig, Member } from '../../../shared/types'
 import { getGroupById } from '../../groups/storage/groups'
+import { localToday } from '../../../shared/logic/formatting'
 import { buildStationSchedule } from '../../schedule/logic/generateSchedule'
 
 /**
@@ -9,6 +10,8 @@ import { buildStationSchedule } from '../../schedule/logic/generateSchedule'
  * 3. Randomly shuffling and selecting total warriors
  * 4. Distributing them evenly across stations with uniform duration (round-robin)
  * 5. Building the schedule with the provided name
+ *
+ * `previous` is the saved list being edited: the new one takes over its id, name and date.
  *
  * numberOfWarriors is interpreted as "warriors per station", not total.
  */
@@ -20,6 +23,7 @@ export function generateShortListSchedule(
   numberOfWarriors: number,
   nameOrStorage?: string | Storage,
   storage?: Storage,
+  previous?: Schedule,
 ): Schedule | null {
   // Handle overloads: name can be string or Storage (for backward compatibility)
   let name: string | undefined
@@ -61,7 +65,7 @@ export function generateShortListSchedule(
   })
 
   // Build schedule for each station
-  const today = new Date().toISOString().split('T')[0]
+  const date = previous?.date ?? localToday()
   const startTimeStr = startTime
 
   const scheduleStations = stations.map((station) => {
@@ -72,7 +76,7 @@ export function generateShortListSchedule(
         durationMinutes: minutesPerWarrior,
       })),
       startTimeStr,
-      today,
+      date,
     )
 
     return {
@@ -84,11 +88,11 @@ export function generateShortListSchedule(
   })
 
   return {
-    id: crypto.randomUUID(),
-    name: name || 'רשימת שמירה',
+    id: previous?.id ?? crypto.randomUUID(),
+    name: previous?.name || name || 'רשימת שמירה',
     groupId,
     createdAt: new Date().toISOString(),
-    date: today,
+    date,
     createdFromShortList: true,
     stations: scheduleStations,
     unevenDistributionMode: 'equal-duration',

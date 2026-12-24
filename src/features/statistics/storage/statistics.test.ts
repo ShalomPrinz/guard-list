@@ -1,7 +1,15 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createLocalStorageMock } from '../../../shared/testing/localStorageMock'
-import { getStatistics, saveStatistics, resetStatistics, recordShift } from './statistics'
-import type { ShiftRecord } from '../../../shared/types'
+import { kvDel, kvSet } from '../../../services/cloudStorage'
+import {
+  getStatistics,
+  saveStatistics,
+  resetStatistics,
+  recordScheduleShifts,
+  removeScheduleShifts,
+  renameScheduleShifts,
+} from './statistics'
+import type { Schedule, ShiftRecord } from '../../../shared/types'
 
 function makeShiftRecord(overrides: Partial<ShiftRecord> = {}): ShiftRecord {
   return {
@@ -15,6 +23,37 @@ function makeShiftRecord(overrides: Partial<ShiftRecord> = {}): ShiftRecord {
     ...overrides,
   }
 }
+
+/** A one-station list; each entry is a participant and their minutes. */
+function makeSchedule(shifts: [string, number][], overrides: Partial<Schedule> = {}): Schedule {
+  return {
+    id: 's1',
+    name: 'Night Watch',
+    groupId: 'g1',
+    createdAt: '2026-01-01T22:00:00.000Z',
+    date: '2026-01-01',
+    unevenDistributionMode: 'equal-duration',
+    stations: [
+      {
+        stationConfigId: 'st1',
+        stationName: 'Main Gate',
+        stationType: 'time-based',
+        participants: shifts.map(([name, durationMinutes]) => ({
+          name,
+          durationMinutes,
+          startTime: '22:00',
+          endTime: '23:30',
+          date: '2026-01-01',
+        })),
+      },
+    ],
+    ...overrides,
+  }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('getStatistics', () => {
   it('returns empty participants object when storage is empty', () => {
@@ -45,61 +84,150 @@ describe('saveStatistics / getStatistics round-trip', () => {
 describe('resetStatistics', () => {
   it('clears all statistics', () => {
     const storage = createLocalStorageMock()
-    recordShift('Alice', makeShiftRecord(), storage)
+    recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
     resetStatistics(storage)
     expect(getStatistics(storage)).toEqual({ participants: {} })
   })
 })
 
-describe('recordShift', () => {
-  it('creates a new participant entry on first shift', () => {
+describe('recordScheduleShifts', () => {
+  it('records each shift with its list and totals', () => {
     const storage = createLocalStorageMock()
-    recordShift('Alice', makeShiftRecord({ durationMinutes: 90 }), storage)
-    const stats = getStatistics(storage)
-    expect(stats.participants['Alice'].totalShifts).toBe(1)
-    expect(stats.participants['Alice'].totalMinutes).toBe(90)
-    expect(stats.participants['Alice'].history).toHaveLength(1)
-  })
-
-  it('increments shifts and minutes for subsequent shifts', () => {
-    const storage = createLocalStorageMock()
-    recordShift('Alice', makeShiftRecord({ durationMinutes: 90 }), storage)
-    recordShift(
-      'Alice',
-      makeShiftRecord({ durationMinutes: 60, startTime: '00:00', endTime: '01:00' }),
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 90],
+        ['Bob', 60],
+        ['Alice', 30],
+      ]),
       storage,
     )
-    const stats = getStatistics(storage)
-    expect(stats.participants['Alice'].totalShifts).toBe(2)
-    expect(stats.participants['Alice'].totalMinutes).toBe(150)
-    expect(stats.participants['Alice'].history).toHaveLength(2)
+    const { Alice, Bob } = getStatistics(storage).participants
+    expect(Alice).toMatchObject({ totalShifts: 2, totalMinutes: 120 })
+    expect(Alice.history[0]).toEqual(makeShiftRecord())
+    expect(Bob).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
   })
 
-  it('tracks multiple participants independently', () => {
+  it('adds up across lists and keeps names that differ by case apart', () => {
     const storage = createLocalStorageMock()
-    recordShift('Alice', makeShiftRecord({ durationMinutes: 90 }), storage)
-    recordShift('Bob', makeShiftRecord({ durationMinutes: 60 }), storage)
-    const stats = getStatistics(storage)
-    expect(stats.participants['Alice'].totalShifts).toBe(1)
-    expect(stats.participants['Bob'].totalShifts).toBe(1)
-    expect(stats.participants['Alice'].totalMinutes).toBe(90)
-    expect(stats.participants['Bob'].totalMinutes).toBe(60)
+    recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
+    recordScheduleShifts(
+      makeSchedule(
+        [
+          ['Alice', 60],
+          ['alice', 30],
+        ],
+        { id: 's2' },
+      ),
+      storage,
+    )
+    const { Alice, alice } = getStatistics(storage).participants
+    expect(Alice).toMatchObject({ totalShifts: 2, totalMinutes: 150 })
+    expect(alice).toMatchObject({ totalShifts: 1, totalMinutes: 30 })
   })
 
-  it('uses participant name as the unique key (exact match)', () => {
+  it('replaces what an earlier save of the same list recorded, other lists untouched', () => {
     const storage = createLocalStorageMock()
-    recordShift('alice', makeShiftRecord({ durationMinutes: 30 }), storage)
-    recordShift('Alice', makeShiftRecord({ durationMinutes: 30 }), storage)
-    const stats = getStatistics(storage)
-    // Different casing = different entries
-    expect(Object.keys(stats.participants)).toHaveLength(2)
+    recordScheduleShifts(makeSchedule([['Alice', 40]], { id: 'other' }), storage)
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 90],
+        ['Bob', 90],
+      ]),
+      storage,
+    )
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 60],
+        ['Dana', 60],
+      ]),
+      storage,
+    )
+    const { participants } = getStatistics(storage)
+    expect(Object.keys(participants)).toEqual(['Alice', 'Dana'])
+    expect(participants['Alice']).toMatchObject({ totalShifts: 2, totalMinutes: 100 })
+    expect(participants['Dana']).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
   })
 
-  it('appends the shift record to history', () => {
+  it('counts a list saved again after a reset once', () => {
     const storage = createLocalStorageMock()
-    const record = makeShiftRecord()
-    recordShift('Alice', record, storage)
-    const history = getStatistics(storage).participants['Alice'].history
-    expect(history[0]).toEqual(record)
+    recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
+    resetStatistics(storage)
+    recordScheduleShifts(makeSchedule([['Alice', 60]]), storage)
+    recordScheduleShifts(makeSchedule([['Alice', 60]]), storage)
+    expect(getStatistics(storage).participants['Alice']).toMatchObject({
+      totalShifts: 1,
+      totalMinutes: 60,
+    })
+  })
+
+  it('backs up who changed, drops who left from the backup, and skips the rest', () => {
+    const storage = createLocalStorageMock()
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 90],
+        ['Bob', 90],
+      ]),
+      storage,
+    )
+    vi.clearAllMocks()
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 90],
+        ['Dana', 90],
+      ]),
+      storage,
+    )
+    expect(kvSet).toHaveBeenCalledTimes(1)
+    expect(kvSet).toHaveBeenCalledWith(
+      'statistics:Dana',
+      expect.objectContaining({ totalShifts: 1, totalMinutes: 90 }),
+    )
+    expect(kvDel).toHaveBeenCalledTimes(1)
+    expect(kvDel).toHaveBeenCalledWith('statistics:Bob')
+  })
+})
+
+describe('removeScheduleShifts', () => {
+  it('takes the list out of the totals and drops participants left with nothing', () => {
+    const storage = createLocalStorageMock()
+    recordScheduleShifts(
+      makeSchedule([
+        ['Alice', 90],
+        ['Bob', 90],
+      ]),
+      storage,
+    )
+    recordScheduleShifts(makeSchedule([['Alice', 60]], { id: 's2' }), storage)
+    removeScheduleShifts('s1', storage)
+    const { participants } = getStatistics(storage)
+    expect(Object.keys(participants)).toEqual(['Alice'])
+    expect(participants['Alice']).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
+    expect(kvDel).toHaveBeenCalledWith('statistics:Bob')
+  })
+
+  it('leaves everything alone for a list with no records', () => {
+    const storage = createLocalStorageMock()
+    recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
+    const before = getStatistics(storage)
+    vi.clearAllMocks()
+    removeScheduleShifts('ghost', storage)
+    expect(getStatistics(storage)).toEqual(before)
+    expect(kvSet).not.toHaveBeenCalled()
+    expect(kvDel).not.toHaveBeenCalled()
+  })
+})
+
+describe('renameScheduleShifts', () => {
+  it("changes only that list's name, and records nothing after a reset", () => {
+    const storage = createLocalStorageMock()
+    recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
+    recordScheduleShifts(makeSchedule([['Alice', 60]], { id: 's2' }), storage)
+    renameScheduleShifts('s1', 'Renamed', storage)
+    const names = getStatistics(storage).participants['Alice'].history.map((r) => r.scheduleName)
+    expect(names.sort()).toEqual(['Night Watch', 'Renamed'])
+
+    resetStatistics(storage)
+    renameScheduleShifts('s1', 'Again', storage)
+    expect(getStatistics(storage)).toEqual({ participants: {} })
   })
 })

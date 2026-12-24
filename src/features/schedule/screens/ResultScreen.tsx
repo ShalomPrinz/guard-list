@@ -84,6 +84,7 @@ function buildShortListSessionFromSchedule(schedule: Schedule): ShortListWizardS
     minutesPerWarrior,
     numberOfWarriors,
     name: schedule.name,
+    createdScheduleId: schedule.id,
   }
 }
 
@@ -147,8 +148,9 @@ export default function ResultScreen() {
 
   function doBack() {
     if (!schedule) return
-    if (shortListSession || schedule.createdFromShortList) {
-      if (!shortListSession) {
+    if (schedule.createdFromShortList) {
+      // A session left over from another list would overwrite that list on create
+      if (shortListSession?.createdScheduleId !== schedule.id) {
         const shortListSess = buildShortListSessionFromSchedule(schedule)
         if (shortListSess) {
           setShortListSession(shortListSess)
