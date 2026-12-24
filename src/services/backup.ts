@@ -53,6 +53,10 @@ export function backupParticipantStats(name: string, stats: ParticipantStats): P
   return kvSet('statistics:' + name, stats)
 }
 
+export function removeParticipantStatsBackup(name: string): Promise<void> {
+  return kvDel('statistics:' + name)
+}
+
 export function backupTheme(theme: 'dark' | 'light'): Promise<void> {
   return kvSet('prefs:global', { theme })
 }

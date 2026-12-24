@@ -1,5 +1,26 @@
-import { describe, it, expect } from 'vitest'
-import { formatTime, formatDate, crossesMidnight, computeEndDate } from './formatting'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { formatTime, formatDate, localToday, crossesMidnight, computeEndDate } from './formatting'
+
+// ─── localToday ──────────────────────────────────────────────────────────────
+
+describe('localToday', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['a minute before midnight, winter', '2026-01-15T21:59:00Z', '2026-01-15'],
+    ['a minute after midnight, winter', '2026-01-15T22:01:00Z', '2026-01-16'],
+    ['a minute before midnight, summer', '2026-07-31T20:59:00Z', '2026-07-31'],
+    ['a minute after midnight, summer', '2026-07-31T21:01:00Z', '2026-08-01'],
+    ['new year', '2026-12-31T22:30:00Z', '2027-01-01'],
+  ])('is the date in Israel %s', (_when, instant, expected) => {
+    vi.stubEnv('TZ', 'Asia/Jerusalem')
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(instant) })
+    expect(localToday()).toBe(expected)
+  })
+})
 
 // ─── formatTime ──────────────────────────────────────────────────────────────
 

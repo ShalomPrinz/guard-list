@@ -16,8 +16,8 @@ import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import StatisticsScreen from '@/features/statistics/screens/StatisticsScreen'
 import ParticipantHistoryScreen from '@/features/statistics/screens/ParticipantHistoryScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
-import { recordShift, getStatistics } from '@/features/statistics/storage/statistics'
-import type { Group } from '@/shared/types'
+import { getStatistics, saveStatistics } from '@/features/statistics/storage/statistics'
+import type { Group, ShiftRecord } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -33,6 +33,16 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
     createdAt: new Date().toISOString(),
     ...overrides,
   }
+}
+
+function seedShift(name: string, record: ShiftRecord) {
+  const stats = getStatistics()
+  stats.participants[name] = {
+    totalShifts: 1,
+    totalMinutes: record.durationMinutes,
+    history: [record],
+  }
+  saveStatistics(stats)
 }
 
 function renderFullApp(initialPath = '/schedule/new/step1') {
@@ -74,7 +84,7 @@ afterEach(() => {
 describe('StatisticsScreen — display', () => {
   it('shows all participants with their shift counts', () => {
     // Seed statistics directly
-    recordShift('Alice', {
+    seedShift('Alice', {
       scheduleId: 's1',
       scheduleName: 'שמירה',
       stationName: 'עמדה 1',
@@ -83,7 +93,7 @@ describe('StatisticsScreen — display', () => {
       endTime: '21:00',
       durationMinutes: 60,
     })
-    recordShift('Bob', {
+    seedShift('Bob', {
       scheduleId: 's1',
       scheduleName: 'שמירה',
       stationName: 'עמדה 1',
@@ -110,7 +120,7 @@ describe('StatisticsScreen — display', () => {
   })
 
   it('shows total duration correctly for a participant', () => {
-    recordShift('Alice', {
+    seedShift('Alice', {
       scheduleId: 's1',
       scheduleName: 'שמירה',
       stationName: 'עמדה 1',
@@ -150,7 +160,7 @@ describe('StatisticsScreen — display', () => {
 describe('StatisticsScreen — history drill-down', () => {
   it('navigates to participant history screen on "היסטוריה" click', async () => {
     const user = userEvent.setup()
-    recordShift('Alice', {
+    seedShift('Alice', {
       scheduleId: 's1',
       scheduleName: 'שמירה ראשונה',
       stationName: 'עמדה 1',
@@ -179,7 +189,7 @@ describe('StatisticsScreen — history drill-down', () => {
 describe('StatisticsScreen — reset', () => {
   it('reset button clears all statistics', async () => {
     const user = userEvent.setup()
-    recordShift('Alice', {
+    seedShift('Alice', {
       scheduleId: 's1',
       scheduleName: 'שמירה',
       stationName: 'עמדה 1',
