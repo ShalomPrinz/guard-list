@@ -1,6 +1,7 @@
 import type { Citation } from '../src/shared/types'
 import { test, expect, seed, group } from './fixtures'
 import { GROUP_ID, createShortList } from './helpers/rounds'
+import { waitForStartupSync } from './helpers/home'
 
 // The screens write hours with a Hebrew geresh (U+05F3) and minutes with a prime (U+2032).
 const H = 'ש\u05F3'
@@ -55,6 +56,34 @@ test.describe('statistics', () => {
     await expect(
       page.getByText('אין נתונים עדיין. צור לוח שמירה כדי לצבור סטטיסטיקות.'),
     ).toBeVisible()
+  })
+
+  test('a reset made with no connection clears the backup too at the next start', async ({
+    page,
+    user,
+    kv,
+  }) => {
+    await seed(page, { groups: [group('מחלקה', ['אבי', 'בני'], GROUP_ID)] })
+    await createShortList(page, { stations: 1, perStation: 2, minutesPerWarrior: 60 })
+    const key = `${user}:statistics:אבי`
+    // Someone only the cloud still remembers.
+    const cloudOnly = `${user}:statistics:ותיק`
+    await kv.put(cloudOnly, { totalShifts: 1, totalMinutes: 60, history: [] })
+    await expect.poll(() => kv.get(key)).not.toBeNull()
+
+    await page.goto('/statistics')
+    await waitForStartupSync(page)
+    await page.route('**/api/kv', (route) => route.abort())
+    await page.getByRole('button', { name: 'איפוס כל הסטטיסטיקות' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'איפוס', exact: true }).click()
+    await expect(page.getByText(/^אין נתונים עדיין/)).toBeVisible()
+    expect(await kv.get(key)).not.toBeNull()
+
+    await page.unroute('**/api/kv')
+    await page.reload()
+    await expect.poll(() => kv.get(key)).toBeNull()
+    await expect.poll(() => kv.get(cloudOnly)).toBeNull()
+    await expect(page.getByText(/^אין נתונים עדיין/)).toBeVisible()
   })
 
   test('the citations tab counts each warrior’s citations in the collection and in use', async ({

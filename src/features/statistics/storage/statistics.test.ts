@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createLocalStorageMock } from '../../../shared/testing/localStorageMock'
-import { kvDel, kvSet } from '../../../services/cloudStorage'
+import { kvDel, kvDelAll, kvSet } from '../../../services/cloudStorage'
 import {
   getStatistics,
   saveStatistics,
   resetStatistics,
+  finishStatisticsReset,
+  isStatisticsResetPending,
   recordScheduleShifts,
   removeScheduleShifts,
   renameScheduleShifts,
@@ -87,6 +89,35 @@ describe('resetStatistics', () => {
     recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
     resetStatistics(storage)
     expect(getStatistics(storage)).toEqual({ participants: {} })
+  })
+
+  it('clears every participant from the backup, with nothing left pending', async () => {
+    const storage = createLocalStorageMock()
+    resetStatistics(storage)
+    expect(kvDelAll).toHaveBeenCalledWith('statistics:')
+    await vi.waitFor(() => expect(isStatisticsResetPending(storage)).toBe(false))
+  })
+
+  it('stays pending while the server gives no answer, then backs up what came after the reset', async () => {
+    const storage = createLocalStorageMock()
+    vi.mocked(kvDelAll).mockRejectedValue(new Error('down'))
+    resetStatistics(storage)
+    await finishStatisticsReset(storage)
+    expect(isStatisticsResetPending(storage)).toBe(true)
+    recordScheduleShifts(makeSchedule([['Alice', 60]]), storage)
+
+    vi.clearAllMocks()
+    vi.mocked(kvDelAll).mockResolvedValue(undefined)
+    await finishStatisticsReset(storage)
+    expect(isStatisticsResetPending(storage)).toBe(false)
+    expect(kvSet).toHaveBeenCalledTimes(1)
+    expect(kvSet).toHaveBeenCalledWith(
+      'statistics:Alice',
+      expect.objectContaining({ totalShifts: 1, totalMinutes: 60 }),
+    )
+
+    await finishStatisticsReset(storage)
+    expect(kvDelAll).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -8,6 +8,7 @@ vi.mock('./services/cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
   kvSet: vi.fn().mockResolvedValue(undefined),
   kvDel: vi.fn().mockResolvedValue(undefined),
+  kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvMGet: vi.fn((keys: string[]) => Promise.resolve(keys.map(() => null))),
   kvList: vi.fn().mockResolvedValue([]),
   kvCrossSet: vi.fn().mockResolvedValue('ok'),

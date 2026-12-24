@@ -1,8 +1,14 @@
 import type { ParticipantStats, Schedule, ShiftRecord, Statistics } from '../../../shared/types'
-import { backupParticipantStats, removeParticipantStatsBackup } from '../../../services/backup'
+import {
+  backupParticipantStats,
+  removeAllParticipantStatsBackups,
+  removeParticipantStatsBackup,
+} from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const STATISTICS_KEY = 'statistics'
+/** Set from a reset until the cloud backup is cleared too. */
+const RESET_PENDING_KEY = 'statisticsResetPending'
 
 const EMPTY: Statistics = { participants: {} }
 
@@ -26,7 +32,28 @@ export function saveStatistics(stats: Statistics, storage: Storage = window.loca
 
 export function resetStatistics(storage: Storage = window.localStorage): void {
   storage.removeItem(STATISTICS_KEY)
+  storage.setItem(RESET_PENDING_KEY, '1')
   notifyStorageChange()
+  void finishStatisticsReset(storage)
+}
+
+/** Whether the cloud may still hold the numbers from before a reset. */
+export function isStatisticsResetPending(storage: Storage = window.localStorage): boolean {
+  return storage.getItem(RESET_PENDING_KEY) !== null
+}
+
+/** Clears the backup of a pending reset, then backs up what was recorded since; a failure stays pending. */
+export async function finishStatisticsReset(storage: Storage = window.localStorage): Promise<void> {
+  if (!isStatisticsResetPending(storage)) return
+  try {
+    await removeAllParticipantStatsBackups()
+  } catch {
+    return
+  }
+  storage.removeItem(RESET_PENDING_KEY)
+  for (const [name, p] of Object.entries(getStatistics(storage).participants)) {
+    void backupParticipantStats(name, p)
+  }
 }
 
 /** Makes the statistics hold exactly this list's shifts, replacing what an earlier save of it recorded. */

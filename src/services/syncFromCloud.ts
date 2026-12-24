@@ -19,7 +19,12 @@ import { getGroups, upsertGroup } from '../features/groups/storage/groups'
 import { getStationsConfig, saveStationsConfig } from '../features/schedule/storage/stationsConfig'
 import { getSchedules, upsertSchedule } from '../features/schedule/storage/schedules'
 import { getCitations, upsertCitation } from '../features/citations/storage/citations'
-import { getStatistics, saveStatistics } from '../features/statistics/storage/statistics'
+import {
+  finishStatisticsReset,
+  getStatistics,
+  isStatisticsResetPending,
+  saveStatistics,
+} from '../features/statistics/storage/statistics'
 import { getTheme, saveTheme } from './theme'
 import {
   getLocalGroup,
@@ -61,6 +66,8 @@ export async function syncFromCloud(): Promise<void> {
     }
   }
 
+  await finishStatisticsReset()
+
   if (localStorage.getItem('synced')) return
 
   // Groups
@@ -98,14 +105,16 @@ export async function syncFromCloud(): Promise<void> {
     /* silent */
   }
 
-  // Statistics (per-participant)
+  // Statistics (per-participant); after an unfinished reset the cloud still holds the old numbers
   try {
-    const stats = getStatistics()
-    const missing = await readMissingParticipantStatsBackups(
-      new Set(Object.keys(stats.participants)),
-    )
-    for (const { id: name, value } of missing) stats.participants[name] = value
-    if (missing.length > 0) saveStatistics(stats)
+    if (!isStatisticsResetPending()) {
+      const stats = getStatistics()
+      const missing = await readMissingParticipantStatsBackups(
+        new Set(Object.keys(stats.participants)),
+      )
+      for (const { id: name, value } of missing) stats.participants[name] = value
+      if (missing.length > 0) saveStatistics(stats)
+    }
   } catch {
     /* silent */
   }
