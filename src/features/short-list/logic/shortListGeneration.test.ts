@@ -276,4 +276,15 @@ describe('generateShortListSchedule', () => {
       expect(result.stations[0].participants[0].date).toBe(expected)
     })
   })
+
+  it('takes over the id, name and date of the list being edited', () => {
+    const group = createMockGroup(4, 4)
+    saveGroups([group], mockStorage)
+    const args = [group.id, mockStations, '14:00', 60, 1, 'שם', mockStorage] as const
+    const first = generateShortListSchedule(...args)!
+    const saved = { ...first, name: 'שם חדש', date: '2026-01-02' }
+    const again = generateShortListSchedule(...args, saved)!
+    expect(again).toMatchObject({ id: first.id, name: 'שם חדש', date: '2026-01-02' })
+    expect(again.stations[0].participants[0].date).toBe('2026-01-02')
+  })
 })
