@@ -173,11 +173,11 @@ test('marking a commander moves them to the מפקדים section', async ({ page
   await page.getByRole('checkbox', { name: 'גיל' }).click()
   await expect(page.getByRole('checkbox', { name: 'גיל' })).toBeChecked()
   await expect(page.getByText('לא נבחרו מפקדים')).toBeHidden()
-  // The מפקדים list renders above לוחמים, so the commander is now the first row.
-  await expect(page.getByRole('listitem').first()).toContainText('גיל')
-  await expect(page.getByRole('listitem').first()).toContainText('מפקד')
+  // The row stays under the finger; only its role changes.
+  await expect(page.getByRole('listitem').last()).toContainText('גיל')
+  await expect(page.getByRole('listitem').last()).toContainText('מפקד')
 
-  await page.getByRole('button', { name: 'שמור וחזור' }).click()
+  await page.getByRole('button', { name: 'סיום' }).click()
   await expect(page).toHaveURL(/\/group\/g1\/edit$/)
   await expect(page.getByText('לא נבחרו מפקדים')).toBeHidden()
   await expect(page.getByRole('listitem').first()).toContainText('גיל')

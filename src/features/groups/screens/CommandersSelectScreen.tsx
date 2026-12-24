@@ -1,20 +1,26 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
-import type { Group } from '../../../shared/types'
-import { Check } from 'lucide-react'
+import type { Group, Member } from '../../../shared/types'
+import { Check, Users } from 'lucide-react'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
+import EmptyState from '../../../shared/ui/EmptyState'
 import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
 
+const isCommander = (m: Member) => (m.role ?? 'warrior') === 'commander'
+const rank = (m: Member) => (isCommander(m) ? 0 : 1)
+
 export default function CommandersSelectScreen() {
   const { groupId } = useParams<{ groupId: string }>()
   const navigate = useNavigate()
   const [group, setGroup] = useState<Group | null>(null)
+  // Commanders first, fixed on entry so a ticked row stays under the finger
+  const [rowIds, setRowIds] = useState<string[]>([])
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
@@ -29,6 +35,7 @@ export default function CommandersSelectScreen() {
       return
     }
     setGroup(found)
+    setRowIds([...found.members].sort((a, b) => rank(a) - rank(b)).map((m) => m.id))
   }, [groupId])
 
   function toggleRole(memberId: string) {
@@ -59,58 +66,52 @@ export default function CommandersSelectScreen() {
 
   if (!group) return null
 
-  const commanders = group.members.filter((m) => (m.role ?? 'warrior') === 'commander')
-  const warriors = group.members.filter((m) => (m.role ?? 'warrior') === 'warrior')
-
-  function renderMemberRow(memberId: string, memberName: string, isCommander: boolean) {
-    return (
-      <li key={memberId}>
-        <label className="flex min-h-[56px] cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-surface-muted/60">
-          <input
-            type="checkbox"
-            checked={isCommander}
-            onChange={() => toggleRole(memberId)}
-            className="h-5 w-5 shrink-0 rounded accent-accent"
-            aria-label={memberName}
-          />
-          <span className="min-w-0 flex-1 truncate text-base text-fg">{memberName}</span>
-          <span className={cn('text-sm', isCommander ? 'text-accent-text' : 'text-fg-muted')}>
-            {isCommander ? 'מפקד' : 'לוחם'}
-          </span>
-        </label>
-      </li>
-    )
-  }
-
-  const sectionTitle = 'mb-2 text-sm font-semibold text-fg-muted'
-  const emptyNote = 'rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-fg-muted'
+  const count = group.members.filter(isCommander).length
+  const rows = rowIds.flatMap((id) => group.members.find((m) => m.id === id) ?? [])
   const backToEdit = () => navigate(`/group/${group.id}/edit`)
 
   return (
     <Screen>
-      <PageHeader title="בחר מפקדים" onBack={backToEdit} />
+      <PageHeader
+        title="בחר מפקדים"
+        subtitle={
+          count === 0 ? 'לא נבחרו מפקדים' : count === 1 ? 'נבחר מפקד אחד' : `נבחרו ${count} מפקדים`
+        }
+        onBack={backToEdit}
+      />
 
-      <section className="mb-4">
-        <h3 className={sectionTitle}>מפקדים</h3>
-        {commanders.length === 0 ? (
-          <p className={emptyNote}>לא נבחרו מפקדים</p>
-        ) : (
-          <List>{commanders.map((m) => renderMemberRow(m.id, m.name, true))}</List>
-        )}
-      </section>
-
-      <section className="mb-4">
-        <h3 className={sectionTitle}>לוחמים</h3>
-        {warriors.length === 0 ? (
-          <p className={emptyNote}>אין לוחמים</p>
-        ) : (
-          <List>{warriors.map((m) => renderMemberRow(m.id, m.name, false))}</List>
-        )}
-      </section>
+      {rows.length === 0 ? (
+        <EmptyState icon={Users}>אין חברים בקבוצה.</EmptyState>
+      ) : (
+        <List>
+          {rows.map((member) => (
+            <li key={member.id}>
+              <label className="flex min-h-[56px] cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-surface-muted/60">
+                <input
+                  type="checkbox"
+                  checked={isCommander(member)}
+                  onChange={() => toggleRole(member.id)}
+                  className="h-5 w-5 shrink-0 rounded accent-accent"
+                  aria-label={member.name}
+                />
+                <span className="min-w-0 flex-1 truncate text-base text-fg">{member.name}</span>
+                <span
+                  className={cn(
+                    'text-sm',
+                    isCommander(member) ? 'font-medium text-accent-text' : 'text-fg-muted',
+                  )}
+                >
+                  {isCommander(member) ? 'מפקד' : 'לוחם'}
+                </span>
+              </label>
+            </li>
+          ))}
+        </List>
+      )}
 
       <BottomBar>
         <Button size="lg" icon={Check} fullWidth onClick={backToEdit}>
-          שמור וחזור
+          סיום
         </Button>
       </BottomBar>
     </Screen>

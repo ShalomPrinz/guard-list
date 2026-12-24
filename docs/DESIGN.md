@@ -24,6 +24,7 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 - Heebo Variable, self-hosted through `@fontsource-variable/heebo` (imported in `src/index.css`).
 - Three sizes: titles `text-xl`/`text-lg` bold, body `text-base` (16px, also on inputs so iOS never zooms), small `text-sm` for secondary text.
 - Icons are `lucide-react`, always `aria-hidden`; a button's accessible name is its text or its `IconButton` label, never an emoji. Emoji stay only inside the WhatsApp text the app generates.
+- A rare destructive action at the end of a page (reset statistics, leave a sharing group) is a `ghost` button with `!text-danger-text`, not a filled one; its `ConfirmDialog` carries the red button.
 - RTL: a "forward" arrow points left (`ChevronLeft`/`ArrowLeft`).
 
 ## Components (`src/shared/ui/`)

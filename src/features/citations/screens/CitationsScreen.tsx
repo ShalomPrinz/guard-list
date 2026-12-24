@@ -158,6 +158,18 @@ export default function CitationsScreen() {
       <PageHeader
         title={selectionMode ? 'בחר ציטוט' : 'ציטוטים'}
         onBack={() => navigate(selectionMode ? '/schedule/new/step4' : '/')}
+        action={
+          !selectionMode && (
+            <Button
+              variant="ghost"
+              icon={Users}
+              onClick={() => navigate('/sharing-center')}
+              className="-me-2 !text-accent-text"
+            >
+              מרכז השיתוף
+            </Button>
+          )
+        }
       />
 
       <div className="relative mb-4">
@@ -174,18 +186,6 @@ export default function CitationsScreen() {
           className={cn(inputClass, 'pr-10')}
         />
       </div>
-
-      {!selectionMode && (
-        <Button
-          variant="secondary"
-          icon={Users}
-          fullWidth
-          onClick={() => navigate('/sharing-center')}
-          className="mb-4"
-        >
-          מרכז השיתוף
-        </Button>
-      )}
 
       {loading && (
         <p className="mb-2 flex items-center justify-center gap-2 text-sm text-fg-muted">

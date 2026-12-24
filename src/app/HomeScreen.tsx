@@ -5,6 +5,7 @@ import { deleteSchedule } from '../features/schedule/storage/schedules'
 import { useGroups } from '../features/groups/hooks/useGroups'
 import { useSchedules } from '../features/schedule/hooks/useSchedules'
 import { formatDate, formatTime } from '../shared/logic/formatting'
+import type { Schedule } from '../shared/types'
 import {
   ChartColumn,
   ClipboardList,
@@ -45,7 +46,7 @@ export default function HomeScreen() {
   }, [])
 
   const schedulesReversed = [...schedules].reverse()
-  const visibleSchedules = schedulesReversed.slice(0, visibleCount)
+  const [latest, ...earlier] = schedulesReversed.slice(0, visibleCount)
 
   // IntersectionObserver for infinite scroll
   useEffect(() => {
@@ -78,9 +79,15 @@ export default function HomeScreen() {
     setConfirmDelete(null)
   }
 
+  /** "היום 20:30", "אתמול 20:30" or the full date, so rounds with the same name tell apart. */
   function formatScheduleDate(isoDate: string) {
     const d = new Date(isoDate)
-    return `${formatDate(d)} ${formatTime(d)}`
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const date = formatDate(d)
+    const day =
+      date === formatDate(new Date()) ? 'היום' : date === formatDate(yesterday) ? 'אתמול' : date
+    return `${day} ${formatTime(d)}`
   }
 
   // Welcome state — shown when no groups exist yet
@@ -123,6 +130,32 @@ export default function HomeScreen() {
     { label: 'ציטוטים', icon: Quote, onClick: () => navigate('/citations') },
   ]
 
+  function renderScheduleRow(schedule: Schedule) {
+    return (
+      <ListRow
+        key={schedule.id}
+        icon={ClipboardList}
+        title={schedule.name || 'ללא שם'}
+        subtitle={`${formatScheduleDate(schedule.createdAt)} · ${schedule.stations.length} עמדות`}
+        onClick={() => navigate(`/schedule/${schedule.id}/result`)}
+        actions={
+          <IconButton
+            icon={Trash2}
+            label="מחיקה"
+            variant="danger"
+            onClick={() =>
+              setConfirmDelete({
+                type: 'schedule',
+                id: schedule.id,
+                name: schedule.name || 'לוח שמירה זה',
+              })
+            }
+          />
+        }
+      />
+    )
+  }
+
   return (
     <Screen>
       {/* Primary actions */}
@@ -136,13 +169,13 @@ export default function HomeScreen() {
         >
           צור לוח שמירה
         </Button>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
           {shortcuts.map(({ label, icon: Icon, onClick }) => (
             <button
               key={label}
               type="button"
               onClick={onClick}
-              className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-3 py-3 text-base font-medium text-fg shadow-sm transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-[0.98] active:bg-surface-muted ${focusRing}`}
+              className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-1 py-3 text-sm font-medium text-fg shadow-sm transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-[0.98] active:bg-surface-muted ${focusRing}`}
             >
               <Icon aria-hidden className="h-6 w-6 text-accent" />
               {label}
@@ -150,6 +183,13 @@ export default function HomeScreen() {
           ))}
         </div>
       </div>
+
+      {latest && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-lg font-semibold text-fg">לוח השמירה האחרון</h2>
+          <List>{renderScheduleRow(latest)}</List>
+        </section>
+      )}
 
       {/* Saved Groups */}
       <section className="mb-8">
@@ -159,7 +199,7 @@ export default function HomeScreen() {
             variant="ghost"
             icon={Plus}
             onClick={() => setShowCreateGroup(true)}
-            className="-me-2 text-accent-text"
+            className="-me-2 !text-accent-text"
           >
             קבוצה חדשה
           </Button>
@@ -190,51 +230,28 @@ export default function HomeScreen() {
         </List>
       </section>
 
-      {/* Past Schedules */}
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
-
-        {schedules.length === 0 ? (
+      {/* Earlier schedules, last on the page because the list grows while scrolling */}
+      {!latest && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line py-8 text-center">
             <ClipboardList aria-hidden className="h-6 w-6 text-fg-muted" />
             <p className="text-sm text-fg-muted">אין לוחות שמירה עדיין.</p>
           </div>
-        ) : (
-          <>
-            <List className="mb-4">
-              {visibleSchedules.map((schedule) => (
-                <ListRow
-                  key={schedule.id}
-                  icon={ClipboardList}
-                  title={schedule.name || 'ללא שם'}
-                  subtitle={`${formatScheduleDate(schedule.createdAt)} · ${schedule.stations.length} עמדות`}
-                  onClick={() => navigate(`/schedule/${schedule.id}/result`)}
-                  actions={
-                    <IconButton
-                      icon={Trash2}
-                      label="מחיקה"
-                      variant="danger"
-                      onClick={() =>
-                        setConfirmDelete({
-                          type: 'schedule',
-                          id: schedule.id,
-                          name: schedule.name || 'לוח שמירה זה',
-                        })
-                      }
-                    />
-                  }
-                />
-              ))}
-            </List>
-            {!loadMoreClicked && schedulesReversed.length > INITIAL_DISPLAY && (
-              <Button variant="secondary" fullWidth onClick={handleLoadMore}>
-                טען רשימות ישנות
-              </Button>
-            )}
-            {loadMoreClicked && <div ref={sentinelRef} className="mt-4 h-1" />}
-          </>
-        )}
-      </section>
+        </section>
+      )}
+      {earlier.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-fg">לוחות שמירה קודמים</h2>
+          <List className="mb-4">{earlier.map(renderScheduleRow)}</List>
+          {!loadMoreClicked && schedulesReversed.length > INITIAL_DISPLAY && (
+            <Button variant="secondary" fullWidth onClick={handleLoadMore}>
+              טען רשימות ישנות
+            </Button>
+          )}
+          {loadMoreClicked && <div ref={sentinelRef} className="mt-4 h-1" />}
+        </section>
+      )}
 
       {/* Modals */}
       {showCreateGroup && (

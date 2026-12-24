@@ -11,6 +11,7 @@ interface Props {
   hasBaseWarriors: boolean
   allWarriorsSelected: boolean
   selectedNames: Set<string>
+  selectedCount: number
   onToggleMember: (name: string) => void
   onSelectAll: () => void
   onDeselectAll: () => void
@@ -24,6 +25,7 @@ export default function WarriorSection({
   hasBaseWarriors,
   allWarriorsSelected,
   selectedNames,
+  selectedCount,
   onToggleMember,
   onSelectAll,
   onDeselectAll,
@@ -34,11 +36,12 @@ export default function WarriorSection({
     <section className="mb-6">
       {(hasCommanders || hasBaseWarriors) && (
         <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
-          {hasCommanders ? (
-            <h2 className="text-sm font-semibold text-fg-muted">לוחמים</h2>
-          ) : (
-            <span />
-          )}
+          <div className="flex items-baseline gap-2 text-sm text-fg-muted">
+            {hasCommanders && <h2 className="font-semibold">לוחמים</h2>}
+            <p>
+              {selectedCount === 1 ? 'נבחר אחד' : `נבחרו ${selectedCount}`} מתוך {warriors.length}
+            </p>
+          </div>
           {hasBaseWarriors && (
             <Button
               variant="ghost"

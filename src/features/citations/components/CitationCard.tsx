@@ -1,7 +1,7 @@
 import { toast } from 'react-toastify'
 import { isOwnCitation } from '../logic/citationSections'
 import type { Citation, Member } from '../../../shared/types'
-import Select from '../../../shared/ui/Select'
+import WarriorLinkSelect from './WarriorLinkSelect'
 import { cn } from '../../../shared/ui/cn'
 
 interface Props {
@@ -27,55 +27,54 @@ export default function CitationCard({
 }: Props) {
   const canEditDelete = isOwnCitation(citation, currentUsername)
   const tappable = selectionMode || canEditDelete
+  const canLink = !!citation.author && allMembers.length > 0
   return (
-    <li className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-      <button
-        type="button"
-        onClick={() => {
-          if (selectionMode) {
-            onSelect(citation)
-            return
-          }
-          if (canEditDelete) {
-            onEdit(citation)
-            return
-          }
-          toast.error('לא ניתן לערוך ציטוט שנוצר על ידי משתמש אחר')
-        }}
-        className={cn(
-          'flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-start transition-colors duration-150 focus-visible:bg-surface-muted focus-visible:outline-none',
-          tappable ? 'hover:bg-surface-muted/60 active:bg-surface-muted' : 'cursor-default',
-        )}
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-base font-medium text-fg">{citation.text}</span>
-          <span className="block text-sm text-fg-muted">
-            {citation.author ? `— ${citation.author}` : ''}
-          </span>
-        </span>
+    <li className="relative rounded-2xl border border-line bg-surface shadow-sm">
+      <div className="flex items-start gap-3 px-4 pt-3">
+        {/* The button's ::after covers the card, so all of it but the warrior select is one tap. */}
+        <button
+          type="button"
+          onClick={() => {
+            if (selectionMode) {
+              onSelect(citation)
+              return
+            }
+            if (canEditDelete) {
+              onEdit(citation)
+              return
+            }
+            toast.error('לא ניתן לערוך ציטוט שנוצר על ידי משתמש אחר')
+          }}
+          className={cn(
+            'min-w-0 flex-1 whitespace-pre-line break-words text-start text-base font-medium text-fg after:absolute after:inset-0 after:rounded-2xl after:transition-colors after:duration-150 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent',
+            tappable ? 'hover:after:bg-fg/[0.03] active:after:bg-fg/[0.06]' : 'cursor-default',
+          )}
+        >
+          {citation.text}
+        </button>
         {citation.usedInListIds.length > 0 && (
           <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-sm font-medium text-accent-text">
             נוצל
           </span>
         )}
-      </button>
-      {citation.author && allMembers.length > 0 && (
-        <div className="px-4 pb-3">
-          <Select
-            label="לוחם מקושר"
-            hideLabel
+      </div>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3 px-4',
+          canLink ? 'min-h-11' : 'pb-3 pt-1',
+        )}
+      >
+        <span className="min-w-0 truncate text-sm text-fg-muted">
+          {citation.author ? `— ${citation.author}` : ''}
+        </span>
+        {canLink && (
+          <WarriorLinkSelect
+            members={allMembers}
             value={linkedMemberId}
-            onChange={(e) => onLinkChange(citation, e.target.value)}
-          >
-            <option value="">ללא לוחם מקושר</option>
-            {allMembers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      )}
+            onChange={(memberId) => onLinkChange(citation, memberId)}
+          />
+        )}
+      </div>
     </li>
   )
 }
