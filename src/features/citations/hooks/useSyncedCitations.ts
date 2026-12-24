@@ -1,33 +1,35 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getUsername } from '../../../services/userStorage'
 import { getLocalGroup, mergeMemberCitations } from '../storage/citationShare'
 import { readGroupMemberCitations } from '../../../services/sharing'
 import { useCitations } from './useCitationsStore'
+import type { SyncStatus } from './useSharingCenter'
 
-/** Local citations, plus a one-off pull of the sharing group members' citations on mount. */
+/** Local citations, plus a pull of the sharing group members' citations on mount and on retry. */
 export default function useSyncedCitations() {
   const citations = useCitations()
-  const [loading, setLoading] = useState(false)
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('done')
 
-  // Sync group members' citations on mount
-  useEffect(() => {
-    async function syncGroupCitations() {
-      const group = getLocalGroup()
-      if (!group) return
-      setLoading(true)
-      const currentUser = getUsername()
-      const others = group.members.filter((m) => m !== currentUser)
-      try {
-        for (const member of others) {
-          const result = await readGroupMemberCitations(member)
-          if (result !== null) mergeMemberCitations(result)
+  const sync = useCallback(async () => {
+    const group = getLocalGroup()
+    if (!group) return
+    setSyncStatus('syncing')
+    const others = group.members.filter((m) => m !== getUsername())
+    const pulls = await Promise.allSettled(
+      others.map(async (member) => {
+        const pulled = await readGroupMemberCitations(member)
+        // The user may have left the group during the pull.
+        if (pulled !== null && getLocalGroup()?.groupId === group.groupId) {
+          mergeMemberCitations(pulled)
         }
-      } finally {
-        setLoading(false)
-      }
-    }
-    void syncGroupCitations()
+      }),
+    )
+    setSyncStatus(pulls.some((p) => p.status === 'rejected') ? 'failed' : 'done')
   }, [])
 
-  return { citations, loading }
+  useEffect(() => {
+    void sync()
+  }, [sync])
+
+  return { citations, syncStatus, retrySync: () => void sync() }
 }

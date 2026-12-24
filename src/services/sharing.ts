@@ -1,5 +1,6 @@
 import type { GroupInvitation, GuestCitationSubmission } from '../shared/types'
 import {
+  KV_SCREEN_TIMEOUT_MS,
   kvCrossReadGroupMember,
   kvCrossSet,
   kvDel,
@@ -12,6 +13,7 @@ import {
   kvInvitationCancel,
   kvInvitationDecline,
   kvListGuestCitationsLatest,
+  kvMGet,
   kvSet,
 } from './cloudStorage'
 
@@ -73,16 +75,23 @@ export function notifyInvitationRejected(
   return kvCrossSet(targetUsername, 'share:rejectionNotification', notification)
 }
 
-export function readOwnGroupInvitation(): Promise<GroupInvitation | null> {
-  return kvGet<GroupInvitation>('share:groupInvitation')
+export interface SharingInbox {
+  invitation: GroupInvitation | null
+  accepted: AcceptNotification | null
+  rejected: AcceptNotification | null
 }
 
-export function readAcceptNotification(): Promise<AcceptNotification | null> {
-  return kvGet<AcceptNotification>('share:acceptNotification')
-}
-
-export function readRejectionNotification(): Promise<AcceptNotification | null> {
-  return kvGet<AcceptNotification>('share:rejectionNotification')
+/** Everything other users left for this one, in one request; throws KvUnreachableError with no answer. */
+export async function readSharingInbox(): Promise<SharingInbox> {
+  const [invitation, accepted, rejected] = await kvMGet<GroupInvitation | AcceptNotification>(
+    ['share:groupInvitation', 'share:acceptNotification', 'share:rejectionNotification'],
+    KV_SCREEN_TIMEOUT_MS,
+  )
+  return {
+    invitation: invitation as GroupInvitation | null,
+    accepted: accepted as AcceptNotification | null,
+    rejected: rejected as AcceptNotification | null,
+  }
 }
 
 export function clearAcceptNotification(): Promise<void> {
