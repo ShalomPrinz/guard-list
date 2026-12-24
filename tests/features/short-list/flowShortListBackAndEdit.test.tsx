@@ -210,10 +210,10 @@ describe('Short-list back navigation fix', () => {
     await user.click(await screen.findByRole('button', { name: /חזרה לעריכה/ }))
 
     await waitFor(() => expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy())
-    expect(screen.getByText('סך הכל: 1 חיילים')).toBeTruthy()
+    expect(screen.getByText(/סך הכל: 1 חיילים/)).toBeTruthy()
   })
 
-  it('clears session when clicking cancel in Step2', async () => {
+  it('goes back a step at a time from Step2, then home', async () => {
     const user = userEvent.setup()
 
     // Setup
@@ -231,11 +231,10 @@ describe('Short-list back navigation fix', () => {
       expect(screen.getByText('הגדרת רשימה קצרה')).toBeTruthy()
     })
 
-    // Click cancel button
-    const cancelBtn = screen.getByRole('button', { name: /ביטול/ })
-    await user.click(cancelBtn)
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
+    expect(screen.getByText('הגדרת עמדות')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'חזרה' }))
 
-    // Should navigate to home
     await waitFor(() => {
       expect(screen.getByText(/קבוצות שמורות/)).toBeTruthy()
     })

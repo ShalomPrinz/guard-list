@@ -254,7 +254,7 @@ describe('ShortListStep2', () => {
     // Editing the field clears its error and brings the total back
     fireEvent.change(numberOfWarriorsInput, { target: { value: '2' } })
     expect(screen.queryByText(/חיילים נדרשים/)).toBeNull()
-    expect(screen.getByText('סך הכל: 2 חיילים')).toBeTruthy()
+    expect(screen.getByText('סך הכל: 2 חיילים מתוך 2 זמינים')).toBeTruthy()
   })
 
   it('removes gray helper text below field labels', async () => {
