@@ -57,18 +57,15 @@
 
 @layer utilities {
   .animate-fadein {
-    animation: fadein 0.18s ease-out both;
+    animation: fadein 0.18s ease-out;
   }
 }
 
+/* Opacity only and never filled forwards: a transform, even a finished one, would pin a screen's
+   fixed bars and modals to the page instead of the viewport. */
 @keyframes fadein {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
