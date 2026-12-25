@@ -18,3 +18,10 @@ export function play(
   if (onEnd) animation.onfinish = onEnd
   return animation
 }
+
+/** A short blue glow on something a tap acted on, when nothing else may look different. */
+export function flash(el: Element): void {
+  const color = 'rgb(var(--accent) / 0.18)'
+  const glow = { backgroundColor: color, boxShadow: `0 0 0 6px ${color}` }
+  play(el, [{ ...glow, easing: 'ease-in' }, {}], { duration: 700 })
+}

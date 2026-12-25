@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Clock, Plus } from 'lucide-react'
 import Card from '../../../shared/ui/Card'
@@ -23,6 +23,7 @@ export default function ReviewStationCard({
   onAdd: (stationId: string, name: string) => void
   onTimingConfigChange: (stationId: string, config: TimingConfig) => void
 }) {
+  const addId = useId()
   const [addName, setAddName] = useState('')
   const [timingModalOpen, setTimingModalOpen] = useState(false)
 
@@ -82,9 +83,12 @@ export default function ReviewStationCard({
       </SortableContext>
 
       {/* Add participant: a quiet last row, with its button only once there is a name to add */}
-      <div className="mt-1.5 flex min-h-12 items-center gap-1 rounded-xl border border-dashed border-line pr-3 focus-within:border-accent">
-        <Plus aria-hidden className="h-5 w-5 shrink-0 text-fg-muted" />
+      <div className="mt-1.5 flex min-h-12 items-center gap-1 rounded-xl border border-dashed border-line focus-within:border-accent">
+        <label htmlFor={addId} className="flex min-h-11 shrink-0 items-center pr-3">
+          <Plus aria-hidden className="h-5 w-5 text-fg-muted" />
+        </label>
         <input
+          id={addId}
           value={addName}
           onChange={(e) => setAddName(e.target.value)}
           placeholder="הוסף משתתף..."

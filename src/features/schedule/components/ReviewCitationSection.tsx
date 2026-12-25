@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   saveCitationAuthorLink,
@@ -9,6 +9,7 @@ import Button from '../../../shared/ui/Button'
 import Card from '../../../shared/ui/Card'
 import Select from '../../../shared/ui/Select'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
+import { flash } from '../../../shared/ui/motion'
 import ManualCitationFields from './ManualCitationFields'
 import type { Member, WizardSession } from '../../../shared/types'
 import type { ReviewCitation } from '../hooks/useReviewCitation'
@@ -29,10 +30,19 @@ export default function ReviewCitationSection({
     citationMode,
     setCitationMode,
     selectedCitation,
-    rerollCitation: handleRerollCitation,
+    rerollCitation,
     citationLinkedMemberId,
     setCitationLinkedMemberId,
   } = citation
+
+  const [modeTapped, setModeTapped] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  // A draw can land on the same quote, so the card shows that it ran.
+  function reroll() {
+    rerollCitation()
+    if (cardRef.current) flash(cardRef.current)
+  }
 
   const openCollection = () => {
     saveDraft()
@@ -46,7 +56,10 @@ export default function ReviewCitationSection({
       <SegmentedControl
         label="סוג ציטוט"
         value={citationMode}
-        onChange={setCitationMode}
+        onChange={(mode) => {
+          setCitationMode(mode)
+          setModeTapped(true)
+        }}
         options={[
           { value: 'random', label: 'ציטוט אקראי' },
           { value: 'collection', label: 'בחר מהאוסף' },
@@ -58,13 +71,12 @@ export default function ReviewCitationSection({
         {/* Random mode */}
         {citationMode === 'random' &&
           (selectedCitation ? (
-            <CitationCard text={selectedCitation.text} author={selectedCitation.author}>
-              <Button
-                variant="ghost"
-                icon={Dices}
-                onClick={handleRerollCitation}
-                className="text-accent-text"
-              >
+            <CitationCard
+              cardRef={cardRef}
+              text={selectedCitation.text}
+              author={selectedCitation.author}
+            >
+              <Button variant="ghost" icon={Dices} onClick={reroll} className="text-accent-text">
                 הגרל שוב
               </Button>
             </CitationCard>
@@ -131,6 +143,7 @@ export default function ReviewCitationSection({
             citation={citation}
             groupMembers={groupMembers}
             updateSession={updateSession}
+            autoFocus={modeTapped}
           />
         )}
       </div>
@@ -139,16 +152,18 @@ export default function ReviewCitationSection({
 }
 
 function CitationCard({
+  cardRef,
   text,
   author,
   children,
 }: {
+  cardRef?: Ref<HTMLDivElement>
   text: string
   author: string | undefined
   children: ReactNode
 }) {
   return (
-    <Card>
+    <Card ref={cardRef}>
       <p className="text-base text-fg">״{text}״</p>
       {author && <p className="mt-1 text-sm text-fg-muted">— {author}</p>}
       <div className="-mb-2 -mr-2 mt-1">{children}</div>

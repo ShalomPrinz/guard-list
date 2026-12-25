@@ -71,6 +71,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         : 'end-time')
 
   const [timeMode, setTimeMode] = useState<TimeInputMode>(initialMode)
+  const [modeTapped, setModeTapped] = useState(false)
   const [endTime, setEndTime] = useState(tc.endTime ?? '')
   const [fixedDuration, setFixedDuration] = useState(
     tc.fixedDurationMinutes !== undefined ? String(tc.fixedDurationMinutes) : '',
@@ -91,6 +92,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     if (mode === timeMode) return
     // What was typed in the other mode stays, for a switch back; only the active mode is ever used
     setTimeMode(mode)
+    setModeTapped(true)
     clearError()
   }
 
@@ -268,6 +270,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
                 clearError()
               }}
               placeholder="למשל: 90"
+              autoFocus={modeTapped}
               aria-invalid={error?.field === 'duration' || undefined}
               className="[&_[aria-invalid]]:border-danger"
             />

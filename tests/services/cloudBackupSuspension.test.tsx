@@ -193,7 +193,7 @@ describe('Cloud Backup Suspension', () => {
     // Server says suspended regardless of what the client clock says
     vi.mocked(cloudStorage.kvGetBackupSuspension).mockResolvedValue(futureTs)
     // Override Date.now to be MAX_SAFE_INTEGER — in old code this would bypass the check
-    vi.spyOn(Date, 'now').mockReturnValue(Number.MAX_SAFE_INTEGER)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Number.MAX_SAFE_INTEGER)
     localStorage.setItem('noBackup', '1')
 
     renderHeader()
@@ -204,6 +204,7 @@ describe('Cloud Backup Suspension', () => {
       expect(screen.getByText('חדש גיבוי').closest('button')).toHaveProperty('disabled', true)
     })
     expect(screen.getByText(/גיבוי מושהה/)).toBeTruthy()
+    clock.mockRestore()
   })
 
   it('handleReenableBackup returns early without re-enabling when KV shows active suspension', async () => {
@@ -223,11 +224,15 @@ describe('Cloud Backup Suspension', () => {
     })
 
     await user.click(screen.getByText('חדש גיבוי'))
+    await user.click(screen.getByText('הפעל'))
+
+    // The question closes at once, so the button behind it shows the check and then the answer
+    expect(screen.getByText('מחדש את הגיבוי...')).toBeTruthy()
+    expect(screen.queryByText('הפעל')).toBeNull()
+    expect(await screen.findByText('גיבוי מושהה — ניתן להפעיל מחדש בעוד 12 שעות')).toBeTruthy()
 
     // noBackup should still be set — re-enable was blocked
-    await waitFor(() => {
-      expect(localStorage.getItem('noBackup')).toBe('1')
-    })
+    expect(localStorage.getItem('noBackup')).toBe('1')
     expect(vi.mocked(cloudStorage.kvDel)).not.toHaveBeenCalledWith('prefs:noBackup')
   })
 })

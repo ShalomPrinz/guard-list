@@ -93,7 +93,7 @@ test.describe('standby squad', () => {
     await expectWhatsApp(page, ['*כוננות לילה*', '', '1. אבי', '2. בני', '3. גדי', '4. דני'])
     await page.getByRole('button', { name: 'בטל הכל' }).click()
     await expect(whatsapp(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'העתק לוואצאפ' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'העתק' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'שלח בוואצאפ' })).toBeDisabled()
     await page.getByRole('button', { name: 'בחר הכל' }).click()
 
@@ -104,7 +104,7 @@ test.describe('standby squad', () => {
     await page.getByRole('textbox').last().fill('כוננות: כולם לש.ג')
     await page.getByRole('button', { name: 'אשר', exact: true }).click()
     await expectWhatsApp(page, 'כוננות: כולם לש.ג')
-    await page.getByRole('button', { name: 'העתק לוואצאפ' }).click()
+    await page.getByRole('button', { name: 'העתק' }).click()
     await expect(page.getByRole('button', { name: 'הועתק!' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('כוננות: כולם לש.ג')
 

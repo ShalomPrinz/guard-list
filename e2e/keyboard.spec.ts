@@ -166,6 +166,11 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await page.getByRole('button', { name: /^כותרת והערה/ }).click()
     return page.getByLabel('כותרת')
   },
+  'standby, WhatsApp text': async (page) => {
+    await open(page, '/standby')
+    await button(page, 'ערוך טקסט')
+    return page.getByRole('textbox')
+  },
   'standby, note': async (page) => {
     await open(page, '/standby')
     await page.getByRole('button', { name: /^כותרת והערה/ }).click()
@@ -204,6 +209,11 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await button(page, 'הוסף ציטוט')
     return page.getByLabel('טקסט הציטוט')
   },
+  'citation form, text of an existing one': async (page) => {
+    await open(page, '/citations')
+    await button(page, 'שומר ישראל')
+    return page.getByLabel('טקסט הציטוט')
+  },
   'citation form, author': async (page) => {
     await open(page, '/citations')
     await button(page, 'הוסף ציטוט')
@@ -218,6 +228,41 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     return page.getByLabel('מחבר', { exact: true })
   },
 }
+
+/** Those of them that a tap opens: the cursor is in at once, with no second tap. */
+const openedByTap = [
+  'step 1, custom station count',
+  'step 2, fixed duration',
+  'review, station duration',
+  'review, rename in place',
+  'review, duration in place',
+  'result, round name in place',
+  'result, WhatsApp text',
+  'standby, WhatsApp text',
+  'standby, note',
+  'new group, name',
+  'group, last member in place',
+  'group, many members',
+  'citation form, text',
+  'citation form, text of an existing one',
+]
+
+test.describe('a tap that opens a field puts the cursor in it', () => {
+  for (const name of openedByTap) {
+    test(name, async ({ page, user: _ }) => {
+      await expect(await fields[name](page)).toBeFocused()
+    })
+  }
+
+  test('review, the quote, only once a tap picks the manual kind', async ({ page, user: _ }) => {
+    await review(page)
+    const quote = page.getByLabel('ציטוט', { exact: true })
+    await expect(quote).not.toBeFocused()
+    await button(page, 'ציטוט אקראי')
+    await button(page, 'ציטוט ידני')
+    await expect(quote).toBeFocused()
+  })
+})
 
 for (const kind of ['resizes the page', 'covers the page'] as const) {
   test.describe(`a keyboard that ${kind}`, () => {

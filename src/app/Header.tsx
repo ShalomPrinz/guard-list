@@ -16,6 +16,7 @@ import {
   Sun,
   type LucideIcon,
 } from 'lucide-react'
+import { visiblyBusy } from '../shared/logic/busy'
 import Modal from '../shared/ui/Modal'
 import Button from '../shared/ui/Button'
 import IconButton from '../shared/ui/IconButton'
@@ -58,10 +59,6 @@ function CloudStatusNotice({ status }: { status: CloudStatus }) {
 
 const retryHint = (button: string) => `לחץ שוב על "${button}" כדי לנסות שוב.`
 
-const MIN_BUSY_MS = 600 // so a quick action still shows that something happened
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 export default function Header() {
   const navigate = useNavigate()
   const { resetSession } = useWizard()
@@ -86,6 +83,8 @@ export default function Header() {
     resetSession()
     clearShortListSession()
     navigate('/')
+    // Already home, the tap still brings the page back to its top.
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   function toggleTheme() {
@@ -104,7 +103,7 @@ export default function Header() {
   async function runCloudAction<T>(action: CloudAction, work: () => Promise<T>): Promise<T> {
     setCloudAction(action)
     setStatus(null)
-    const [result] = await Promise.all([work(), wait(MIN_BUSY_MS)])
+    const result = await visiblyBusy(work())
     setCloudAction(null)
     return result
   }
@@ -163,18 +162,11 @@ export default function Header() {
   }
 
   async function handleReenableBackup() {
-    // Server-side guard: re-fetch from KV to prevent bypass via React DevTools
-    const suspension = await getBackupSuspension()
-    if (suspension !== null) {
-      const hoursRemaining = Math.ceil((suspension - Date.now()) / (1000 * 60 * 60))
-      setStatus({
-        tone: 'warning',
-        text: `גיבוי מושהה — ניתן להפעיל מחדש בעוד ${hoursRemaining} שעות`,
-      })
-      return
-    }
     setShowReenableConfirm(false)
-    const reenabled = await runCloudAction('reenable', async () => {
+    const result = await runCloudAction('reenable', async () => {
+      // Server-side guard: re-fetch from KV to prevent bypass via React DevTools
+      const suspension = await getBackupSuspension()
+      if (suspension !== null) return { suspension }
       localStorage.removeItem('noBackup')
       const flagCleared = await clearNoBackupFlag()
       void clearBackupSuspension()
@@ -182,9 +174,17 @@ export default function Header() {
       const uploaded = await upload()
       // With only the flag left, a retry has nothing to upload but still clears it.
       if (uploaded && !flagCleared) setPendingUploads([])
-      return flagCleared && uploaded
+      return { reenabled: flagCleared && uploaded }
     })
-    if (!reenabled) {
+    if (result.suspension !== undefined) {
+      const hoursRemaining = Math.ceil((result.suspension - Date.now()) / (1000 * 60 * 60))
+      setStatus({
+        tone: 'warning',
+        text: `גיבוי מושהה — ניתן להפעיל מחדש בעוד ${hoursRemaining} שעות`,
+      })
+      return
+    }
+    if (!result.reenabled) {
       setStatus({ tone: 'failure', text: `חידוש הגיבוי נכשל. ${retryHint('חדש גיבוי')}` })
       return
     }
@@ -208,7 +208,7 @@ export default function Header() {
           <button
             onClick={handleHome}
             aria-label="חזרה לדף הבית"
-            className="flex min-h-11 shrink-0 grow items-center gap-2.5 rounded-xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-11 shrink-0 grow items-center gap-2.5 rounded-xl px-1 transition-colors duration-150 active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <img
               src="/app-icon.png"
