@@ -20,7 +20,7 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 
 ## Data layer
 
-Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `useSchedules`, `useSchedule`, `useStationsConfig`, `useStatistics`, `useCitations`, `useCitationAuthorLinks`, `useLocalGroup` and the invitation hooks), never by calling a `storage/` getter in render or copying one into state. Each hook is `useStoredValue(key, parse)` from `src/shared/store/`, built on `useSyncExternalStore`: the key's raw string is the snapshot, so the value re-parses only when it changes. Every `storage/` write calls `notifyStorageChange()`, so a write anywhere, the startup sync included, re-renders every screen showing that key; no screen refreshes by hand.
+Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `useSchedules`, `useSchedule`, `useStationsConfig`, `useStatistics`, `useCitations`, `useAllCitations`, `useCollection`, `useCitationAuthorLinks`, `useLocalGroup` and the invitation hooks), never by calling a `storage/` getter in render or copying one into state. Each hook is `useStoredValue(key, parse)` from `src/shared/store/`, built on `useSyncExternalStore`: the key's raw string is the snapshot, so the value re-parses only when it changes. Every `storage/` write calls `notifyStorageChange()`, so a write anywhere, the startup sync included, re-renders every screen showing that key; no screen refreshes by hand.
 
 Only `src/services/` imports the KV client; `storage/` modules, hooks and app files call its domain services (`backupGroup`, `inviteToSharingGroup`, ...), which own the key names.
 

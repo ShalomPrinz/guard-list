@@ -1,6 +1,13 @@
 import type { GroupInvitation, GuestCitationSubmission } from '../shared/types'
 import {
+  type CollectionChanges,
+  type CollectionReply,
   KV_SCREEN_TIMEOUT_MS,
+  kvCollectionCreate,
+  kvCollectionJoin,
+  kvCollectionLeave,
+  kvCollectionMigrate,
+  kvCollectionSync,
   kvCrossReadGroupMember,
   kvCrossSet,
   kvDel,
@@ -17,7 +24,9 @@ import {
   kvSet,
 } from './cloudStorage'
 
-/** Citation-sharing KV calls: group membership, invitations, cross-user reads, guest inbox. */
+/** Citation-sharing KV calls: shared collections, group membership, invitations, cross-user reads, guest inbox. */
+
+export type { CollectionChanges, CollectionReply }
 
 export type CrossSetResult = Awaited<ReturnType<typeof kvCrossSet>>
 
@@ -25,6 +34,34 @@ export interface AcceptNotification {
   byUsername: string
   groupId: string
   at: number
+}
+
+// Shared collection: each throws KvUnreachableError with no answer
+
+export function createSharedCollection(): Promise<string> {
+  return kvCollectionCreate()
+}
+
+/** Null when the link's token opens nothing. */
+export function joinSharedCollection(token: string): Promise<CollectionReply | null> {
+  return kvCollectionJoin(token)
+}
+
+/** Null when this user is not a member. */
+export function syncSharedCollection(
+  token: string,
+  changes: CollectionChanges,
+): Promise<CollectionReply | null> {
+  return kvCollectionSync(token, changes)
+}
+
+export function leaveSharedCollection(token: string): Promise<void> {
+  return kvCollectionLeave(token)
+}
+
+/** The collection token of an old sharing group; null when the server no longer has this user in it. */
+export function migrateSharingGroup(groupId: string): Promise<string | null> {
+  return kvCollectionMigrate(groupId)
 }
 
 // Sharing group
