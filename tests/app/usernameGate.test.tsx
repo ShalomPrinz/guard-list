@@ -14,7 +14,7 @@ vi.mock('@/services/cloudStorage', () => ({
 }))
 
 vi.mock('@/services/syncFromCloud', () => ({
-  pushLocalToCloud: vi.fn().mockResolvedValue(undefined),
+  pushLocalToCloud: vi.fn().mockResolvedValue([]),
 }))
 
 vi.mock('@/features/groups/storage/groups', () => ({

@@ -4,7 +4,18 @@ import { useWizard } from '../features/schedule/WizardContext'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { getUsername } from '../services/userStorage'
 import { saveTheme } from '../services/theme'
-import { Cloud, CloudDownload, CloudOff, CloudUpload, Moon, Sun } from 'lucide-react'
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Cloud,
+  CloudDownload,
+  CloudOff,
+  CloudUpload,
+  Moon,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react'
 import Modal from '../shared/ui/Modal'
 import Button from '../shared/ui/Button'
 import IconButton from '../shared/ui/IconButton'
@@ -20,6 +31,33 @@ import { syncFromCloud, pushLocalToCloud } from '../services/syncFromCloud'
 
 type CloudAction = 'push' | 'sync' | 'remove' | 'reenable'
 
+interface CloudStatus {
+  tone: 'success' | 'failure' | 'warning'
+  text: string
+}
+
+const STATUS_LOOK: Record<CloudStatus['tone'], { icon: LucideIcon; className: string }> = {
+  success: { icon: CircleCheck, className: 'bg-success-soft text-success-text' },
+  failure: { icon: CircleAlert, className: 'bg-danger-soft text-danger-text' },
+  warning: { icon: Clock, className: 'bg-warning-soft text-warning-text' },
+}
+
+/** The outcome of the last menu action, large enough to read at a glance. */
+function CloudStatusNotice({ status }: { status: CloudStatus }) {
+  const { icon: Icon, className } = STATUS_LOOK[status.tone]
+  return (
+    <div
+      role={status.tone === 'failure' ? 'alert' : 'status'}
+      className={`animate-fadein flex items-start gap-3 rounded-2xl px-4 py-3.5 ${className}`}
+    >
+      <Icon aria-hidden className="mt-0.5 h-6 w-6 shrink-0" />
+      <p className="text-base font-semibold leading-snug">{status.text}</p>
+    </div>
+  )
+}
+
+const retryHint = (button: string) => `לחץ שוב על "${button}" כדי לנסות שוב.`
+
 const MIN_BUSY_MS = 600 // so a quick action still shows that something happened
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -33,7 +71,9 @@ export default function Header() {
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false)
   const [showReenableConfirm, setShowReenableConfirm] = useState(false)
   const [cloudAction, setCloudAction] = useState<CloudAction | null>(null)
-  const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [status, setStatus] = useState<CloudStatus | null>(null)
+  // The items the last upload failed to send; the next upload sends only these. null: none pending.
+  const [pendingUploads, setPendingUploads] = useState<string[] | null>(null)
   const [noBackup, setNoBackup] = useState(() => !!localStorage.getItem('noBackup'))
   const [suspendedUntil, setSuspendedUntil] = useState<number | null>(null)
 
@@ -56,39 +96,70 @@ export default function Header() {
   }
 
   function openBackup() {
-    setStatusMsg(null)
+    setStatus(null)
     setShowBackup(true)
   }
 
   /** Runs one action of the menu, whose button says so meanwhile. */
-  async function runCloudAction(action: CloudAction, work: () => Promise<void>) {
+  async function runCloudAction<T>(action: CloudAction, work: () => Promise<T>): Promise<T> {
     setCloudAction(action)
-    setStatusMsg(null)
-    await Promise.all([work(), wait(MIN_BUSY_MS)])
+    setStatus(null)
+    const [result] = await Promise.all([work(), wait(MIN_BUSY_MS)])
     setCloudAction(null)
+    return result
+  }
+
+  /** Uploads what an earlier upload left behind, or everything; returns whether all of it went through. */
+  async function upload(): Promise<boolean> {
+    const failed = await pushLocalToCloud(pendingUploads ?? undefined)
+    setPendingUploads(failed.length > 0 ? failed : null)
+    return failed.length === 0
   }
 
   async function handleRemoveBackup() {
     setShowRemoveConfirm(false)
-    await runCloudAction('remove', async () => {
-      await removeAllBackup()
+    const removed = await runCloudAction('remove', async () => {
+      if (!(await removeAllBackup())) return false
       // Fire-and-forget: must be called before localStorage.setItem('noBackup') so kvSet's guard passes
       void suspendBackupUntil(Date.now() + 24 * 60 * 60 * 1000)
       localStorage.setItem('noBackup', '1')
+      return true
     })
+    if (!removed) {
+      setStatus({
+        tone: 'failure',
+        text: `הסרת הגיבוי נכשלה — הנתונים עדיין בענן. ${retryHint('הסר גיבוי')}`,
+      })
+      return
+    }
     setNoBackup(true)
-    setStatusMsg('הגיבוי הוסר')
+    setPendingUploads(null)
+    setStatus({ tone: 'success', text: 'הגיבוי הוסר' })
   }
 
   async function handleSyncFromCloud() {
     localStorage.removeItem('synced')
-    await runCloudAction('sync', syncFromCloud)
-    setStatusMsg('הסנכרון הושלם')
+    const synced = await runCloudAction('sync', syncFromCloud)
+    setStatus(
+      synced
+        ? { tone: 'success', text: 'הסנכרון הושלם' }
+        : {
+            tone: 'failure',
+            text: `הסנכרון נכשל — חלק מהנתונים לא נטענו מהענן. ${retryHint('סנכרן מהענן')}`,
+          },
+    )
   }
 
   async function handlePushToCloud() {
-    await runCloudAction('push', pushLocalToCloud)
-    setStatusMsg('הנתונים נשמרו')
+    const saved = await runCloudAction('push', upload)
+    setStatus(
+      saved
+        ? { tone: 'success', text: 'הנתונים נשמרו' }
+        : {
+            tone: 'failure',
+            text: `השמירה נכשלה — חלק מהנתונים לא נשמרו בענן. ${retryHint('שמור לענן')}`,
+          },
+    )
   }
 
   async function handleReenableBackup() {
@@ -96,17 +167,28 @@ export default function Header() {
     const suspension = await getBackupSuspension()
     if (suspension !== null) {
       const hoursRemaining = Math.ceil((suspension - Date.now()) / (1000 * 60 * 60))
-      setStatusMsg(`גיבוי מושהה — ניתן להפעיל מחדש בעוד ${hoursRemaining} שעות`)
+      setStatus({
+        tone: 'warning',
+        text: `גיבוי מושהה — ניתן להפעיל מחדש בעוד ${hoursRemaining} שעות`,
+      })
       return
     }
     setShowReenableConfirm(false)
-    await runCloudAction('reenable', async () => {
+    const reenabled = await runCloudAction('reenable', async () => {
       localStorage.removeItem('noBackup')
-      await clearNoBackupFlag()
+      const flagCleared = await clearNoBackupFlag()
       void clearBackupSuspension()
       // The confirmation promises an upload; kvSet only writes once the flag above is gone.
-      await pushLocalToCloud()
+      const uploaded = await upload()
+      // With only the flag left, a retry has nothing to upload but still clears it.
+      if (uploaded && !flagCleared) setPendingUploads([])
+      return flagCleared && uploaded
     })
+    if (!reenabled) {
+      setStatus({ tone: 'failure', text: `חידוש הגיבוי נכשל. ${retryHint('חדש גיבוי')}` })
+      return
+    }
+    setPendingUploads(null)
     setNoBackup(false)
     setSuspendedUntil(null)
     setShowBackup(false)
@@ -152,18 +234,7 @@ export default function Header() {
       {showBackup && (
         <Modal size="sheet" onClose={() => setShowBackup(false)} title="גיבוי נתונים">
           <div className="flex flex-col gap-3">
-            {statusMsg && (
-              <p
-                role="status"
-                className={`rounded-xl px-3 py-2 text-sm font-medium ${
-                  statusMsg.includes('מושהה')
-                    ? 'bg-warning-soft text-warning-text'
-                    : 'bg-success-soft text-success-text'
-                }`}
-              >
-                {statusMsg}
-              </p>
-            )}
+            {status && <CloudStatusNotice status={status} />}
             {noBackup && (
               <>
                 <Button

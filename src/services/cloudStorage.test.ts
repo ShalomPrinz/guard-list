@@ -210,16 +210,29 @@ describe('cloudStorage', () => {
       )
     })
 
-    it('does not throw on HTTP error', async () => {
-      mockFetch({}, false)
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvSet('groups:g1', {})).resolves.not.toThrow()
+    it('resolves true once the server took it', async () => {
+      mockFetch({ ok: true })
+      await expect(kvSet('groups:g1', {})).resolves.toBe(true)
     })
 
-    it('does not throw on network failure', async () => {
+    it('resolves false, without throwing, when the server refuses it over the rate limit', async () => {
+      mockFetch({}, false, 429)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      await expect(kvSet('groups:g1', {})).resolves.toBe(false)
+    })
+
+    it('resolves false, without throwing, on network failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvSet('groups:g1', {})).resolves.not.toThrow()
+      await expect(kvSet('groups:g1', {})).resolves.toBe(false)
+    })
+
+    it('resolves true without a call when the user opted out of backup', async () => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+      localStorage.setItem('noBackup', '1')
+      await expect(kvSet('groups:g1', {})).resolves.toBe(true)
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 
@@ -240,10 +253,10 @@ describe('cloudStorage', () => {
       )
     })
 
-    it('does not throw on failure', async () => {
+    it('resolves false, without throwing, on failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvDel('groups:g1')).resolves.not.toThrow()
+      await expect(kvDel('groups:g1')).resolves.toBe(false)
     })
 
     it('still calls fetch when noBackup is set (deletions always propagate to cloud)', async () => {
@@ -335,18 +348,14 @@ describe('cloudStorage', () => {
       expect(result).toEqual(['groups:g1', 'groups:g2'])
     })
 
-    it('returns empty array on HTTP error', async () => {
-      mockFetch({}, false)
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      const result = await kvList('groups:')
-      expect(result).toEqual([])
+    it('throws KvUnreachableError on HTTP error, so a failed list never reads as empty', async () => {
+      mockFetch({}, false, 429)
+      await expect(kvList('groups:')).rejects.toBeInstanceOf(KvUnreachableError)
     })
 
-    it('returns empty array on network failure', async () => {
+    it('throws KvUnreachableError on network failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      const result = await kvList('groups:')
-      expect(result).toEqual([])
+      await expect(kvList('groups:')).rejects.toBeInstanceOf(KvUnreachableError)
     })
   })
 

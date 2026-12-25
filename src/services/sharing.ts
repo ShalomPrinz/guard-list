@@ -94,11 +94,11 @@ export async function readSharingInbox(): Promise<SharingInbox> {
   }
 }
 
-export function clearAcceptNotification(): Promise<void> {
+export function clearAcceptNotification(): Promise<boolean> {
   return kvDel('share:acceptNotification')
 }
 
-export function clearRejectionNotification(): Promise<void> {
+export function clearRejectionNotification(): Promise<boolean> {
   return kvDel('share:rejectionNotification')
 }
 
@@ -113,11 +113,11 @@ export function cancelSentInvitation(targetUsername: string): Promise<void> {
 }
 
 // Delete log (citation ids deleted while in a group)
-export function backupDeleteLog(ids: string[]): Promise<void> {
+export function backupDeleteLog(ids: string[]): Promise<boolean> {
   return kvSet('share:deleteLog', ids)
 }
 
-export function removeDeleteLogBackup(): Promise<void> {
+export function removeDeleteLogBackup(): Promise<boolean> {
   return kvDel('share:deleteLog')
 }
 

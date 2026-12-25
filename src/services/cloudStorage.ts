@@ -15,9 +15,10 @@
  *   {username}:share:deleteLog                        → string[] (citation IDs deleted while in a group)
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
- * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet,
+ * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
  * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest) and kvDelAll, whose
  * caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
+ * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
  */
 
@@ -107,34 +108,39 @@ export async function kvGet<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function kvSet(key: string, value: unknown): Promise<void> {
-  if (localStorage.getItem('noBackup')) return
+/** Resolves true when written, or skipped because the user opted out of backup. */
+export async function kvSet(key: string, value: unknown): Promise<boolean> {
+  if (localStorage.getItem('noBackup')) return true
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
     console.warn('[kv] set skipped: no username set')
-    return
+    return false
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
     await callKv({ action: 'set', key: prefixed, value, username })
+    return true
   } catch (e) {
     console.error('[kv] set failed:', e)
+    return false
   }
 }
 
-export async function kvDel(key: string): Promise<void> {
+export async function kvDel(key: string): Promise<boolean> {
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
     console.warn('[kv] del skipped: no username set')
-    return
+    return false
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
     await callKv({ action: 'del', key: prefixed, username })
+    return true
   } catch (e) {
     console.error('[kv] del failed:', e)
+    return false
   }
 }
 
@@ -187,18 +193,16 @@ export async function kvList(prefix: string): Promise<string[]> {
     console.warn('[kv] list skipped: no username set')
     return []
   }
+  let data: { keys: string[] }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
-    const data = (await callKv({ action: 'list', prefix: prefixed, username })) as {
-      keys: string[]
-    }
-    // Strip the username prefix from returned keys so callers see the original key format
-    const userPrefix = `${username}:`
-    return data.keys.map((k) => (k.startsWith(userPrefix) ? k.slice(userPrefix.length) : k))
+    data = (await callKv({ action: 'list', prefix: prefixed, username })) as { keys: string[] }
   } catch (e) {
-    console.error('[kv] list failed:', e)
-    return []
+    throw new KvUnreachableError(String(e))
   }
+  // Strip the username prefix from returned keys so callers see the original key format
+  const userPrefix = `${username}:`
+  return data.keys.map((k) => (k.startsWith(userPrefix) ? k.slice(userPrefix.length) : k))
 }
 
 /**
@@ -386,13 +390,15 @@ export async function kvGetNoBackup(): Promise<boolean> {
  * Delete all user-namespaced KV keys and write the noBackup opt-out flag.
  * Server-side: deletes all `{username}:*` keys then sets `{username}:prefs:noBackup = true`.
  */
-export async function kvClearUserData(): Promise<void> {
+export async function kvClearUserData(): Promise<boolean> {
   const username = getUsername()
-  if (!username) return
+  if (!username) return false
   try {
     await callKv({ action: 'clearUserData', username })
+    return true
   } catch (e) {
     console.error('[kv] clearUserData failed:', e)
+    return false
   }
 }
 

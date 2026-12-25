@@ -47,10 +47,14 @@ A participant left with no records disappears, along with their `statistics:{nam
 
 1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
 2. Finishes a pending statistics [reset](#statistics).
-3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. It also syncs sharing-group citations, then sets `synced`.
+3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. It also syncs sharing-group citations, then sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
 
-`pushLocalToCloud()` re-uploads everything local; the Header's backup menu offers both.
+`pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the ids of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those ids, it sends only them.
+
+## Backup menu
+
+The Header's backup menu offers sync, upload, removal and re-enabling. Each action reports success or failure in a large notice: a failure says so whenever any part didn't go through, never a success. The buttons turn back on when the action ends, and tapping the same one again is the manual retry; after a failed upload or re-enable it sends only the items that failed.
 
 ## Backup removal
 
-The Header's backup menu can remove the backup: `removeAllBackup()`, then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds; once allowed, it clears `noBackup` and then uploads the device data with `pushLocalToCloud()`.
+The Header's backup menu can remove the backup: `removeAllBackup()` (if the server didn't clear it, the menu reports a failure and changes nothing on the device), then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds; once allowed, it clears `noBackup` and then uploads the device data with `pushLocalToCloud()`.
