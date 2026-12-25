@@ -13,6 +13,7 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 | `line`                                    | Borders and dividers                                    |
 | `fg`, `fg-muted`                          | Main and secondary text                                 |
 | `accent`, `accent-soft`, `accent-text`    | The one accent (blue): primary actions, icons, progress |
+| `glow`                                    | The bright part of the finish glow only                 |
 | `success`, `success-soft`, `success-text` | WhatsApp and done states only                           |
 | `danger`, `danger-soft`, `danger-text`    | Delete and other destructive actions, failure notices   |
 | `warning`, `warning-soft`, `warning-text` | Warnings only                                           |
@@ -77,7 +78,8 @@ Motion shows that something happened: quick, not instant, and never on a screen 
 
 - **A deleted row** (`exit` on `ListRow`, timed in `useRowMotion`) turns red and holds still for a moment, slides out to the left and closes up, about half a second in all. The item is deleted at once; `useLeavingItems` only keeps its row in place, untappable, until it has left. Where another row takes the same spot, as in "לוח השמירה האחרון", the spot keeps its height and the next row rises into it with a blue tint, so two lists with the same name still read as two.
 - **A shuffle** (`useShuffleMotion` in Step 3) moves each row from its old place to the new one in 0.45s. Every row also sways sideways on the way, so a shuffle that lands on the same order still shows. Starting a drag ends it.
+- **A created list** (`playGlow` in `src/shared/ui/glow.ts`, called by Step 4's create button) opens with a glow: blue light turns round the screen's edges while a soft wave rises over the page, 1.5s in all. It is an overlay outside React that takes no taps and removes itself, and only the tap starts it, so opening an old list, a reload or coming back never plays it.
 
 These run on the Web Animations API through `play()` (`src/shared/ui/motion.ts`), which ends at once where there is none, as in jsdom. A row leaving or opening is the only thing that animates its size. Never put a transform or a filled-forwards animation on a screen: it would pin the screen's fixed bars and modals to the page instead of the viewport.
 
-With `prefers-reduced-motion`, `animate-fadein` is off and nothing moves: a deleted row turns red and fades in place, and shuffled rows fade back in.
+With `prefers-reduced-motion`, `animate-fadein` is off and nothing moves: a deleted row turns red and fades in place, shuffled rows fade back in, and the glow is a still light at the edges that fades in and out.

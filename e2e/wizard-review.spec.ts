@@ -203,6 +203,30 @@ test.describe('step 4 — review', () => {
     await expect(page.getByPlaceholder('הוסף ציטוט...')).toHaveValue('שומר ישראל')
   })
 
+  test('Create glows over the new list without blocking it; opening the list again does not', async ({
+    page,
+    user: _user,
+  }) => {
+    await seed(page, { groups: [group('מחלקה א', TRIO, 'g1')] })
+    await toStep4(page, { end: '23:00' })
+    // Counts every glow the page ever adds, so a slow run can't miss one that has already gone.
+    await page.evaluate(() => {
+      new MutationObserver((changes) => {
+        for (const node of changes.flatMap((c) => [...c.addedNodes]))
+          if (node instanceof Element && node.classList.contains('glow'))
+            document.body.dataset.glows = String(Number(document.body.dataset.glows ?? 0) + 1)
+      }).observe(document.body, { childList: true })
+    })
+    await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
+    await resultScheduleId(page)
+    await page.getByRole('button', { name: 'חזרה לעריכה', exact: true }).click()
+    await expectStep(page, 4)
+    await page.goBack()
+    await resultScheduleId(page)
+    await expect(page.locator('body')).toHaveAttribute('data-glows', '1')
+    await expect(page.locator('.glow')).toHaveCount(0)
+  })
+
   test('Create is refused when every warrior was sent home in step 3', async ({
     page,
     user: _user,

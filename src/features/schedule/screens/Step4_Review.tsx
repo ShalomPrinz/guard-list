@@ -23,6 +23,7 @@ import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import Field from '../../../shared/ui/Field'
+import { playGlow } from '../../../shared/ui/glow'
 import Screen from '../../../shared/ui/Screen'
 import ReviewStationCard from '../components/ReviewStationCard'
 import ReviewCitationSection from '../components/ReviewCitationSection'
@@ -132,6 +133,7 @@ export default function Step4_Review() {
     })
 
     navigate(`/schedule/${scheduleId}/result`)
+    playGlow()
   }
 
   return (
