@@ -9,7 +9,7 @@ import type {
   WizardSession,
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations, distributeParticipants } from '../logic/scheduling'
-import { formatDate, computeEndDate, localToday } from '../../../shared/logic/formatting'
+import { computeEndDate, localToday } from '../../../shared/logic/formatting'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
 import StepHeader from '../../../shared/ui/StepHeader'
@@ -213,7 +213,6 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            hint={formatDate(startDate)}
             className="dark:[color-scheme:dark]"
           />
         </div>
@@ -252,7 +251,6 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
                   userEditedEndDate.current = true
                   setEndDate(e.target.value)
                 }}
-                hint={formatDate(userEditedEndDate.current ? endDate : autoEndDate)}
                 className="animate-fadein dark:[color-scheme:dark]"
               />
             )}
