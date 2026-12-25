@@ -18,7 +18,7 @@ Two tabs: "שלי" holds the user's own citations, "משותף" everyone's in th
 - "משותף" shows what the phone has at once and syncs behind it. `SharedCollectionStatus`, above its list, says how many are in and "מתעדכן...", or that the server gives no answer (with "נסה שוב"), or that the user is no longer listed (rejoin or leave). An empty collection is called empty only after a first answer.
 - With no collection, "משותף" explains sharing and its main button starts one. Copies an old group left behind still show there.
 - An own citation too long to share says so on its card and is left out of "משותף".
-- "שיתוף", beside the title, opens `ShareSheet`: the join link ("העתק קישור", "שלח בוואצאפ" with a line of text), the guest form's link, the members, and "עזוב את האוסף". An action the server doesn't answer changes nothing and shows an error toast.
+- "שיתוף", beside the title, opens `ShareSheet`: the join link ("העתק", "שלח בוואצאפ" with a line of text), the guest form's link, the members, and "עזוב את האוסף". An action the server doesn't answer changes nothing and shows an error toast.
 - What guests sent waits above the tabs ([Guest submissions](#guest-submissions)).
 
 A `CitationCard` shows the whole text. Tapping anywhere on it opens or selects the citation, except the author's row end, where `WarriorLinkSelect` links the author to a warrior; that select is the only way to link a citation someone else created.

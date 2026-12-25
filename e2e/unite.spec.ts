@@ -87,7 +87,7 @@ test.describe('unite lists', () => {
     await page.getByRole('textbox').fill('רשימה מאוחדת ערוכה')
     await page.getByRole('button', { name: 'אשר', exact: true }).click()
     await expectWhatsApp(page, 'רשימה מאוחדת ערוכה')
-    await page.getByRole('button', { name: 'העתק לוואצאפ' }).click()
+    await page.getByRole('button', { name: 'העתק' }).click()
     await expect(page.getByRole('button', { name: 'הועתק!' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('רשימה מאוחדת ערוכה')
     await page.getByRole('button', { name: 'חזור לטקסט המקורי' }).click()

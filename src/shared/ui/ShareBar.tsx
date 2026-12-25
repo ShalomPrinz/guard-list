@@ -27,7 +27,7 @@ export default function ShareBar({ text, disabled }: { text: string; disabled?: 
         disabled={disabled}
         onClick={handleCopy}
       >
-        {copied ? 'הועתק!' : 'העתק לוואצאפ'}
+        {copied ? 'הועתק!' : 'העתק'}
       </Button>
       <Button
         variant="success"

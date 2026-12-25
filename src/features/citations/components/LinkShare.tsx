@@ -40,7 +40,7 @@ export default function LinkShare({ title, description, url, message = url }: Pr
           onClick={() => void copy()}
           className="flex-1"
         >
-          {copied ? 'הועתק!' : 'העתק קישור'}
+          {copied ? 'הועתק!' : 'העתק'}
         </Button>
         <Button
           variant="success"

@@ -124,10 +124,10 @@ describe('starting and leaving', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'שיתוף ציטוטים' })
     const invite = within(sheet).getByRole('region', { name: 'הזמנה לאוסף המשותף' })
-    await user.click(within(invite).getByRole('button', { name: 'העתק קישור' }))
+    await user.click(within(invite).getByRole('button', { name: 'העתק' }))
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join#${TOKEN}`)
     const guests = within(sheet).getByRole('region', { name: 'טופס לאורחים' })
-    await user.click(within(guests).getByRole('button', { name: 'העתק קישור' }))
+    await user.click(within(guests).getByRole('button', { name: 'העתק' }))
     expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/guest/dana`)
   })
 

@@ -118,10 +118,10 @@ test.describe('result screen of a saved round', () => {
     expect(await whatsAppText(page)).toBe(NIGHT_TEXT)
 
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.getByRole('button', { name: 'העתק לוואצאפ', exact: true }).click()
+    await page.getByRole('button', { name: 'העתק', exact: true }).click()
     await expect(page.getByRole('button', { name: 'הועתק!', exact: true })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NIGHT_TEXT)
-    await expect(page.getByRole('button', { name: 'העתק לוואצאפ', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'העתק', exact: true })).toBeVisible()
 
     // The share button opens wa.me in a new tab; answer it locally instead of hitting the network.
     await context.route(/^https:\/\/wa\.me\//, (route) =>
