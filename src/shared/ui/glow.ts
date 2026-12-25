@@ -2,7 +2,7 @@ import { play, prefersReducedMotion } from './motion'
 
 const GLOW_MS = 1500
 
-/** A finish: blue light runs round the edges of the screen while a soft wave rises over it, then both
+/** A finish: white light runs round the edges of the screen while a soft wave falls over it, then both
  *  fade. It lies over the page, outside React, so it takes no taps and outlives a change of screen. */
 export function playGlow() {
   const glow = document.createElement('div')
@@ -20,8 +20,8 @@ export function playGlow() {
     play(
       wave,
       [
-        { transform: 'translateY(100%)', opacity: 1 },
         { transform: 'translateY(-100%)', opacity: 1 },
+        { transform: 'translateY(100%)', opacity: 1 },
       ],
       { duration: GLOW_MS * 0.8, easing: 'cubic-bezier(0.3, 0.2, 0.4, 1)' },
     )
