@@ -336,8 +336,8 @@ describe('Step2_Time — start date of a new round', () => {
   })
 
   it.each([
-    ['before midnight', '2026-01-15T21:59:00Z', '15/01/2026'],
-    ['after midnight', '2026-01-15T22:01:00Z', '16/01/2026'],
+    ['before midnight', '2026-01-15T21:59:00Z', '2026-01-15'],
+    ['after midnight', '2026-01-15T22:01:00Z', '2026-01-16'],
   ])('is the local day %s', async (_when, instant, expected) => {
     vi.stubEnv('TZ', 'Asia/Jerusalem')
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(instant) })
@@ -345,6 +345,6 @@ describe('Step2_Time — start date of a new round', () => {
     upsertGroup(makeGroup())
     renderApp()
     await navigateToStep2(user)
-    expect(screen.getByText(expected)).toBeTruthy()
+    expect(screen.getByLabelText<HTMLInputElement>('תאריך התחלה').value).toBe(expected)
   })
 })
