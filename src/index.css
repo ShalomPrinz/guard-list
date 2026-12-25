@@ -85,14 +85,14 @@
 }
 
 /* The finish of src/shared/ui/glow.ts: a turning light that shows only near the edges, and a wave.
-   White in dark mode; white can't show on a light page, so there it is a faint gold. */
+   White in dark mode; white can't show on a light page, so there it is a faint light blue. */
 @layer components {
   .glow {
     @apply pointer-events-none fixed inset-0 z-[60] overflow-hidden;
-    --shine: rgb(255 180 40 / 0.65);
-    --shade: rgb(255 205 100 / 0.35);
-    --wave-shine: rgb(255 200 80 / 0.28);
-    --wave-shade: rgb(255 210 110 / 0.14);
+    --shine: rgb(70 180 255 / 0.6);
+    --shade: rgb(130 210 255 / 0.4);
+    --wave-shine: rgb(110 200 255 / 0.3);
+    --wave-shade: rgb(130 210 255 / 0.17);
   }
 
   .dark .glow {
