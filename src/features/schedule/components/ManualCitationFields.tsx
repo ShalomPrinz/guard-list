@@ -10,10 +10,13 @@ export default function ManualCitationFields({
   citation,
   groupMembers,
   updateSession,
+  autoFocus,
 }: {
   citation: ReviewCitation
   groupMembers: Member[]
   updateSession: (patch: Partial<WizardSession>) => void
+  /** Opened by a tap, so the quote gets the cursor. */
+  autoFocus: boolean
 }) {
   const {
     quote,
@@ -36,6 +39,7 @@ export default function ManualCitationFields({
         placeholder="הוסף ציטוט..."
         aria-label="ציטוט"
         rows={2}
+        autoFocus={autoFocus}
         className={cn(inputClass, 'resize-none py-2.5')}
       />
       {quote.trim() && (

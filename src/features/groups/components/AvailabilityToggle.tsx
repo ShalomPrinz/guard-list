@@ -8,7 +8,7 @@ export default function AvailabilityToggle({ status, onChange }: Props) {
     <button
       onClick={() => onChange(status === 'base' ? 'home' : 'base')}
       type="button"
-      className={`min-h-11 min-w-14 shrink-0 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${
+      className={`min-h-11 min-w-14 shrink-0 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 active:opacity-70 ${
         status === 'base'
           ? 'bg-accent-soft text-accent-text'
           : 'bg-surface-muted text-fg-muted ring-1 ring-inset ring-line'

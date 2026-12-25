@@ -38,6 +38,7 @@ export default function StationTimingModal({
     station.items[station.items.length - 1]?.endTime ?? '',
   )
   const [draftDurationMode, setDraftDurationMode] = useState<DurationMode>(station.durationMode)
+  const [modeTapped, setModeTapped] = useState(false)
   const [draftConstantDuration, setDraftConstantDuration] = useState(
     String(station.constantDurationMinutes ?? 60),
   )
@@ -79,7 +80,10 @@ export default function StationTimingModal({
       <SegmentedControl<DurationMode>
         label="אופן חישוב הזמנים"
         value={draftDurationMode}
-        onChange={setDraftDurationMode}
+        onChange={(mode) => {
+          setDraftDurationMode(mode)
+          setModeTapped(true)
+        }}
         options={[
           { value: 'endingHour', label: 'זמן סיום' },
           { value: 'constantDuration', label: 'זמן קבוע לכל לוחם' },
@@ -112,6 +116,7 @@ export default function StationTimingModal({
             value={draftConstantDuration}
             onChange={(e) => setDraftConstantDuration(e.target.value)}
             placeholder="למשל: 60"
+            autoFocus={modeTapped}
           />
         )}
 

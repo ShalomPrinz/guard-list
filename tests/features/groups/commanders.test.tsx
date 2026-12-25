@@ -281,7 +281,7 @@ describe('StandbyScreen — commander selection', () => {
     expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
 
     // Copy to clipboard
-    await user.click(screen.getByText('העתק לוואצאפ'))
+    await user.click(screen.getByText('העתק'))
 
     expect(clipboardText).toContain('מפקד: Alice')
     expect(clipboardText).toContain('Bob')
@@ -311,7 +311,7 @@ describe('StandbyScreen — commander selection', () => {
     renderStandby()
 
     // Do not select any commander — just copy
-    await user.click(screen.getByText('העתק לוואצאפ'))
+    await user.click(screen.getByText('העתק'))
 
     expect(clipboardText).not.toContain('מפקד:')
     expect(clipboardText).toContain('Bob')
@@ -343,7 +343,7 @@ describe('StandbyScreen — commander selection', () => {
     const aliceCheckbox = screen.getByRole('checkbox', { name: 'Commander Alice' })
     await user.click(aliceCheckbox)
 
-    await user.click(screen.getByText('העתק לוואצאפ'))
+    await user.click(screen.getByText('העתק'))
 
     expect(clipboardText).toBe(
       '*כיתת כוננות* - החל מהשעה 22:00\n\nמפקד: Commander Alice\n\n1. Warrior Bob',
@@ -386,7 +386,7 @@ describe('StandbyScreen — commander deselection when toggled home', () => {
 
     // Copy — should not include commander line
     await waitFor(async () => {
-      await user.click(screen.getByText('העתק לוואצאפ'))
+      await user.click(screen.getByText('העתק'))
       expect(clipboardText).not.toContain('מפקד:')
     })
   })

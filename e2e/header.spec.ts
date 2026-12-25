@@ -15,6 +15,16 @@ test('the home button returns home and the header greets the user', async ({ pag
   await expect(page.getByRole('heading', { name: 'קבוצות שמורות' })).toBeVisible()
 })
 
+test('the home button brings a scrolled home page back to its top', async ({ page, user: _ }) => {
+  const groups = Array.from({ length: 15 }, (_, i) => group(`צוות ${i}`, ['אורי'], `g${i}`))
+  await seed(page, { groups })
+  await page.goto('/')
+  await page.getByText('צוות 14').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'חזרה לדף הבית' }).click()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test.describe('dark mode', () => {
   test.use({ colorScheme: 'light' })
 

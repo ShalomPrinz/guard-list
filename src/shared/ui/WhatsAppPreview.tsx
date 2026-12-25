@@ -41,6 +41,7 @@ export default function WhatsAppPreview({
             value={editDraft}
             onChange={(e) => onEditDraftChange(e.target.value)}
             dir="rtl"
+            autoFocus
             className={cn(
               inputClass,
               'min-h-[max(10rem,(100dvh-var(--keyboard))/2)] resize-y whitespace-pre-wrap p-4 leading-relaxed',

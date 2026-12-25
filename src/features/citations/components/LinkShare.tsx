@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Check, Copy, Send } from 'lucide-react'
 import { toast } from 'react-toastify'
 import Button from '../../../shared/ui/Button'
+import { COPY_FAILED_MESSAGE } from '../../../shared/ui/ShareBar'
 import { whatsAppShareUrl } from '../logic/sharing'
 
 interface Props {
@@ -23,7 +24,7 @@ export default function LinkShare({ title, description, url, message = url }: Pr
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      toast.error('ההעתקה נכשלה — אפשר לשלוח בוואצאפ')
+      toast.error(COPY_FAILED_MESSAGE)
     }
   }
 
@@ -40,7 +41,7 @@ export default function LinkShare({ title, description, url, message = url }: Pr
           onClick={() => void copy()}
           className="flex-1"
         >
-          {copied ? 'הועתק!' : 'העתק קישור'}
+          {copied ? 'הועתק!' : 'העתק'}
         </Button>
         <Button
           variant="success"

@@ -46,7 +46,7 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 | `PageHeader`                                           | Title row of a screen outside the wizard: `title` as `h1`, `subtitle`, `onBack` (a "חזרה" `IconButton` before the title) and `action` at the end of the row.                                                                                             |
 | `NotFound`                                             | A missing-item screen: `message` in an `EmptyState` and a "לדף הבית" button (`onHome`), named apart from the header's "חזרה לדף הבית".                                                                                                                   |
 | `WhatsAppPreview`                                      | The generated WhatsApp text in a `<pre>` with a "ערוך טקסט" pencil, an inline textarea with "אשר"/"בטל", and "חזור לטקסט המקורי" while `isCustomized`. State stays in the screen.                                                                        |
-| `ShareBar`                                             | A `BottomBar` with "העתק לוואצאפ" (turns into "הועתק!" for 2.5s) and the wider "שלח בוואצאפ" (opens wa.me); takes the final `text`; `disabled` while there is nothing to share.                                                                          |
+| `ShareBar`                                             | A `BottomBar` with "העתק" (turns into "הועתק!" for 2.5s, or an error toast when the phone refuses) and the wider "שלח בוואצאפ" (opens wa.me); takes the final `text`; `disabled` while there is nothing to share.                                        |
 | `Modal`                                                | `title`, `footer` (the actions, always in view under the scrolling body) and `size`, by the rule [below](#how-tall).                                                                                                                                     |
 | `ConfirmDialog`, `Spinner`, `TimePicker`, `DragHandle` | `TimePicker` takes a `label` for its accessible name and `invalid` for the red border of a failed field; `DragHandle` is a 44px grip icon. As in [ARCHITECTURE](ARCHITECTURE.md#ui-rules).                                                               |
 
@@ -71,12 +71,16 @@ Heights use `dvh`, and the viewport's `interactive-widget=resizes-content` shrin
 - Where the keyboard is laid over the page instead of shrinking it (iOS Safari, some in-app browsers), and the browser hasn't scrolled the field clear by itself, the hook sets `--keyboard` to the covered height. Pages get that much more to scroll and modals end above it, so anything `fixed` that holds a field takes `bottom-[var(--keyboard)]` instead of `bottom-0`.
 - The scroll is instant: it lands together with the browser's own resize, so there is no motion to reduce.
 
+- A tap that opens a field puts the cursor in it: `autoFocus` on the field (`ReviewItemRow`, `WhatsAppPreview`, the new group). Phones raise the keyboard only for a focus inside the tap itself, so never one from a timer. A field that is also there when its screen opens (Step 2's duration, a manual quote) takes the cursor only after a tap on the control that shows it. A screen or sheet with several things to do (the timing sheet, the standby title and note, a search) opens without the keyboard.
+
 ## Motion
 
 Motion shows that something happened: quick, not instant, and never on a screen that is only being read. The rest stays subtle: color and a 0.98 press scale on buttons, the 0.18s `animate-fadein` (opacity only) on screens and modals, the progress bar's width.
 
 - **A deleted row** (`exit` on `ListRow`, timed in `useRowMotion`) turns red and holds still for a moment, slides out to the left and closes up, about half a second in all. The item is deleted at once; `useLeavingItems` only keeps its row in place, untappable, until it has left. Where another row takes the same spot, as in "לוח השמירה האחרון", the spot keeps its height and the next row rises into it with a blue tint, so two lists with the same name still read as two.
 - **A shuffle** (`useShuffleMotion` in Step 3) moves each row from its old place to the new one in 0.45s. Every row also sways sideways on the way, so a shuffle that lands on the same order still shows. Starting a drag ends it.
+
+- **A tap whose result may look the same** (another random quote that lands on the same one) gives what it acted on a short blue glow, `flash()`.
 
 These run on the Web Animations API through `play()` (`src/shared/ui/motion.ts`), which ends at once where there is none, as in jsdom. A row leaving or opening is the only thing that animates its size. Never put a transform or a filled-forwards animation on a screen: it would pin the screen's fixed bars and modals to the page instead of the viewport.
 

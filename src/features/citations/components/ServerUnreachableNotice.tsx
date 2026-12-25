@@ -5,10 +5,11 @@ import Button from '../../../shared/ui/Button'
 interface Props {
   /** What the screen shows meanwhile, or could not fetch. */
   children: ReactNode
+  retrying: boolean
   onRetry: () => void
 }
 
-export default function ServerUnreachableNotice({ children, onRetry }: Props) {
+export default function ServerUnreachableNotice({ children, retrying, onRetry }: Props) {
   return (
     <div
       role="status"
@@ -16,7 +17,7 @@ export default function ServerUnreachableNotice({ children, onRetry }: Props) {
     >
       <CloudOff aria-hidden className="h-5 w-5 shrink-0 text-danger-text" />
       <p className="flex-1 text-sm text-danger-text">{children}</p>
-      <Button variant="ghost" onClick={onRetry} className="!text-danger-text">
+      <Button variant="ghost" loading={retrying} onClick={onRetry} className="!text-danger-text">
         נסה שוב
       </Button>
     </div>

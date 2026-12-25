@@ -57,6 +57,7 @@ export default function CreateGroupModal({ onCreated, onCancel }: Props) {
         }}
         placeholder="למשל: מחלקה א'"
         error={error}
+        autoFocus
       />
     </Modal>
   )

@@ -141,7 +141,7 @@ describe('Full single-station schedule creation', () => {
     await runFullWizard(user)
 
     await waitFor(() => {
-      expect(screen.getByText(/העתק לוואצאפ/)).toBeTruthy()
+      expect(screen.getByText(/העתק/)).toBeTruthy()
     })
     expect(screen.getByText(/שלח בוואצאפ/)).toBeTruthy()
   })

@@ -320,7 +320,7 @@ test('the guest link can be copied and sent on WhatsApp', async ({ page, user })
   await page.getByRole('button', { name: 'שיתוף' }).click()
   const guests = page.getByRole('region', { name: 'טופס לאורחים' })
 
-  await guests.getByRole('button', { name: 'העתק קישור' }).click()
+  await guests.getByRole('button', { name: 'העתק' }).click()
   await expect(guests.getByRole('button', { name: 'הועתק!' })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(guestUrl)
 
