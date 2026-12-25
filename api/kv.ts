@@ -4,7 +4,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 export const config = { runtime: "edge" };
 
 // Never the unprefixed KV_REST_API_* names: on Vercel they can belong to another, archived store.
-const kv = new Redis({
+export const kv = new Redis({
   url: process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_URL!,
   token: process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN!,
 });
@@ -405,17 +405,17 @@ async function handleGroupGetMembers(
 // A collection is reached only by its link token: Redis keys hold the token's SHA-256, never the
 // token, so neither a username nor a read of the keys opens one.
 
-const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const MAX_COLLECTION_WRITES = 500;
 
-interface SharedCitation {
+export interface SharedCitation {
   id: string;
   text: string;
   author: string;
   createdByUsername: string;
 }
 
-function newToken(): string {
+export function newToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
@@ -423,7 +423,7 @@ function newToken(): string {
     .replace(/=+$/, "");
 }
 
-async function collectionKeys(token: string) {
+export async function collectionKeys(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return {
@@ -450,7 +450,7 @@ function collectionReply(
   };
 }
 
-function parseUpsert(value: unknown): Omit<SharedCitation, "createdByUsername"> | null {
+export function parseUpsert(value: unknown): Omit<SharedCitation, "createdByUsername"> | null {
   if (typeof value !== "object" || value === null) return null;
   const { id, text, author } = value as Record<string, unknown>;
   if (typeof id !== "string" || !id || id.length > 128) return null;
