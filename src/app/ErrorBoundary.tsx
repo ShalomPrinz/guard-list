@@ -20,7 +20,8 @@ export default class ErrorBoundary extends React.Component<React.PropsWithChildr
       message: error.message,
       stack: error.stack ?? '',
       componentStack: info.componentStack ?? '',
-      url: window.location.href,
+      // Without the hash: in a join link it holds the token that opens the collection.
+      url: window.location.origin + window.location.pathname,
       timestamp: new Date().toISOString(),
     }
     void backupErrorReport(report)

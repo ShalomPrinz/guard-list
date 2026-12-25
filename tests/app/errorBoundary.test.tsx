@@ -81,6 +81,21 @@ describe('ErrorBoundary', () => {
   })
 })
 
+describe('the error report', () => {
+  it('leaves the join link’s token out', () => {
+    window.history.replaceState(null, '', `/join#${'a'.repeat(43)}`)
+    render(
+      <ErrorBoundary>
+        <ThrowingChild shouldThrow={true} />
+      </ErrorBoundary>,
+    )
+    const [, report] = vi.mocked(kvSet).mock.calls[0]
+    expect(report).toMatchObject({ url: `${window.location.origin}/join` })
+    expect(JSON.stringify(report)).not.toContain('a'.repeat(43))
+    window.history.replaceState(null, '', '/')
+  })
+})
+
 // ─── ErrorScreen Tests ─────────────────────────────────────────────────────────
 
 describe('ErrorScreen', () => {
