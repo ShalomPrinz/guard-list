@@ -32,7 +32,7 @@
 
 ## Shared citation collections
 
-A collection is opened only by its link token, 43 base64url characters the server makes. Its keys are `col:{sha256(token)}:meta`, `:members` (hash username → joinedAt) and `:citations` (hash id → `{id, text, author, createdByUsername}`), so the token itself is never stored and a username alone opens nothing.
+A collection is opened only by its link token, 43 base64url characters the server makes. Its keys are `col:{sha256(token)}:meta`, `:members` (hash username → joinedAt) and `:citations` (hash id → `{id, text, author, createdByUsername}`), so no collection key holds the token and a username alone opens nothing. The one stored token is a moved group's, at `group:{groupId}:collection` (`collectionMigrate`, below).
 
 - `collectionCreate` answers `{token}` with the caller as the only member. `collectionJoin {token}` adds the caller (404 for an unknown token) and answers like a sync.
 - `collectionSync {token, upserts?, deletes?}` is the one call a sync needs: members only (403), at most 500 changes (400). The server stamps `createdByUsername` with the caller and stores no other field; a change to someone else's citation is skipped and listed in `rejected`. Answer: `{citations, members, rejected}`, members in join order.
