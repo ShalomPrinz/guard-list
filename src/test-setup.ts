@@ -6,8 +6,8 @@ import { createLocalStorageMock } from './shared/testing/localStorageMock'
 // Mock cloudStorage globally so no test ever makes a real network call.
 vi.mock('./services/cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
-  kvSet: vi.fn().mockResolvedValue(undefined),
-  kvDel: vi.fn().mockResolvedValue(undefined),
+  kvSet: vi.fn().mockResolvedValue(true),
+  kvDel: vi.fn().mockResolvedValue(true),
   kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvMGet: vi.fn((keys: string[]) => Promise.resolve(keys.map(() => null))),
   kvList: vi.fn().mockResolvedValue([]),

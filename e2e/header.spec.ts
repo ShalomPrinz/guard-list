@@ -63,6 +63,48 @@ test.describe('cloud backup menu', () => {
     expect(await kv.get(`${user}:schedules:g1:s1`)).toEqual(s)
   })
 
+  test('"שמור לענן" says it failed when the server refuses an item, and a second tap sends only that item', async ({
+    page,
+    kv,
+  }) => {
+    const user = await signInNow(page, kv)
+    const g1 = group('צוות', ['אורי'], 'g1')
+    const g2 = group('משמרת', ['דנה'], 'g2')
+    await seed(page, { groups: [g1, g2] })
+    await waitForStartupSync(page)
+
+    // The real handler answers 429 to a throttled IP, as it does past 60 calls a minute.
+    let throttle = true
+    const writes: string[] = []
+    await page.route('**/api/kv', async (route) => {
+      const body = route.request().postDataJSON() as { action?: string; key?: string } | null
+      if (body?.action === 'set' && body.key) writes.push(body.key)
+      const refuse = throttle && body?.key === `${user}:groups:g2`
+      if (refuse) throttle = false
+      await route.continue(
+        refuse ? { headers: { ...route.request().headers(), 'x-forwarded-for': 'throttled' } } : {},
+      )
+    })
+
+    await page.getByRole('button', { name: 'גיבוי ענן' }).click()
+    const save = backupMenu(page).getByRole('button', { name: 'שמור לענן' })
+    await save.click()
+    await expect(backupMenu(page).getByRole('alert')).toHaveText(
+      'השמירה נכשלה — חלק מהנתונים לא נשמרו בענן. לחץ שוב על "שמור לענן" כדי לנסות שוב.',
+    )
+    await expect(backupMenu(page).getByText('הנתונים נשמרו')).toHaveCount(0)
+    expect(await kv.get(`${user}:groups:g1`)).toEqual(g1)
+    expect(await kv.get(`${user}:groups:g2`)).toBeNull()
+
+    await expect(save).toBeEnabled()
+    writes.length = 0
+    await save.click()
+    await expect(backupMenu(page).getByText('הנתונים נשמרו')).toBeVisible()
+    await expect(backupMenu(page).getByRole('alert')).toHaveCount(0)
+    expect(writes).toEqual([`${user}:groups:g2`])
+    expect(await kv.get(`${user}:groups:g2`)).toEqual(g2)
+  })
+
   test('"סנכרן מהענן" brings in backed-up groups missing on this device', async ({ page, kv }) => {
     const user = await signInNow(page, kv)
     await page.goto('/')

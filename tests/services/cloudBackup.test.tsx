@@ -17,8 +17,8 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
-    kvClearUserData: vi.fn().mockResolvedValue(undefined),
-    kvDel: vi.fn().mockResolvedValue(undefined),
+    kvClearUserData: vi.fn().mockResolvedValue(true),
+    kvDel: vi.fn().mockResolvedValue(true),
     kvGetNoBackup: vi.fn().mockResolvedValue(false),
     kvGetBackupSuspension: vi.fn().mockResolvedValue(null),
     kvSetBackupSuspension: vi.fn().mockResolvedValue(undefined),
@@ -27,8 +27,8 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
 })
 
 vi.mock('@/services/syncFromCloud', () => ({
-  syncFromCloud: vi.fn().mockResolvedValue(undefined),
-  pushLocalToCloud: vi.fn().mockResolvedValue(undefined),
+  syncFromCloud: vi.fn().mockResolvedValue(true),
+  pushLocalToCloud: vi.fn().mockResolvedValue([]),
 }))
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -164,6 +164,85 @@ describe('Cloud Backup Modal', () => {
       expect(screen.getByRole('status')).toBeTruthy()
     },
   )
+
+  it('"שמור לענן" says it failed when some items did not go through, and a second tap resends only those', async () => {
+    const user = userEvent.setup()
+    const push = vi.mocked(syncFromCloudModule.pushLocalToCloud)
+    push.mockResolvedValueOnce(['group:g2', 'theme'])
+    renderHeader()
+    await user.click(screen.getByLabelText('גיבוי ענן'))
+    await user.click(screen.getByRole('button', { name: 'שמור לענן' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(
+      'השמירה נכשלה — חלק מהנתונים לא נשמרו בענן. לחץ שוב על "שמור לענן" כדי לנסות שוב.',
+    )
+    expect(screen.queryByText('הנתונים נשמרו')).toBeNull()
+    expect(push).toHaveBeenLastCalledWith(undefined)
+
+    const button = screen.getByRole('button', { name: 'שמור לענן' })
+    expect(button).toHaveProperty('disabled', false)
+    await user.click(button)
+    expect(await screen.findByText('הנתונים נשמרו')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(push).toHaveBeenLastCalledWith(['group:g2', 'theme'])
+
+    // Once all went through, the next tap sends everything again.
+    await user.click(screen.getByRole('button', { name: 'שמור לענן' }))
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(3))
+    expect(push).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('"סנכרן מהענן" says it failed when part of the cloud gave no answer', async () => {
+    const user = userEvent.setup()
+    vi.mocked(syncFromCloudModule.syncFromCloud).mockResolvedValueOnce(false)
+    renderHeader()
+    await user.click(screen.getByLabelText('גיבוי ענן'))
+    await user.click(screen.getByRole('button', { name: 'סנכרן מהענן' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'הסנכרון נכשל — חלק מהנתונים לא נטענו מהענן. לחץ שוב על "סנכרן מהענן" כדי לנסות שוב.',
+    )
+    expect(screen.queryByText('הסנכרון הושלם')).toBeNull()
+    expect(screen.getByRole('button', { name: 'סנכרן מהענן' })).toHaveProperty('disabled', false)
+  })
+
+  it('"הסר גיבוי" says it failed and keeps backup on when the server did not clear it', async () => {
+    const user = userEvent.setup()
+    vi.mocked(cloudStorage.kvClearUserData).mockResolvedValueOnce(false)
+    renderHeader()
+    await user.click(screen.getByLabelText('גיבוי ענן'))
+    await user.click(screen.getByRole('button', { name: 'הסר גיבוי' }))
+    await user.click(screen.getByRole('button', { name: 'מחיקה' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'הסרת הגיבוי נכשלה — הנתונים עדיין בענן. לחץ שוב על "הסר גיבוי" כדי לנסות שוב.',
+    )
+    expect(localStorage.getItem('noBackup')).toBeNull()
+    expect(vi.mocked(cloudStorage.kvSetBackupSuspension)).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'שמור לענן' })).toHaveProperty('disabled', false)
+  })
+
+  it('"חדש גיבוי" stays open with a failure when the upload fails, and a retry resends only what failed', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('noBackup', '1')
+    const push = vi.mocked(syncFromCloudModule.pushLocalToCloud)
+    push.mockResolvedValueOnce(['schedule:s1'])
+    renderHeader()
+    await user.click(screen.getByLabelText('גיבוי ענן'))
+    await user.click(await screen.findByRole('button', { name: 'חדש גיבוי' }))
+    await user.click(screen.getByText('הפעל'))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'חידוש הגיבוי נכשל. לחץ שוב על "חדש גיבוי" כדי לנסות שוב.',
+    )
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'חדש גיבוי' }))
+    await user.click(screen.getByText('הפעל'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(push).toHaveBeenLastCalledWith(['schedule:s1'])
+  })
 
   it('"סנכרן מהענן" and "שמור לענן" are disabled when noBackup is set', async () => {
     const user = userEvent.setup()

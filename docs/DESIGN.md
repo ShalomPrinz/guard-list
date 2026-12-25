@@ -14,7 +14,7 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 | `fg`, `fg-muted`                          | Main and secondary text                                 |
 | `accent`, `accent-soft`, `accent-text`    | The one accent (blue): primary actions, icons, progress |
 | `success`, `success-soft`, `success-text` | WhatsApp and done states only                           |
-| `danger`, `danger-soft`, `danger-text`    | Delete and other destructive actions only               |
+| `danger`, `danger-soft`, `danger-text`    | Delete and other destructive actions, failure notices   |
 | `warning`, `warning-soft`, `warning-text` | Warnings only                                           |
 
 `-soft` is a tinted background and `-text` the readable text color on it or on `surface`.

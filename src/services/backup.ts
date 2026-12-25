@@ -22,39 +22,39 @@ import {
 
 /** Per-entity KV backup writes. Key names live here; callers never see them. */
 
-export function backupGroup(group: Group): Promise<void> {
+export function backupGroup(group: Group): Promise<boolean> {
   return kvSet('groups:' + group.id, group)
 }
 
-export function removeGroupBackup(id: string): Promise<void> {
+export function removeGroupBackup(id: string): Promise<boolean> {
   return kvDel('groups:' + id)
 }
 
-export function backupStationConfig(config: StationConfig): Promise<void> {
+export function backupStationConfig(config: StationConfig): Promise<boolean> {
   return kvSet('stationConfigs:' + config.id, config)
 }
 
-export function backupSchedule(schedule: Schedule): Promise<void> {
+export function backupSchedule(schedule: Schedule): Promise<boolean> {
   return kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
 }
 
-export function removeScheduleBackup(groupId: string, id: string): Promise<void> {
+export function removeScheduleBackup(groupId: string, id: string): Promise<boolean> {
   return kvDel('schedules:' + groupId + ':' + id)
 }
 
-export function backupCitation(citation: Citation): Promise<void> {
+export function backupCitation(citation: Citation): Promise<boolean> {
   return kvSet('citations:' + citation.id, citation)
 }
 
-export function removeCitationBackup(id: string): Promise<void> {
+export function removeCitationBackup(id: string): Promise<boolean> {
   return kvDel('citations:' + id)
 }
 
-export function backupParticipantStats(name: string, stats: ParticipantStats): Promise<void> {
+export function backupParticipantStats(name: string, stats: ParticipantStats): Promise<boolean> {
   return kvSet('statistics:' + name, stats)
 }
 
-export function removeParticipantStatsBackup(name: string): Promise<void> {
+export function removeParticipantStatsBackup(name: string): Promise<boolean> {
   return kvDel('statistics:' + name)
 }
 
@@ -63,15 +63,16 @@ export function removeAllParticipantStatsBackups(): Promise<void> {
   return kvDelAll('statistics:')
 }
 
-export function backupTheme(theme: 'dark' | 'light'): Promise<void> {
+export function backupTheme(theme: 'dark' | 'light'): Promise<boolean> {
   return kvSet('prefs:global', { theme })
 }
 
-export function backupErrorReport(report: AppErrorReport): Promise<void> {
+export function backupErrorReport(report: AppErrorReport): Promise<boolean> {
   return kvSet(`errors:${Date.now()}`, report)
 }
 
-// Restore reads: each returns the backups whose id is not in the local set, batch-read in one kvMGet.
+// Restore reads: each returns the backups whose id is not in the local set, batch-read in one kvMGet,
+// and throws KvUnreachableError when the server gives no answer.
 
 async function readMissingBackups<T>(
   prefix: string,
@@ -127,12 +128,12 @@ export function isNoBackupSet(): Promise<boolean> {
 }
 
 /** Deletes every cloud key of the user and sets the durable noBackup flag. */
-export function removeAllBackup(): Promise<void> {
+export function removeAllBackup(): Promise<boolean> {
   return kvClearUserData()
 }
 
 /** Removes the durable noBackup flag from the cloud. */
-export function clearNoBackupFlag(): Promise<void> {
+export function clearNoBackupFlag(): Promise<boolean> {
   return kvDel('prefs:noBackup')
 }
 

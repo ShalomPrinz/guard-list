@@ -17,8 +17,8 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
-    kvClearUserData: vi.fn().mockResolvedValue(undefined),
-    kvDel: vi.fn().mockResolvedValue(undefined),
+    kvClearUserData: vi.fn().mockResolvedValue(true),
+    kvDel: vi.fn().mockResolvedValue(true),
     kvGetNoBackup: vi.fn().mockResolvedValue(false),
     kvGetBackupSuspension: vi.fn().mockResolvedValue(null),
     kvSetBackupSuspension: vi.fn().mockResolvedValue(undefined),
@@ -27,8 +27,8 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
 })
 
 vi.mock('@/services/syncFromCloud', () => ({
-  syncFromCloud: vi.fn().mockResolvedValue(undefined),
-  pushLocalToCloud: vi.fn().mockResolvedValue(undefined),
+  syncFromCloud: vi.fn().mockResolvedValue(true),
+  pushLocalToCloud: vi.fn().mockResolvedValue([]),
 }))
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -169,6 +169,7 @@ describe('Cloud Backup Suspension', () => {
     let noBackupAtPush: string | null = 'unset'
     vi.mocked(syncFromCloudModule.pushLocalToCloud).mockImplementation(async () => {
       noBackupAtPush = localStorage.getItem('noBackup')
+      return []
     })
 
     renderHeader()
