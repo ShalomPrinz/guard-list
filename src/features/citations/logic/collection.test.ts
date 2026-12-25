@@ -25,6 +25,7 @@ const cached = (id: string, by = 'dana', text = id): Citation => ({
   ...remote(id, by, text),
   usedInListIds: [],
 })
+const answer = (citations: SharedCitation[], members = ['dana', 'avi']) => ({ citations, members })
 
 describe('join link', () => {
   it('round-trips the token through the part of the link the server never sees', () => {
@@ -108,7 +109,7 @@ describe('applyCollectionReply', () => {
     const next = applyCollectionReply(
       { citations: [], shared, deletedIds: [] },
       NONE,
-      [remote('t1', 'avi', 'new'), remote('t2', 'avi')],
+      answer([remote('t1', 'avi', 'new'), remote('t2', 'avi')]),
       'dana',
     )
     expect(next.shared).toEqual([
@@ -122,7 +123,7 @@ describe('applyCollectionReply', () => {
     const next = applyCollectionReply(
       { citations: [own('a')], shared: [cached('a')], deletedIds: [] },
       NONE,
-      [],
+      answer([]),
       'dana',
     )
     expect(next.citations).toEqual([own('a')])
@@ -133,7 +134,7 @@ describe('applyCollectionReply', () => {
     const next = applyCollectionReply(
       { citations: [], shared: [], deletedIds: ['deleted'] },
       NONE,
-      [remote('lost'), remote('deleted')],
+      answer([remote('lost'), remote('deleted')]),
       'Dana',
     )
     expect(next.citations).toEqual([own('lost', 'lost', { createdByUsername: 'Dana' })])
@@ -146,7 +147,7 @@ describe('applyCollectionReply', () => {
       shared: [cached('a', 'dana', 'v1'), cached('b', 'dana', 'v1')],
       deletedIds: [],
     }
-    const reply = [remote('a', 'dana', 'v2'), remote('b', 'dana', 'other')]
+    const reply = answer([remote('a', 'dana', 'v2'), remote('b', 'dana', 'other')])
     const next = applyCollectionReply(data, NONE, reply, 'dana')
     expect(next.citations.map((c) => c.text)).toEqual(['v2', 'mine'])
     expect(next.citations[0].usedInListIds).toEqual(['s1'])
@@ -157,7 +158,7 @@ describe('applyCollectionReply', () => {
     const next = applyCollectionReply(
       { citations: [own('a', 'v3')], shared: [cached('a', 'dana', 'v1')], deletedIds: [] },
       sent,
-      [remote('a', 'dana', 'v2')],
+      answer([remote('a', 'dana', 'v2')]),
       'dana',
     )
     expect(next.citations[0].text).toBe('v3')
@@ -173,11 +174,22 @@ describe('applyCollectionReply', () => {
         deletedIds: [],
       },
       NONE,
-      [remote('t1', 'avi')],
+      answer([remote('t1', 'avi')]),
       'dana',
     )
     expect(next.citations.map((c) => c.id)).toEqual(['n1'])
     expect(next.shared[0].usedInListIds).toEqual(['s1'])
+  })
+
+  it("keeps an old group's copies whose creator's phone has not moved, though the server has some of theirs", () => {
+    const copy = (id: string) => own(id, id, { createdByUsername: 'Avi' })
+    const next = applyCollectionReply(
+      { citations: [copy('backedUp'), copy('newer')], shared: [], deletedIds: [] },
+      NONE,
+      answer([remote('backedUp', 'avi')], ['dana']),
+      'dana',
+    )
+    expect(next.citations.map((c) => c.id)).toEqual(['newer'])
   })
 })
 
