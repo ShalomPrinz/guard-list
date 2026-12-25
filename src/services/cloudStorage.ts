@@ -16,13 +16,13 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest) and kvDelAll, whose
- * caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
+ * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest), kvCollection* and kvDelAll,
+ * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
  */
 
-import type { Citation, GuestCitationSubmission } from '../shared/types'
+import type { Citation, GuestCitationSubmission, SharedCitation } from '../shared/types'
 import { getUsername } from './userStorage'
 
 export const isKvAvailable: boolean = true
@@ -437,4 +437,62 @@ export async function kvSetBackupSuspension(until: number): Promise<void> {
  */
 export async function kvClearBackupSuspension(): Promise<void> {
   await kvDel('backupSuspendedUntil')
+}
+
+// Shared citation collections
+
+export interface CollectionChanges {
+  upserts: { id: string; text: string; author: string }[]
+  deletes: string[]
+}
+
+export interface CollectionReply {
+  citations: SharedCitation[]
+  members: string[]
+}
+
+/** Null only for `refusedStatus`; any other failure is no answer, so a caller never acts on it as a refusal. */
+async function callCollection<T>(
+  body: Record<string, unknown>,
+  refusedStatus?: number,
+): Promise<T | null> {
+  const username = getUsername()
+  if (!username) throw new KvUnreachableError('no username set')
+  try {
+    return (await callKv({ ...body, username }, KV_SCREEN_TIMEOUT_MS)) as T
+  } catch (e) {
+    if (e instanceof KvHttpError && e.status === refusedStatus) return null
+    throw new KvUnreachableError(String(e))
+  }
+}
+
+/** Creates a collection with the caller as its only member; resolves its link token. */
+export async function kvCollectionCreate(): Promise<string> {
+  return (await callCollection<{ token: string }>({ action: 'collectionCreate' }))!.token
+}
+
+/** Null when no collection has this token. Joining again is harmless. */
+export function kvCollectionJoin(token: string): Promise<CollectionReply | null> {
+  return callCollection({ action: 'collectionJoin', token }, 404)
+}
+
+/** Sends the caller's changes and reads the whole collection; null when the caller is not a member. */
+export function kvCollectionSync(
+  token: string,
+  changes: CollectionChanges,
+): Promise<CollectionReply | null> {
+  return callCollection({ action: 'collectionSync', token, ...changes }, 403)
+}
+
+export async function kvCollectionLeave(token: string): Promise<void> {
+  await callCollection({ action: 'collectionLeave', token })
+}
+
+/** The token of the one collection an old sharing group moves to; null when the caller is not in that group. */
+export async function kvCollectionMigrate(groupId: string): Promise<string | null> {
+  const reply = await callCollection<{ token: string }>(
+    { action: 'collectionMigrate', groupId },
+    403,
+  )
+  return reply?.token ?? null
 }

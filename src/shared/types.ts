@@ -85,6 +85,22 @@ export interface GroupInvitation {
   sentAt: number
 }
 
+/** A citation as a shared collection's server holds it. */
+export interface SharedCitation {
+  id: string
+  text: string
+  author: string
+  createdByUsername: string
+}
+
+/** The shared citation collection this phone is in. The token opens it, so it never leaves the phone except in the join link. */
+export interface SharedCollection {
+  token: string
+  members: string[] // usernames in join order, including self
+  syncedAt: number | null // last answer from the server; null = none yet
+  groupId?: string // the old sharing group it was moved from
+}
+
 // ─── Error Reporting ──────────────────────────────────────────────────────────
 
 export interface AppErrorReport {

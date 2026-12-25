@@ -1,6 +1,7 @@
 import type { Citation } from '../../../shared/types'
 import { backupCitation, removeCitationBackup } from '../../../services/backup'
 import { getLocalGroup, appendToDeleteLog } from './citationShare'
+import { logCollectionDelete, markSharedCitationUsed } from './collection'
 import { getUsername } from '../../../services/userStorage'
 import { notifyStorageChange } from '../../../shared/store/store'
 
@@ -44,6 +45,7 @@ export function deleteCitation(id: string, storage: Storage = window.localStorag
   if (getLocalGroup(storage) !== null) {
     appendToDeleteLog(id, storage)
   }
+  logCollectionDelete(id, storage)
   saveCitations(
     getCitations(storage).filter((c) => c.id !== id),
     storage,
@@ -67,7 +69,8 @@ export function markCitationUsed(
 ): void {
   const citations = getCitations(storage)
   const idx = citations.findIndex((c) => c.id === id)
-  if (idx >= 0 && !citations[idx].usedInListIds.includes(scheduleId)) {
+  if (idx < 0) return markSharedCitationUsed(id, scheduleId, storage)
+  if (!citations[idx].usedInListIds.includes(scheduleId)) {
     citations[idx] = {
       ...citations[idx],
       usedInListIds: [...citations[idx].usedInListIds, scheduleId],

@@ -11,7 +11,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 
 ## localStorage keys
 
-`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group`, `share:groupInvitation`, `share:outgoingInvitation`, `share:deleteLog`, and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
+`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group`, `share:groupInvitation`, `share:outgoingInvitation`, `share:deleteLog`, `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
 Wizard sessions, the short-list session, unite text and standby selections are memory only.
 
