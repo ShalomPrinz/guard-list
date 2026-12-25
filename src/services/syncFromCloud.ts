@@ -26,12 +26,10 @@ import {
   saveStatistics,
 } from '../features/statistics/storage/statistics'
 import { getTheme, saveTheme } from './theme'
-import {
-  getLocalGroup,
-  setLocalGroup,
-  mergeMemberCitations,
-} from '../features/citations/storage/citationShare'
-import { getCloudGroupId, getSharingGroupMembers, readGroupMemberCitations } from './sharing'
+import { getLocalGroup, setLocalGroup } from '../features/citations/storage/citationShare'
+import { getCollection } from '../features/citations/storage/collection'
+import { isMine } from '../features/citations/logic/collection'
+import { getCloudGroupId, getSharingGroupMembers } from './sharing'
 
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
@@ -102,7 +100,12 @@ export async function syncFromCloud(): Promise<boolean> {
   // Citations
   try {
     const missing = await readMissingCitationBackups(new Set(getCitations().map((c) => c.id)))
-    for (const citation of missing) upsertCitation(citation)
+    // The shared collection may have brought some, newer, since the read.
+    const local = new Set(getCitations().map((c) => c.id))
+    for (const citation of missing) {
+      // Backups of before the shared collection also hold others' citations; those come from it.
+      if (isMine(citation, getUsername()) && !local.has(citation.id)) upsertCitation(citation)
+    }
   } catch {
     ok = false
   }
@@ -131,36 +134,16 @@ export async function syncFromCloud(): Promise<boolean> {
     ok = false
   }
 
-  // Citation sharing: restore group membership from KV if localStorage is stale
-  // This handles the case where localStorage was wiped but the user is still in a group in KV.
-  // Without this, kvGroupJoin returns 400 "Already in a group" when accepting a new invitation.
+  // Citation sharing: a phone that lost its data finds its old group again, which then moves to its
+  // shared collection. The collection itself is not in the backup.
   try {
-    if (getLocalGroup() === null) {
+    const isSharing = () => getLocalGroup() !== null || getCollection() !== null
+    if (!isSharing()) {
       const groupId = await getCloudGroupId()
       if (groupId) {
         const members = await getSharingGroupMembers(groupId)
-        if (members !== null && members.length > 0) {
+        if (members !== null && members.length > 0 && !isSharing()) {
           setLocalGroup({ groupId, members, joinedAt: Date.now() })
-        }
-      }
-    }
-  } catch {
-    ok = false
-  }
-
-  // Citation sharing: sync all group member citations
-  try {
-    const group = getLocalGroup()
-    if (group !== null) {
-      const currentUser = getUsername()
-      const otherMembers = group.members.filter((m) => m !== currentUser)
-      for (const member of otherMembers) {
-        try {
-          const result = await readGroupMemberCitations(member)
-          if (result !== null) mergeMemberCitations(result)
-          // null means member may have left — skip silently, Sharing Center handles refresh
-        } catch {
-          ok = false
         }
       }
     }

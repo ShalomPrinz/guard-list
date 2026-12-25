@@ -79,12 +79,6 @@ export interface SharingGroup {
   joinedAt: number
 }
 
-export interface GroupInvitation {
-  groupId: string
-  fromUsername: string
-  sentAt: number
-}
-
 /** A citation as a shared collection's server holds it. */
 export interface SharedCitation {
   id: string

@@ -62,19 +62,17 @@ test.describe('guest inbox', () => {
     await visitor.getByRole('button', { name: 'שלח ציטוט' }).click()
     await expect(visitor.getByText('הציטוט נשלח בהצלחה!')).toBeVisible()
 
-    await page.goto('/sharing-center')
-    await page.getByRole('button', { name: 'לבחירת ציטוטים שהתקבלו מהטופס' }).click()
+    await page.goto('/citations')
+    await page.getByRole('button', { name: 'ציטוט אחד מאורח מחכה לך' }).click()
     const inbox = page.getByRole('dialog')
-    await expect(inbox.getByRole('heading', { name: 'ציטוטים ממבקרים' })).toBeVisible()
+    await expect(inbox.getByRole('heading', { name: 'ציטוטים מאורחים' })).toBeVisible()
     await expect(inbox.getByText('מי שמתמיד מצליח')).toBeVisible()
     await expect(inbox.getByText('— סבתא')).toBeVisible()
 
     await inbox.getByRole('button', { name: 'קבל', exact: true }).click()
     await inbox.getByRole('button', { name: 'אשר' }).click()
-    await expect(inbox.getByText('אין ציטוטים ממתינים')).toBeVisible()
-    await inbox.getByRole('button', { name: 'סגור' }).click()
+    await expect(inbox).toBeHidden()
 
-    await page.goto('/citations')
     await expect(page.getByRole('heading', { name: 'הציטוטים שלי' })).toBeVisible()
     await expect(page.getByText('מי שמתמיד מצליח')).toBeVisible()
     await expect(page.getByText('— סבתא')).toBeVisible()
@@ -97,8 +95,8 @@ test.describe('guest inbox', () => {
     ]
     for (const s of [rejected, ...kept]) await kv.put(`${user}:guestCitations:${s.id}`, s)
 
-    await page.goto('/sharing-center')
-    await page.getByRole('button', { name: 'לבחירת ציטוטים שהתקבלו מהטופס' }).click()
+    await page.goto('/citations')
+    await page.getByRole('button', { name: '3 ציטוטים מאורחים מחכים לך' }).click()
     const inbox = page.getByRole('dialog')
     await expect(inbox.getByText('ציטוט דחוי')).toBeVisible()
 
@@ -107,7 +105,7 @@ test.describe('guest inbox', () => {
     await expect.poll(() => kv.get(`${user}:guestCitations:g1`)).toBeNull()
 
     await inbox.getByRole('button', { name: 'קבל הכל' }).click()
-    await expect(inbox.getByText('אין ציטוטים ממתינים')).toBeVisible()
+    await expect(inbox).toBeHidden()
     for (const s of kept) {
       await expect.poll(() => kv.get(`${user}:guestCitations:${s.id}`)).toBeNull()
     }

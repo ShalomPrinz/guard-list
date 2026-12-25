@@ -30,6 +30,8 @@
 | `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix                                                                                                                                                                       |
 | `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
 
+`crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
+
 ## Shared citation collections
 
 A collection is opened only by its link token, 43 base64url characters the server makes. Its keys are `col:{sha256(token)}:meta`, `:members` (hash username → joinedAt) and `:citations` (hash id → `{id, text, author, createdByUsername}`), so no collection key holds the token and a username alone opens nothing. The one stored token is a moved group's, at `group:{groupId}:collection` (`collectionMigrate`, below).

@@ -24,13 +24,15 @@ export function tokenFromJoinHash(hash: string): string | null {
   return isCollectionToken(token) ? token : null
 }
 
-/** The server lowercases usernames, so compare them that way; a citation with no creator is the user's own. */
-export function isMine(citation: { createdByUsername?: string }, username: string | null): boolean {
+/** The server lowercases usernames, so compare them that way. */
+export function isSameUser(a: string, b: string): boolean {
   const normalize = (name: string) => name.trim().toLowerCase()
-  return (
-    !citation.createdByUsername ||
-    normalize(citation.createdByUsername) === normalize(username ?? '')
-  )
+  return normalize(a) === normalize(b)
+}
+
+/** A citation with no creator is the user's own. */
+export function isMine(citation: { createdByUsername?: string }, username: string | null): boolean {
+  return !citation.createdByUsername || isSameUser(citation.createdByUsername, username ?? '')
 }
 
 /** Whether the server would take it: one it refuses fails the whole batch, so such a citation stays on the phone. */

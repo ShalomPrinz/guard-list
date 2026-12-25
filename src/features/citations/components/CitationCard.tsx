@@ -1,5 +1,5 @@
 import { toast } from 'react-toastify'
-import { isOwnCitation } from '../logic/citationSections'
+import { isMine } from '../logic/collection'
 import type { Citation, Member } from '../../../shared/types'
 import WarriorLinkSelect from './WarriorLinkSelect'
 import { cn } from '../../../shared/ui/cn'
@@ -10,6 +10,8 @@ interface Props {
   selectionMode: boolean
   allMembers: Member[]
   linkedMemberId: string
+  /** Small print about this citation. */
+  note?: string
   onSelect: (citation: Citation) => void
   onEdit: (citation: Citation) => void
   onLinkChange: (citation: Citation, memberId: string) => void
@@ -21,11 +23,12 @@ export default function CitationCard({
   selectionMode,
   allMembers,
   linkedMemberId,
+  note,
   onSelect,
   onEdit,
   onLinkChange,
 }: Props) {
-  const canEditDelete = isOwnCitation(citation, currentUsername)
+  const canEditDelete = isMine(citation, currentUsername)
   const tappable = selectionMode || canEditDelete
   const canLink = !!citation.author && allMembers.length > 0
   return (
@@ -58,6 +61,7 @@ export default function CitationCard({
           </span>
         )}
       </div>
+      {note && <p className="px-4 pt-1 text-sm text-warning-text">{note}</p>}
       <div
         className={cn(
           'flex items-center justify-between gap-3 px-4',

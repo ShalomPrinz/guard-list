@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { getCitations } from '../../citations/storage/citations'
+import { getAllCitations } from '../../citations/storage/collection'
 import { getCitationAuthorLinks } from '../../citations/storage/citationAuthorLinks'
 import {
   autoAuthorOf,
@@ -45,12 +45,12 @@ export function useReviewCitation(session: WizardSession | null, groupMembers: M
   )
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(() => {
     if (!session?.citationId) return null
-    return getCitations().find((c) => c.id === session.citationId) ?? null
+    return getAllCitations().find((c) => c.id === session.citationId) ?? null
   })
   // Warrior linked to the current DB citation (random or collection mode)
   const [citationLinkedMemberId, setCitationLinkedMemberId] = useState<string>(() => {
     if (!session?.citationId) return ''
-    return linkedMemberId(getCitations().find((c) => c.id === session.citationId)?.author)
+    return linkedMemberId(getAllCitations().find((c) => c.id === session.citationId)?.author)
   })
   const [saveToCollection, setSaveToCollection] = useState(session?.saveToCollection ?? true)
   const [autoFormatAuthor, setAutoFormatAuthor] = useState(session?.autoFormatAuthor ?? true)
@@ -76,14 +76,14 @@ export function useReviewCitation(session: WizardSession | null, groupMembers: M
   function setCitationMode(mode: CitationMode) {
     setCitationModeState(mode)
     if (mode === 'random') {
-      setSelectedCitation(pickRandomCitation(getCitations()) ?? null)
+      setSelectedCitation(pickRandomCitation(getAllCitations()) ?? null)
     } else if (mode === 'collection') {
       setSelectedCitation(null)
     }
   }
 
   function rerollCitation() {
-    setSelectedCitation(pickRandomCitation(getCitations()) ?? null)
+    setSelectedCitation(pickRandomCitation(getAllCitations()) ?? null)
   }
 
   // Sync the warrior-link dropdown when the selected citation changes (reroll / collection pick)

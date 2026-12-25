@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { resetStatistics } from '../storage/statistics'
 import { useStatistics } from '../hooks/useStatistics'
-import { useCitationAuthorLinks, useCitations } from '../../citations/hooks/useCitationsStore'
+import { useAllCitations, useCitationAuthorLinks } from '../../citations/hooks/useCitationsStore'
 import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
 import { ChartColumn, History, Quote, RotateCcw } from 'lucide-react'
@@ -51,7 +51,7 @@ export default function StatisticsScreen() {
 
   // ── Citations tab data ─────────────────────────────────────────────────────
 
-  const allCitations = useCitations()
+  const allCitations = useAllCitations()
   const authorLinks = useCitationAuthorLinks()
   const allMembers = useGroups().flatMap((g) => g.members)
 

@@ -25,7 +25,6 @@ function renderCitations(initialPath = '/citations') {
         <Route path="/citations" element={<CitationsScreen />} />
         <Route path="/" element={<div>דף הבית</div>} />
         <Route path="/schedule/new/step4" element={<div>Step4</div>} />
-        <Route path="/sharing-center" element={<div>Sharing Center</div>} />
       </Routes>
     </MemoryRouter>,
   )

@@ -9,7 +9,7 @@ import { Redis, resetFakeRedis } from '../../../../e2e/server/fake-redis'
 import { createLocalStorageMock } from '../../../shared/testing/localStorageMock'
 import type { Citation } from '../../../shared/types'
 import { getCitations, deleteCitation, markCitationUsed, saveCitations } from './citations'
-import { getLocalGroup, setLocalGroup, setOutgoingInvitation } from './citationShare'
+import { getLocalGroup, setLocalGroup } from './citationShare'
 import { getAllCitations, getCollection, getCollectionCitations } from './collection'
 import {
   createCollection,
@@ -331,10 +331,8 @@ describe('moving an old sharing group', () => {
     await oldGroup('dana', 'avi')
     const copy = { ...cite('a1', 'avi'), usedInListIds: ['s1'] }
     const dana = memberPhone('dana', cite('d1', 'dana'), copy)
-    setOutgoingInvitation({ toUsername: 'noa', groupId: 'g1', sentAt: 1 })
     expect(await syncCollection()).toBe('synced')
     expect(getLocalGroup()).toBeNull()
-    expect(localStorage.getItem('share:outgoingInvitation')).toBeNull()
     // Avi hasn't moved yet, so Dana still has the old copy.
     expect(ids(getAllCitations())).toEqual(['a1', 'd1'])
     const link = token()
@@ -377,6 +375,41 @@ describe('moving an old sharing group', () => {
     expect(await leaveCollection()).toBe('left')
     expect(await redis.get('dana:share:groupId')).toBeNull()
     expect(ids(getCitations())).toEqual(['d1'])
+  })
+
+  it('leaves the old group too when the phone lost its data and came back by the link', async () => {
+    await oldGroup('dana', 'avi')
+    memberPhone('avi', cite('a1', 'avi'))
+    await syncCollection()
+    const link = token()
+    phone('dana')
+    expect(await joinCollection(link)).toBe('joined')
+    expect(await leaveCollection()).toBe('left')
+    expect(await redis.get('dana:share:groupId')).toBeNull()
+  })
+
+  it('loses no citation when the answers to the move and to its first sync get lost', async () => {
+    await oldGroup('dana', 'avi')
+    memberPhone('dana', cite('d1', 'dana'), cite('d2'), cite('a1', 'avi'))
+    // The server does what it was asked, but the phone never hears of it.
+    const loseAnswerTo = (action: string) => {
+      beforeAnswer = (body) => {
+        if (body.action === action) throw new TypeError('Failed to fetch')
+      }
+    }
+    loseAnswerTo('collectionMigrate')
+    expect(await syncCollection()).toBe('unreachable')
+    expect(getLocalGroup()).not.toBeNull()
+
+    loseAnswerTo('collectionSync')
+    expect(await syncCollection()).toBe('unreachable')
+    expect(getCollection()!.syncedAt).toBeNull()
+    expect(ids(getAllCitations())).toEqual(['a1', 'd1', 'd2'])
+
+    beforeAnswer = null
+    expect(await syncCollection()).toBe('synced')
+    expect(ids(getCollectionCitations())).toEqual(['d1', 'd2'])
+    expect(ids(getAllCitations())).toEqual(['a1', 'd1', 'd2'])
   })
 
   it('keeps a copy with no creator that another member claimed, without sending it again', async () => {

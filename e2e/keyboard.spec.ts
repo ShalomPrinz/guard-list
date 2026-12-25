@@ -209,11 +209,6 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await button(page, 'הוסף ציטוט')
     return page.getByLabel('מחבר', { exact: true })
   },
-  'sharing, invited username': async (page) => {
-    await open(page, '/sharing-center')
-    await button(page, 'הזמן חבר לשיתוף אוסף ציטוטים')
-    return page.getByLabel('שם המשתמש להזמנה')
-  },
   'guest page, text': async (page) => {
     await page.goto('/guest/someone')
     return page.getByLabel('טקסט הציטוט')

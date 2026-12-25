@@ -17,13 +17,15 @@ function makeCitation(id: string, overrides: Partial<Citation> = {}): Citation {
 }
 
 function renderCitations(storage: ReturnType<typeof createLocalStorageMock>) {
+  // The shared tab, in a collection: the one place that shows several creators.
+  const collection = { token: 'a'.repeat(43), members: ['alice', 'bob'], syncedAt: 1 }
+  storage.setItem('share:collection', JSON.stringify(collection))
   vi.stubGlobal('localStorage', storage)
   return render(
-    <MemoryRouter initialEntries={['/citations']}>
+    <MemoryRouter initialEntries={[{ pathname: '/citations', state: { tab: 'shared' } }]}>
       <Routes>
         <Route path="/citations" element={<CitationsScreen />} />
         <Route path="/" element={<div>דף הבית</div>} />
-        <Route path="/sharing-center" element={<div>Sharing Center</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -57,7 +59,7 @@ describe('Citations Sections by Creator', () => {
     expect(screen.getByText('bob')).toBeTruthy()
   })
 
-  it('renders current user section before other user sections', async () => {
+  it('renders other user sections before the current user, who has a tab of their own', async () => {
     const storage = createLocalStorageMock()
     storage.setItem('username', 'alice')
     const citations: Citation[] = [
@@ -72,10 +74,10 @@ describe('Citations Sections by Creator', () => {
     })
 
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
-    // "הציטוטים שלי" should appear before "bob" in the DOM
     const myIdx = headings.findIndex((t) => t === 'הציטוטים שלי')
     const bobIdx = headings.findIndex((t) => t === 'bob')
-    expect(myIdx).toBeLessThan(bobIdx)
+    expect(bobIdx).toBeGreaterThanOrEqual(0)
+    expect(bobIdx).toBeLessThan(myIdx)
   })
 
   it('shows "טען עוד ציטוטים" button only when section has more than 3 citations', async () => {

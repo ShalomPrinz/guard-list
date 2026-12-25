@@ -431,28 +431,6 @@ describe('StatisticsScreen tabs', () => {
   })
 })
 
-// ─── CitationsScreen: sharing (group model) ───────────────────────────────────
-
-describe('CitationsScreen sharing (group model)', () => {
-  it('does not show old 1-to-1 share panel UI', () => {
-    renderCitations()
-    // Old share panel buttons should be gone — replaced by Sharing Center screen
-    expect(screen.queryByText('שתף אוסף')).toBeNull()
-    expect(screen.queryByText('הפסק שיתוף')).toBeNull()
-    expect(screen.queryByText('בטל בקשה')).toBeNull()
-  })
-
-  it('shows sharing center button in non-selection mode', () => {
-    renderCitations()
-    expect(screen.getByRole('button', { name: /מרכז השיתוף/ })).toBeTruthy()
-  })
-
-  it('does not show sharing center button in selection mode', () => {
-    renderCitations('/citations', { selectionMode: true })
-    expect(screen.queryByRole('button', { name: /מרכז השיתוף/ })).toBeNull()
-  })
-})
-
 // ─── Citation author linkage storage ──────────────────────────────────────────
 
 describe('citationAuthorLinks storage', () => {

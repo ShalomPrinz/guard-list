@@ -1,158 +1,105 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { upsertCitation, deleteCitation } from '../storage/citations'
-import { saveCitationAuthorLink, clearCitationAuthorLink } from '../storage/citationAuthorLinks'
+import { toast } from 'react-toastify'
+import { Plus, Quote, Search, Users } from 'lucide-react'
 import { getUsername } from '../../../services/userStorage'
-import { useGroups } from '../../groups/hooks/useGroups'
-import { autoAuthorOf, fillAuthorFromWarrior, formatAuthorName } from '../logic/citations'
-import { linkedMemberIdAfterFormat, resolveLinkedMemberId } from '../logic/citationSections'
-import useSyncedCitations from '../hooks/useSyncedCitations'
-import { useCitationAuthorLinks } from '../hooks/useCitationsStore'
-import useCitationSections from '../hooks/useCitationSections'
-import CitationCard from '../components/CitationCard'
-import ServerUnreachableNotice from '../components/ServerUnreachableNotice'
-import CitationSection from '../components/CitationSection'
-import CitationEditModal, { type EditState } from '../components/CitationEditModal'
-import { Plus, Quote, Search, SearchX, Users } from 'lucide-react'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import EmptyState from '../../../shared/ui/EmptyState'
 import { inputClass } from '../../../shared/ui/Field'
 import PageHeader from '../../../shared/ui/PageHeader'
-import Spinner from '../../../shared/ui/Spinner'
-import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
+import { cn } from '../../../shared/ui/cn'
 import type { Citation, Member } from '../../../shared/types'
+import { useGroups } from '../../groups/hooks/useGroups'
+import CitationEditModal from '../components/CitationEditModal'
+import CitationList from '../components/CitationList'
+import GuestInboxModal from '../components/GuestInboxModal'
+import GuestInboxRow from '../components/GuestInboxRow'
+import ServerUnreachableNotice from '../components/ServerUnreachableNotice'
+import SharedCollectionStatus from '../components/SharedCollectionStatus'
+import ShareSheet from '../components/ShareSheet'
+import { useCitationEditor } from '../hooks/useCitationEditor'
+import { useAllCitations } from '../hooks/useCitationsStore'
+import { useGuestInbox } from '../hooks/useGuestInbox'
+import { useSharedCollection } from '../hooks/useSharedCollection'
+import { isMine, isShareable } from '../logic/collection'
+import { SERVER_UNREACHABLE_MESSAGE } from '../logic/sharing'
+
+type Tab = 'mine' | 'shared'
+
+const tabs = [
+  { value: 'mine' as const, label: 'שלי' },
+  { value: 'shared' as const, label: 'משותף' },
+]
+
+/** What other screens pass along: Step 4 picks a citation here, and a join lands on the shared tab. */
+export interface CitationsLocationState {
+  selectionMode?: boolean
+  tab?: Tab
+}
 
 export default function CitationsScreen() {
   const navigate = useNavigate()
-  const location = useLocation()
-  const selectionMode =
-    (location.state as { selectionMode?: boolean } | null)?.selectionMode ?? false
-
+  const state = useLocation().state as CitationsLocationState | null
+  const selectionMode = state?.selectionMode ?? false
   const currentUsername = getUsername()
 
-  // Declared before the sync hook so effect order (scroll, sync, section reset, observers) is unchanged
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [])
-
-  const { citations, syncStatus, retrySync } = useSyncedCitations()
+  const [tab, setTab] = useState<Tab>(state?.tab ?? 'mine')
   const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<EditState | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const { sections, getSectionVisible, loadMore, registerSentinel } = useCitationSections(
-    citations,
-    currentUsername,
-    search,
-  )
+  const [shareOpen, setShareOpen] = useState(false)
+  const [inboxOpen, setInboxOpen] = useState(false)
 
   const allMembers: Member[] = useGroups().flatMap((g) => g.members)
-  const authorLinks = useCitationAuthorLinks()
+  const editor = useCitationEditor(allMembers)
+  const shared = useSharedCollection()
+  const inbox = useGuestInbox(currentUsername ?? '', !selectionMode)
 
-  function handleInlineWarriorChange(citation: Citation, memberId: string) {
-    if (!citation.author) return
-    if (memberId) {
-      saveCitationAuthorLink(citation.author, memberId)
-    } else {
-      clearCitationAuthorLink(citation.author)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    void shared.sync()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening: the others' news
+  }, [])
+
+  const all = useAllCitations()
+  const inCollection = shared.collection !== null
+  const isSharing = inCollection || shared.awaitingMove
+  const own = all.filter((c) => isMine(c, currentUsername))
+  // Copies an old group left behind still show after it is gone.
+  const sharedList = all.filter((c) =>
+    isMine(c, currentUsername) ? isSharing && isShareable(c) : true,
+  )
+  const shown = tab === 'mine' ? own : sharedList
+  const offerSharing = tab === 'shared' && !isSharing
+
+  async function handleCreate() {
+    if ((await shared.create()) === 'unreachable') {
+      toast.error(SERVER_UNREACHABLE_MESSAGE)
+      return
     }
-  }
-
-  function memberName(memberId: string): string | undefined {
-    return allMembers.find((m) => m.id === memberId)?.name
-  }
-
-  function openEdit(citation: Citation) {
-    const linkedMemberId = resolveLinkedMemberId(authorLinks, citation.author)
-    setEditing({
-      id: citation.id,
-      text: citation.text,
-      author: citation.author,
-      linkedMemberId,
-      warriorPicked: false,
-      autoAuthor: autoAuthorOf(citation.author, memberName(linkedMemberId)),
-    })
-  }
-
-  function openNew() {
-    setEditing({
-      id: null,
-      text: '',
-      author: '',
-      linkedMemberId: '',
-      warriorPicked: false,
-      autoAuthor: '',
-    })
-  }
-
-  function handleSave() {
-    if (!editing) return
-    const text = editing.text.trim()
-    if (!text) return
-    const author = formatAuthorName(editing.author.trim())
-
-    if (editing.id === null) {
-      upsertCitation({
-        id: crypto.randomUUID(),
-        text,
-        author,
-        usedInListIds: [],
-        createdByUsername: currentUsername ?? undefined,
-      })
-    } else {
-      const existing = citations.find((c) => c.id === editing.id)
-      if (existing) {
-        upsertCitation({ ...existing, text, author })
-      }
-    }
-
-    // Save / clear warrior link for the (new) author string
-    if (author) {
-      if (editing.linkedMemberId) {
-        saveCitationAuthorLink(author, editing.linkedMemberId)
-      } else {
-        clearCitationAuthorLink(author)
-      }
-    }
-
-    setEditing(null)
-  }
-
-  function handleDelete(id: string) {
-    deleteCitation(id)
-    setConfirmDeleteId(null)
-    setEditing(null)
+    setTab('shared')
+    setShareOpen(true)
   }
 
   function handleSelect(citation: Citation) {
     navigate('/schedule/new/step4', { state: { selectedCitation: citation } })
   }
 
-  function handleWarriorChange(memberId: string) {
-    setEditing((prev) =>
-      prev
-        ? {
-            ...prev,
-            linkedMemberId: memberId,
-            warriorPicked: true,
-            ...fillAuthorFromWarrior(prev.author, prev.autoAuthor, memberName(memberId)),
-          }
-        : prev,
-    )
+  function emptyText(): string | null {
+    if (tab === 'mine') return 'אין ציטוטים עדיין.'
+    if (offerSharing) {
+      return selectionMode
+        ? 'אין לך אוסף משותף. אפשר להתחיל אחד מעמוד הציטוטים.'
+        : 'באוסף משותף כל החברים רואים את הציטוטים של כולם. כדי להצטרף לאוסף של חבר, בקש ממנו קישור.'
+    }
+    // Before the first answer there may be citations this phone doesn't have yet.
+    return shared.collection?.syncedAt ? 'האוסף עדיין ריק. מה שתוסיף יופיע אצל כולם.' : null
   }
 
-  function handleAuthorBlur() {
-    if (!editing) return
-    const formatted = formatAuthorName(editing.author)
-    const newLinkedMemberId = editing.warriorPicked
-      ? editing.linkedMemberId
-      : linkedMemberIdAfterFormat(authorLinks, editing.author, formatted, editing.linkedMemberId)
-    setEditing((prev) =>
-      prev ? { ...prev, author: formatted, linkedMemberId: newLinkedMemberId } : prev,
-    )
-  }
+  const empty = shown.length === 0 ? emptyText() : null
 
   return (
     <Screen>
@@ -164,110 +111,125 @@ export default function CitationsScreen() {
             <Button
               variant="ghost"
               icon={Users}
-              onClick={() => navigate('/sharing-center')}
+              onClick={() => setShareOpen(true)}
               className="-me-2 !text-accent-text"
             >
-              מרכז השיתוף
+              שיתוף
             </Button>
           )
         }
       />
 
-      <div className="relative mb-4">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-muted"
-        />
-        <input
-          type="search"
-          aria-label="חיפוש ציטוטים"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="חיפוש לפי טקסט או מחבר..."
-          className={cn(inputClass, 'pr-10')}
-        />
-      </div>
-
-      {syncStatus === 'syncing' && (
-        <p className="mb-2 flex items-center justify-center gap-2 text-sm text-fg-muted">
-          <Spinner />
-          מסנכרן ציטוטים...
-        </p>
+      {inbox.waiting.length > 0 && (
+        <GuestInboxRow count={inbox.waiting.length} onOpen={() => setInboxOpen(true)} />
       )}
-
-      {syncStatus === 'failed' && (
-        <ServerUnreachableNotice onRetry={retrySync}>
-          אין כרגע חיבור לשרת, ולכן ציטוטים חדשים מחברי הקבוצה לא יופיעו.
+      {/* The shared tab says it by itself */}
+      {inbox.failed && !(tab === 'shared' && shared.syncStatus === 'unreachable') && (
+        <ServerUnreachableNotice onRetry={() => void inbox.refresh()}>
+          אין כרגע חיבור לשרת, ולכן ציטוטים שאורחים שלחו לא יופיעו.
         </ServerUnreachableNotice>
       )}
 
-      {/* Citations list */}
-      {citations.length === 0 && syncStatus !== 'syncing' ? (
-        <EmptyState icon={Quote}>אין ציטוטים עדיין.</EmptyState>
-      ) : sections.length === 0 && search ? (
-        <EmptyState icon={SearchX}>אין תוצאות לחיפוש זה.</EmptyState>
-      ) : (
-        // Sectioned view (search filter applied per-section)
-        <div className="mb-4">
-          {sections.map(({ key: sectionKey, isMine, items: sectionItems }) => {
-            const visCount = getSectionVisible(sectionKey)
-            return (
-              <CitationSection
-                key={sectionKey}
-                label={isMine ? 'הציטוטים שלי' : sectionKey}
-                hasMore={sectionItems.length > visCount}
-                onSentinel={(el) => {
-                  registerSentinel(sectionKey, el)
-                }}
-                onLoadMore={() => loadMore(sectionKey)}
-              >
-                {sectionItems.slice(0, visCount).map((citation) => (
-                  <CitationCard
-                    key={citation.id}
-                    citation={citation}
-                    currentUsername={currentUsername}
-                    selectionMode={selectionMode}
-                    allMembers={allMembers}
-                    linkedMemberId={resolveLinkedMemberId(authorLinks, citation.author)}
-                    onSelect={handleSelect}
-                    onEdit={openEdit}
-                    onLinkChange={handleInlineWarriorChange}
-                  />
-                ))}
-              </CitationSection>
-            )
-          })}
+      <div className="mb-4">
+        <SegmentedControl label="אוסף" options={tabs} value={tab} onChange={setTab} />
+      </div>
+
+      {!(offerSharing && shown.length === 0) && (
+        <div className="relative mb-4">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-muted"
+          />
+          <input
+            type="search"
+            aria-label="חיפוש ציטוטים"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="חיפוש לפי טקסט או מחבר..."
+            className={cn(inputClass, 'pr-10')}
+          />
         </div>
       )}
 
-      {/* Add button (non-selection mode only) */}
-      {!selectionMode && (
-        <BottomBar>
-          <Button size="lg" icon={Plus} fullWidth onClick={openNew}>
-            הוסף ציטוט
-          </Button>
-        </BottomBar>
-      )}
+      {tab === 'shared' && isSharing && <SharedCollectionStatus shared={shared} />}
 
-      {/* Edit / Add modal */}
-      {editing !== null && (
-        <CitationEditModal
-          editing={editing}
+      {empty ? (
+        <EmptyState icon={tab === 'mine' ? Quote : Users}>{empty}</EmptyState>
+      ) : (
+        <CitationList
+          key={tab}
+          citations={shown}
+          search={search}
+          currentUsername={currentUsername}
+          sharing={inCollection}
+          selectionMode={selectionMode}
           allMembers={allMembers}
-          onChange={(patch) => setEditing((prev) => (prev ? { ...prev, ...patch } : prev))}
-          onWarriorChange={handleWarriorChange}
-          onAuthorBlur={handleAuthorBlur}
-          onDelete={() => setConfirmDeleteId(editing.id)}
-          onClose={() => setEditing(null)}
-          onSave={handleSave}
+          onSelect={handleSelect}
+          onEdit={editor.openEdit}
         />
       )}
 
-      {/* Delete confirmation */}
+      {!selectionMode && (
+        <BottomBar>
+          {offerSharing ? (
+            <Button
+              size="lg"
+              icon={Users}
+              fullWidth
+              loading={shared.loadingAction === 'create'}
+              onClick={() => void handleCreate()}
+            >
+              התחל אוסף משותף
+            </Button>
+          ) : (
+            <Button size="lg" icon={Plus} fullWidth onClick={editor.openNew}>
+              הוסף ציטוט
+            </Button>
+          )}
+        </BottomBar>
+      )}
+
+      {shareOpen && (
+        <ShareSheet
+          shared={shared}
+          currentUser={currentUsername ?? ''}
+          onCreate={() => void handleCreate()}
+          onLeft={() => {
+            setShareOpen(false)
+            setTab('mine')
+          }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+
+      {inboxOpen && inbox.waiting.length > 0 && (
+        <GuestInboxModal
+          inbox={inbox}
+          allMembers={allMembers}
+          onClose={() => setInboxOpen(false)}
+        />
+      )}
+
+      {editor.editing !== null && (
+        <CitationEditModal
+          editing={editor.editing}
+          allMembers={allMembers}
+          onChange={editor.change}
+          onWarriorChange={editor.chooseWarrior}
+          onAuthorBlur={editor.formatAuthor}
+          onDelete={() => setConfirmDeleteId(editor.editing!.id)}
+          onClose={editor.close}
+          onSave={editor.save}
+        />
+      )}
+
       {confirmDeleteId && (
         <ConfirmDialog
           message="למחוק את הציטוט?"
-          onConfirm={() => handleDelete(confirmDeleteId)}
+          onConfirm={() => {
+            editor.remove(confirmDeleteId)
+            setConfirmDeleteId(null)
+          }}
           onCancel={() => setConfirmDeleteId(null)}
         />
       )}

@@ -1,6 +1,7 @@
 import type { SharedCollection } from '../../../shared/types'
 import {
   createSharedCollection,
+  getCloudGroupId,
   joinSharedCollection,
   leaveSharedCollection,
   leaveSharingGroup,
@@ -18,12 +19,7 @@ import {
   isMine,
   pendingChanges,
 } from '../logic/collection'
-import {
-  clearLocalGroup,
-  clearLocalGroupInvitation,
-  clearOutgoingInvitation,
-  getLocalGroup,
-} from './citationShare'
+import { clearLocalGroup, getLocalGroup } from './citationShare'
 import { getCitations, saveCitations } from './citations'
 import { clearCollection, getCollection, getCollectionData, saveCollection } from './collection'
 
@@ -85,12 +81,6 @@ function takeReply(
   )
 }
 
-function clearOldGroup(storage: Storage): void {
-  clearLocalGroup(storage)
-  clearLocalGroupInvitation(storage)
-  clearOutgoingInvitation(storage)
-}
-
 function pending(storage: Storage): CollectionChanges {
   const { citations, shared, deletedIds } = getCollectionData(storage)
   return pendingChanges(citations, shared, deletedIds, getUsername())
@@ -127,7 +117,7 @@ async function moveOldGroup(storage: Storage): Promise<'moved' | 'noGroup' | 'un
   const answer = await answerOf(migrateSharingGroup(group.groupId))
   if (!answer) return 'unreachable'
   const token = answer.value
-  clearOldGroup(storage)
+  clearLocalGroup(storage)
   // The server doesn't have this user in the group (they removed their backup), so there is nothing to move.
   if (!token) return 'noGroup'
   saveCollection(
@@ -147,10 +137,12 @@ async function leaveNow(storage: Storage): Promise<'left' | 'unreachable'> {
   }
   if (!(await answerOf(leaveSharedCollection(collection.token)))) return 'unreachable'
   // Out of the old group as well, or a restore from the backup would bring its membership back.
-  if (collection.groupId) await leaveSharingGroup(collection.groupId)
+  // A phone that lost its data and came back by the link doesn't know the group, but the server does.
+  const oldGroupId = collection.groupId ?? (await getCloudGroupId())
+  if (oldGroupId) await leaveSharingGroup(oldGroupId)
   const username = getUsername()
   clearCollection(storage)
-  clearOldGroup(storage)
+  clearLocalGroup(storage)
   saveCitations(
     getCitations(storage).filter((c) => isMine(c, username)),
     storage,

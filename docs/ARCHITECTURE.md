@@ -20,9 +20,9 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 
 ## Data layer
 
-Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `useSchedules`, `useSchedule`, `useStationsConfig`, `useStatistics`, `useCitations`, `useAllCitations`, `useCollection`, `useCitationAuthorLinks`, `useLocalGroup` and the invitation hooks), never by calling a `storage/` getter in render or copying one into state. Each hook is `useStoredValue(key, parse)` from `src/shared/store/`, built on `useSyncExternalStore`: the key's raw string is the snapshot, so the value re-parses only when it changes. Every `storage/` write calls `notifyStorageChange()`, so a write anywhere, the startup sync included, re-renders every screen showing that key; no screen refreshes by hand.
+Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `useSchedules`, `useSchedule`, `useStationsConfig`, `useStatistics`, `useCitations`, `useAllCitations`, `useCollection`, `useCitationAuthorLinks`, `useSharedCollection`, `useLocalGroup`), never by calling a `storage/` getter in render or copying one into state. Each hook is `useStoredValue(key, parse)` from `src/shared/store/`, built on `useSyncExternalStore`: the key's raw string is the snapshot, so the value re-parses only when it changes. Every `storage/` write calls `notifyStorageChange()`, so a write anywhere, the startup sync included, re-renders every screen showing that key; no screen refreshes by hand.
 
-Only `src/services/` imports the KV client; `storage/` modules, hooks and app files call its domain services (`backupGroup`, `inviteToSharingGroup`, ...), which own the key names.
+Only `src/services/` imports the KV client; `storage/` modules, hooks and app files call its domain services (`backupGroup`, `syncSharedCollection`, ...), which own the key names.
 
 Getters are still fine for a read at the moment of an action (a click, a random pick) and for a form draft loaded once and saved back, as GroupEdit and CommandersSelect do, where a live value would fight the edit. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
 
@@ -30,7 +30,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 `main.tsx` wraps `App` in the global `ErrorBoundary` (logs, fires a KV error report, renders `ErrorScreen`, which leaves via `window.location.href = '/'`). `App` owns `BrowserRouter` with two top routes: `/guest/:username` → `GuestCitationsScreen` (public, no gate) and `*` → `AuthenticatedApp`. `BrowserRouter` must stay above both.
 
-`AuthenticatedApp` runs `UsernameGate` and `syncFromCloud`, renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
+`AuthenticatedApp` runs `UsernameGate`, `syncFromCloud` and the [collection sync](CITATIONS.md#shared-collection), renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
 
 | Route                                                             | Screen                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------- |
@@ -41,7 +41,8 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 | `/schedule/:scheduleId/continue`                                  | ContinueRoundScreen                                  |
 | `/schedule/:scheduleId/unite-picker`, `…/unite/:targetScheduleId` | UniteListPicker, Unite                               |
 | `/statistics`, `/statistics/:participantName`                     | Statistics, ParticipantHistory                       |
-| `/standby`, `/citations`, `/sharing-center`                       | Standby, Citations, SharingCenter                    |
+| `/standby`, `/citations`, `/join`                                 | Standby, Citations, JoinCollection                   |
+| `/sharing-center`                                                 | redirect to `/citations`, on its shared tab          |
 | `/short-list/step1/:groupId`, `/short-list/step2`                 | Step1_Stations, ShortListStep2                       |
 | `/fallback`                                                       | FallbackScreen (wizard guard target only, not a 404) |
 | `*`                                                               | redirect to `/`                                      |

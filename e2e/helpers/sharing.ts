@@ -73,17 +73,16 @@ export function submission(
   return { id, text, author, submittedAt: NOW.getTime() - ageMs }
 }
 
-/** Puts `members` in one sharing group in KV, as groupCreate + groupJoin would, and returns it. */
+/** An old sharing group's member list in KV; `seedSharing` puts each phone in it. */
 export async function createSharingGroup(kv: KvStore, members: string[]): Promise<SharingGroup> {
   const groupId = `grp_${uniqueName('e2e')}`
   await kv.put(`group:${groupId}:members`, members)
-  for (const m of members) await kv.put(`${m}:share:groupId`, groupId)
   return { groupId, members, joinedAt: NOW.getTime() }
 }
 
 /**
- * Seeds `username`'s citations (localStorage and their KV backup, which partners read) and,
- * optionally, their local sharing group. Waits out the startup cloud sync first so it can't race.
+ * Seeds `username`'s citations (localStorage and their KV backup) and, optionally, their old
+ * sharing group, which then moves to its collection. Waits out the startup cloud sync first so it can't race.
  */
 export async function seedSharing(
   page: Page,
@@ -95,6 +94,8 @@ export async function seedSharing(
   await expect.poll(() => page.evaluate(() => localStorage.getItem('synced'))).toBe('1')
   for (const c of citations) await kv.put(`${username}:citations:${c.id}`, c)
   if (group) {
+    // Not before the first sync is over, which would find the group and move it at once.
+    await kv.put(`${username}:share:groupId`, group.groupId)
     await page.evaluate((g) => localStorage.setItem('share:group', JSON.stringify(g)), group)
   }
   await seed(page, { citations })
@@ -103,4 +104,32 @@ export async function seedSharing(
 /** The citations currently in localStorage, to learn ids the app generated. */
 export async function localCitations(page: Page): Promise<Citation[]> {
   return page.evaluate((): Citation[] => JSON.parse(localStorage.getItem('citations') ?? '[]'))
+}
+
+/** Switches the citations page to one of its tabs. */
+export async function openTab(page: Page, name: 'שלי' | 'משותף'): Promise<void> {
+  await page.getByRole('button', { name, exact: true }).click()
+}
+
+/** Starts a shared collection as the user would; returns the join link its WhatsApp message carries. */
+export async function startCollection(page: Page): Promise<string> {
+  await page
+    .context()
+    .route(/^https:\/\/wa\.me\//, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }),
+    )
+  await page.goto('/citations')
+  await openTab(page, 'משותף')
+  await page.getByRole('button', { name: 'התחל אוסף משותף' }).click()
+  const invitation = page.getByRole('region', { name: 'הזמנה לאוסף המשותף' })
+  const popupPromise = page.waitForEvent('popup')
+  await invitation.getByRole('button', { name: 'שלח בוואצאפ' }).click()
+  const popup = await popupPromise
+  await popup.waitForURL(/^https:\/\/wa\.me\//)
+  const text = new URL(popup.url()).searchParams.get('text') ?? ''
+  await popup.close()
+  await page.getByRole('button', { name: 'סגור' }).click()
+  // Its citations are on the server once nothing is left to answer.
+  await page.waitForLoadState('networkidle')
+  return text.split('\n')[1]
 }

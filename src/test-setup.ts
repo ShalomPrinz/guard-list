@@ -11,13 +11,12 @@ vi.mock('./services/cloudStorage', () => ({
   kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvMGet: vi.fn((keys: string[]) => Promise.resolve(keys.map(() => null))),
   kvList: vi.fn().mockResolvedValue([]),
-  kvCrossSet: vi.fn().mockResolvedValue('ok'),
-  kvCrossReadGroupMember: vi.fn().mockResolvedValue(null),
-  kvGroupCreate: vi.fn().mockResolvedValue(null),
-  kvGroupJoin: vi.fn().mockResolvedValue('ok'),
   kvGroupLeave: vi.fn().mockResolvedValue('ok'),
   kvGroupGetMembers: vi.fn().mockResolvedValue(null),
-  KV_SCREEN_TIMEOUT_MS: 10_000,
+  kvListGuestCitationsLatest: vi.fn().mockResolvedValue([]),
+  kvDeleteGuestCitation: vi.fn().mockResolvedValue(undefined),
+  // No server to share through; a test that shares mocks services/sharing.
+  kvCollectionSync: vi.fn().mockRejectedValue(new Error('no server')),
   isKvAvailable: false,
 }))
 

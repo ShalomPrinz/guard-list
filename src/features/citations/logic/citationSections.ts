@@ -1,4 +1,5 @@
 import type { Citation } from '../../../shared/types'
+import { isMine } from './collection'
 
 export const SECTION_INITIAL = 3
 export const SECTION_LOAD_MORE = 10
@@ -13,17 +14,10 @@ export function meSectionKey(currentUsername: string | null): string {
   return currentUsername ?? '__me__'
 }
 
-/** A legacy citation (no creator) counts as the current user's. */
-export function isOwnCitation(citation: Citation, currentUsername: string | null): boolean {
-  return !citation.createdByUsername || citation.createdByUsername === currentUsername
-}
-
 export function getOtherUsernames(citations: Citation[], currentUsername: string | null): string[] {
   return [
     ...new Set(
-      citations
-        .filter((c) => c.createdByUsername && c.createdByUsername !== currentUsername)
-        .map((c) => c.createdByUsername!),
+      citations.filter((c) => !isMine(c, currentUsername)).map((c) => c.createdByUsername!),
     ),
   ]
 }
@@ -36,12 +30,12 @@ export function getSectionItems(
 ): Citation[] {
   const base =
     key === meSectionKey(currentUsername)
-      ? citations.filter((c) => isOwnCitation(c, currentUsername))
+      ? citations.filter((c) => isMine(c, currentUsername))
       : citations.filter((c) => c.createdByUsername === key)
   return base.filter((c) => !search || c.text.includes(search) || c.author.includes(search))
 }
 
-/** "Mine" first, then one section per other creator; empty sections are dropped. */
+/** One section per other creator, then "mine", which has a tab of its own; empty sections are dropped. */
 export function buildCitationSections(
   citations: Citation[],
   currentUsername: string | null,
@@ -49,7 +43,7 @@ export function buildCitationSections(
 ): CitationSectionData[] {
   const meKey = meSectionKey(currentUsername)
   const sections: CitationSectionData[] = []
-  for (const key of [meKey, ...getOtherUsernames(citations, currentUsername)]) {
+  for (const key of [...getOtherUsernames(citations, currentUsername), meKey]) {
     const items = getSectionItems(citations, key, currentUsername, search)
     if (items.length > 0) {
       sections.push({ key, isMine: key === meKey, items })
