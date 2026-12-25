@@ -4,6 +4,7 @@ import Select from '../../../shared/ui/Select'
 import Switch from '../../../shared/ui/Switch'
 import { cn } from '../../../shared/ui/cn'
 import type { Member, WizardSession } from '../../../shared/types'
+import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import type { ReviewCitation } from '../hooks/useReviewCitation'
 
 export default function ManualCitationFields({
@@ -40,6 +41,7 @@ export default function ManualCitationFields({
         aria-label="ציטוט"
         rows={2}
         autoFocus={autoFocus}
+        ref={cursorAtEnd}
         className={cn(inputClass, 'resize-none py-2.5')}
       />
       {quote.trim() && (

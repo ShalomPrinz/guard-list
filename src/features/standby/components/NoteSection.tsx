@@ -3,6 +3,7 @@ import { inputClass } from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import Switch from '../../../shared/ui/Switch'
 import TimePicker from '../../../shared/ui/TimePicker'
+import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import type { NoteMode } from '../logic/standbyText'
 
 interface Props {
@@ -69,6 +70,7 @@ export default function NoteSection({
               onChange={(e) => onNoteTextChange(e.target.value)}
               placeholder="הזן טקסט חופשי..."
               autoFocus={tapped}
+              ref={cursorAtEnd}
               className={inputClass}
             />
           )}

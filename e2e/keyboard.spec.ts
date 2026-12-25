@@ -254,6 +254,23 @@ test.describe('a tap that opens a field puts the cursor in it', () => {
     })
   }
 
+  test('after the last character, where there is text already', async ({ page, user: _ }) => {
+    const filled = [
+      'result, WhatsApp text',
+      'standby, WhatsApp text',
+      'group, last member in place',
+      'citation form, text of an existing one',
+      'review, station duration',
+    ]
+    for (const name of filled) {
+      const field = await fields[name](page)
+      const before = await field.inputValue()
+      expect(before, name).not.toBe('')
+      await page.keyboard.type('5')
+      await expect(field, name).toHaveValue(`${before}5`)
+    }
+  })
+
   test('review, the quote, only once a tap picks the manual kind', async ({ page, user: _ }) => {
     await review(page)
     const quote = page.getByLabel('ציטוט', { exact: true })
@@ -278,6 +295,20 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
         await expect.poll(() => hiddenParts(field)).toEqual([])
       })
     }
+
+    test('shows the end of a long text, where the cursor is', async ({ page, user: _ }) => {
+      await seed(page, { groups: [group('צוות', [...names, ...names.map((n) => `${n} ב`)], 'g1')] })
+      await page.goto('/standby')
+      await button(page, 'ערוך טקסט')
+      const field = page.getByRole('textbox')
+      const belowEdge = () =>
+        field.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
+      expect(await field.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+      expect(await belowEdge()).toBeLessThanOrEqual(1)
+      await setKeyboard(page, kind, KEYBOARD)
+      await expect.poll(() => hiddenParts(field)).toEqual([])
+      await expect.poll(belowEdge).toBeLessThanOrEqual(1)
+    })
 
     test('leaves the username in view on the first screen', async ({ page }) => {
       await page.goto('/')

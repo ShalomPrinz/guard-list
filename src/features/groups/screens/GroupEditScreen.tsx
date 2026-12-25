@@ -13,6 +13,7 @@ import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
+import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import Screen from '../../../shared/ui/Screen'
 
 /** What a bulk add did: how many names went in and how many were already there. */
@@ -180,6 +181,7 @@ export default function GroupEditScreen() {
         {editingMemberId === member.id ? (
           <input
             autoFocus
+            ref={cursorAtEnd}
             aria-label="שם החבר"
             value={editingValue}
             onChange={(e) => setEditingValue(e.target.value)}
@@ -295,6 +297,7 @@ export default function GroupEditScreen() {
             placeholder={'שם, שם, שם\nאו שורה לכל חבר'}
             rows={5}
             autoFocus
+            ref={cursorAtEnd}
             className={cn(inputClass, 'mb-3 resize-none py-2.5')}
           />
           <Button fullWidth icon={Plus} onClick={handleBulkAdd} disabled={!bulkText.trim()}>

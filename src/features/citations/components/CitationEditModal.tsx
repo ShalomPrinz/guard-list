@@ -7,6 +7,7 @@ import Select from '../../../shared/ui/Select'
 import { cn } from '../../../shared/ui/cn'
 import { formatAuthorName } from '../logic/citations'
 import { showsAuthorPreview } from '../logic/citationSections'
+import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import type { Member } from '../../../shared/types'
 
 export interface EditState {
@@ -75,6 +76,7 @@ export default function CitationEditModal({
             placeholder="הכנס טקסט ציטוט..."
             rows={3}
             autoFocus
+            ref={cursorAtEnd}
             className={cn(inputClass, 'min-h-[8rem] grow resize-none py-2.5')}
           />
         </div>

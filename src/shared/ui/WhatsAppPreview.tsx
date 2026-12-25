@@ -2,6 +2,7 @@ import { Check, Pencil, RotateCcw } from 'lucide-react'
 import Button from './Button'
 import IconButton from './IconButton'
 import { inputClass } from './Field'
+import { cursorAtEnd } from './cursorAtEnd'
 import { cn } from './cn'
 
 interface Props {
@@ -42,6 +43,7 @@ export default function WhatsAppPreview({
             onChange={(e) => onEditDraftChange(e.target.value)}
             dir="rtl"
             autoFocus
+            ref={cursorAtEnd}
             className={cn(
               inputClass,
               'min-h-[max(10rem,(100dvh-var(--keyboard))/2)] resize-y whitespace-pre-wrap p-4 leading-relaxed',
