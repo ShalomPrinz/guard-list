@@ -401,6 +401,204 @@ async function handleGroupGetMembers(
   return json({ members: membersRaw as string[] });
 }
 
+// ── Shared citation collections ─────────────────────────────────────────────────
+// A collection is reached only by its link token: Redis keys hold the token's SHA-256, never the
+// token, so neither a username nor a read of the keys opens one.
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+const MAX_COLLECTION_WRITES = 500;
+
+interface SharedCitation {
+  id: string;
+  text: string;
+  author: string;
+  createdByUsername: string;
+}
+
+function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+async function collectionKeys(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return {
+    meta: `col:${hash}:meta`,
+    members: `col:${hash}:members`,
+    citations: `col:${hash}:citations`,
+  };
+}
+
+function readToken(body: Record<string, unknown>): string | null {
+  return typeof body.token === "string" && TOKEN_RE.test(body.token) ? body.token : null;
+}
+
+// Members come back in join order; citations as a list, since the hash field is the id.
+function collectionReply(
+  citations: Record<string, SharedCitation> | null,
+  members: Record<string, number> | null,
+) {
+  return {
+    citations: Object.values(citations ?? {}),
+    members: Object.entries(members ?? {})
+      .sort((a, b) => Number(a[1]) - Number(b[1]))
+      .map(([name]) => name),
+  };
+}
+
+function parseUpsert(value: unknown): Omit<SharedCitation, "createdByUsername"> | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { id, text, author } = value as Record<string, unknown>;
+  if (typeof id !== "string" || !id || id.length > 128) return null;
+  if (typeof text !== "string" || !text || text.length > 2000) return null;
+  if (typeof author !== "string" || author.length > 120) return null;
+  return { id, text, author };
+}
+
+async function handleCollectionCreate(username: string): Promise<Response> {
+  const token = newToken();
+  const keys = await collectionKeys(token);
+  const now = Date.now();
+  const pipe = kv.pipeline();
+  pipe.set(keys.meta, { createdAt: now });
+  pipe.hset(keys.members, { [username]: now });
+  await pipe.exec();
+  return json({ token });
+}
+
+// The old group's collection token is claimed with SET NX, so members moving over at the same time
+// all land in the collection whoever wins created.
+async function handleCollectionMigrate(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const groupId = typeof body.groupId === "string" ? body.groupId : "";
+  if (!groupId) return json({ error: "Missing groupId" }, 400);
+  const storedGroupId = await kv.get(`${username}:share:groupId`);
+  if (storedGroupId !== groupId) return json({ error: "Not in this group" }, 403);
+
+  const claimKey = `group:${groupId}:collection`;
+  let token = newToken();
+  const claimed = await kv.set(claimKey, token, { nx: true });
+  if (claimed === null) {
+    const existing = await kv.get(claimKey);
+    if (typeof existing !== "string" || !TOKEN_RE.test(existing)) {
+      console.error("[kv] collectionMigrate: bad claim for group", groupId);
+      return json({ error: "Internal server error" }, 500);
+    }
+    token = existing;
+  }
+  const keys = await collectionKeys(token);
+  const now = Date.now();
+  const pipe = kv.pipeline();
+  pipe.set(keys.meta, { createdAt: now, fromGroupId: groupId }, { nx: true });
+  pipe.hsetnx(keys.members, username, now);
+  await pipe.exec();
+  return json({ token });
+}
+
+async function handleCollectionJoin(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const token = readToken(body);
+  if (!token) return json({ error: "Invalid token" }, 400);
+  const keys = await collectionKeys(token);
+  if ((await kv.get(keys.meta)) === null) return json({ error: "Collection not found" }, 404);
+  const pipe = kv.pipeline();
+  pipe.hsetnx(keys.members, username, Date.now());
+  pipe.hgetall(keys.citations);
+  pipe.hgetall(keys.members);
+  const [, citations, members] = (await pipe.exec()) as [
+    unknown,
+    Record<string, SharedCitation> | null,
+    Record<string, number> | null,
+  ];
+  return json(collectionReply(citations, members));
+}
+
+async function handleCollectionLeave(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const token = readToken(body);
+  if (!token) return json({ error: "Invalid token" }, 400);
+  const keys = await collectionKeys(token);
+  await kv.hdel(keys.members, username);
+  return json({ ok: true });
+}
+
+// One call per sync: applies the caller's own changes, then answers the whole collection. A change
+// to a citation someone else created is skipped and named in `rejected`, so one bad item never
+// blocks the rest of a phone's changes.
+async function handleCollectionSync(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const token = readToken(body);
+  if (!token) return json({ error: "Invalid token" }, 400);
+  const upsertsRaw = body.upserts ?? [];
+  const deletesRaw = body.deletes ?? [];
+  if (!Array.isArray(upsertsRaw) || !Array.isArray(deletesRaw)) {
+    return json({ error: "upserts and deletes must be arrays" }, 400);
+  }
+  if (upsertsRaw.length + deletesRaw.length > MAX_COLLECTION_WRITES) {
+    return json({ error: "Too many changes" }, 400);
+  }
+  const upserts = upsertsRaw.map(parseUpsert);
+  if (upserts.some((u) => u === null)) return json({ error: "Invalid citation" }, 400);
+  if (!deletesRaw.every((d) => typeof d === "string" && d && d.length <= 128)) {
+    return json({ error: "Invalid delete id" }, 400);
+  }
+  const deletes = deletesRaw as string[];
+
+  const keys = await collectionKeys(token);
+  const read = kv.pipeline();
+  read.hexists(keys.members, username);
+  read.hgetall(keys.citations);
+  read.hgetall(keys.members);
+  const [isMember, citationsRaw, members] = (await read.exec()) as [
+    number,
+    Record<string, SharedCitation> | null,
+    Record<string, number> | null,
+  ];
+  if (!isMember) return json({ error: "Not a member" }, 403);
+
+  const citations = { ...(citationsRaw ?? {}) };
+  const ownedByOther = (id: string) => {
+    const owner = citations[id]?.createdByUsername;
+    return owner !== undefined && owner !== username;
+  };
+  const rejected: string[] = [];
+  const toSet: Record<string, SharedCitation> = {};
+  for (const u of upserts as Omit<SharedCitation, "createdByUsername">[]) {
+    if (ownedByOther(u.id)) {
+      rejected.push(u.id);
+      continue;
+    }
+    toSet[u.id] = { ...u, createdByUsername: username };
+  }
+  const toDelete: string[] = [];
+  for (const id of deletes) {
+    if (ownedByOther(id)) rejected.push(id);
+    else if (citations[id]) toDelete.push(id);
+  }
+
+  if (Object.keys(toSet).length > 0 || toDelete.length > 0) {
+    const write = kv.pipeline();
+    if (Object.keys(toSet).length > 0) write.hset(keys.citations, toSet);
+    if (toDelete.length > 0) write.hdel(keys.citations, ...toDelete);
+    await write.exec();
+    Object.assign(citations, toSet);
+    for (const id of toDelete) delete citations[id];
+  }
+  return json({ ...collectionReply(citations, members), rejected });
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -480,9 +678,15 @@ export default async function handler(req: Request): Promise<Response> {
     if (action === "invitationDecline") return handleInvitationDecline(body, username);
     if (action === "checkBackupSuspension") return handleCheckBackupSuspension(username);
     if (action === "clearUserData") return handleClearUserData(username);
+    if (action === "collectionCreate") return await handleCollectionCreate(username);
+    if (action === "collectionMigrate") return await handleCollectionMigrate(body, username);
+    if (action === "collectionJoin") return await handleCollectionJoin(body, username);
+    if (action === "collectionLeave") return await handleCollectionLeave(body, username);
+    if (action === "collectionSync") return await handleCollectionSync(body, username);
 
     return json({ error: "Unknown action" }, 400);
-  } catch (_e) {
+  } catch (e) {
+    console.error("[kv] handler error:", e);
     // SECURITY: Return a generic message — never leak internal Upstash error details to the client.
     return json({ error: "Internal server error" }, 500);
   }

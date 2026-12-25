@@ -8,6 +8,11 @@ const kvMock = vi.hoisted(() => ({
   keys: vi.fn(),
   scan: vi.fn(),
   pipeline: vi.fn(),
+  hset: vi.fn(),
+  hsetnx: vi.fn(),
+  hdel: vi.fn(),
+  hexists: vi.fn(),
+  hgetall: vi.fn(),
 }));
 
 const ratelimitMock = vi.hoisted(() => ({
@@ -26,6 +31,7 @@ vi.mock("@upstash/ratelimit", () => {
 
 import { Redis } from "@upstash/redis";
 import handler from "./kv";
+import { Redis as FakeRedis, resetFakeRedis } from "../e2e/server/fake-redis";
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -875,5 +881,236 @@ describe("api/kv handler", () => {
       const res = await handler(makeReq({ action: "deleteAll", username: "alice" }));
       expect(res.status).toBe(400);
     });
+  });
+});
+
+// ── shared citation collections ───────────────────────────────────────────────
+// These run on the in-memory Redis the e2e server uses, so the actions' commands really execute.
+describe("collection actions", () => {
+  const fake = new FakeRedis();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete process.env.ALLOWED_ORIGIN;
+    delete process.env.VERCEL_URL;
+    ratelimitMock.limit.mockResolvedValue({ success: true });
+    resetFakeRedis();
+    for (const name of [
+      "get",
+      "set",
+      "del",
+      "keys",
+      "hset",
+      "hsetnx",
+      "hdel",
+      "hexists",
+      "hgetall",
+    ]) {
+      const method = (fake as unknown as Record<string, (...a: unknown[]) => unknown>)[name];
+      (kvMock as unknown as Record<string, ReturnType<typeof vi.fn>>)[name].mockImplementation(
+        (...args: unknown[]) => method.apply(fake, args),
+      );
+    }
+    kvMock.pipeline.mockImplementation(() => fake.pipeline());
+  });
+
+  async function call(body: Record<string, unknown>) {
+    const res = await handler(makeReq(body));
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  }
+
+  async function create(username = "alice") {
+    const { body } = await call({ action: "collectionCreate", username });
+    return body.token as string;
+  }
+
+  const cite = (id: string, text = "text") => ({
+    id,
+    text,
+    author: "א. כהן",
+    usedInListIds: ["x"],
+  });
+
+  it("creates a collection with a link token and the creator as its only member", async () => {
+    const token = await create();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const { body } = await call({ action: "collectionSync", username: "alice", token });
+    expect(body).toEqual({ citations: [], members: ["alice"], rejected: [] });
+  });
+
+  it("keeps the token out of every Redis key", async () => {
+    const token = await create();
+    const keys = await fake.keys("*");
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.some((k) => k.includes(token))).toBe(false);
+  });
+
+  it("joins by token, lists members in join order and answers the collection", async () => {
+    const token = await create();
+    await call({ action: "collectionSync", username: "alice", token, upserts: [cite("c1")] });
+    const { status, body } = await call({ action: "collectionJoin", username: "Bob", token });
+    expect(status).toBe(200);
+    expect(body.members).toEqual(["alice", "bob"]);
+    expect(body.citations).toEqual([
+      { id: "c1", text: "text", author: "א. כהן", createdByUsername: "alice" },
+    ]);
+    await call({ action: "collectionJoin", username: "alice", token });
+    const again = await call({ action: "collectionSync", username: "bob", token });
+    expect(again.body.members).toEqual(["alice", "bob"]);
+  });
+
+  it("refuses a malformed token and an unknown one", async () => {
+    expect((await call({ action: "collectionJoin", username: "bob", token: "short" })).status).toBe(
+      400,
+    );
+    const unknown = "A".repeat(43);
+    expect((await call({ action: "collectionJoin", username: "bob", token: unknown })).status).toBe(
+      404,
+    );
+  });
+
+  it("refuses a sync from someone who has not joined", async () => {
+    const token = await create();
+    const { status } = await call({
+      action: "collectionSync",
+      username: "eve",
+      token,
+      upserts: [cite("e1")],
+    });
+    expect(status).toBe(403);
+    const { body } = await call({ action: "collectionSync", username: "alice", token });
+    expect(body.citations).toEqual([]);
+  });
+
+  it("stamps the caller as author and stores only the shared fields", async () => {
+    const token = await create();
+    await call({ action: "collectionJoin", username: "bob", token });
+    const forged = { ...cite("c1"), createdByUsername: "bob" };
+    await call({ action: "collectionSync", username: "alice", token, upserts: [forged] });
+    const { body } = await call({ action: "collectionSync", username: "bob", token });
+    expect(body.citations).toEqual([
+      { id: "c1", text: "text", author: "א. כהן", createdByUsername: "alice" },
+    ]);
+  });
+
+  it("lets only the author edit or delete, skipping the rest of the changes' refusals", async () => {
+    const token = await create();
+    await call({ action: "collectionJoin", username: "bob", token });
+    await call({
+      action: "collectionSync",
+      username: "alice",
+      token,
+      upserts: [cite("a1"), cite("a2")],
+    });
+    const { status, body } = await call({
+      action: "collectionSync",
+      username: "bob",
+      token,
+      upserts: [cite("a1", "hijacked"), cite("b1")],
+      deletes: ["a2", "gone"],
+    });
+    expect(status).toBe(200);
+    expect(body.rejected).toEqual(["a1", "a2"]);
+    const texts = Object.fromEntries(
+      (body.citations as { id: string; text: string }[]).map((c) => [c.id, c.text]),
+    );
+    expect(texts).toEqual({ a1: "text", a2: "text", b1: "text" });
+
+    const own = await call({
+      action: "collectionSync",
+      username: "alice",
+      token,
+      upserts: [cite("a1", "edited")],
+      deletes: ["a2"],
+    });
+    const after = (own.body.citations as { id: string; text: string }[]).map((c) => [c.id, c.text]);
+    expect(Object.fromEntries(after)).toEqual({ a1: "edited", b1: "text" });
+  });
+
+  it("leaves the leaver's citations in the collection and shuts them out", async () => {
+    const token = await create();
+    await call({ action: "collectionJoin", username: "bob", token });
+    await call({ action: "collectionSync", username: "bob", token, upserts: [cite("b1")] });
+    expect((await call({ action: "collectionLeave", username: "bob", token })).body).toEqual({
+      ok: true,
+    });
+    expect((await call({ action: "collectionSync", username: "bob", token })).status).toBe(403);
+    const { body } = await call({ action: "collectionSync", username: "alice", token });
+    expect(body.members).toEqual(["alice"]);
+    expect((body.citations as { id: string }[]).map((c) => c.id)).toEqual(["b1"]);
+  });
+
+  it("keeps a collection whose last member left, so its link still joins", async () => {
+    const token = await create();
+    await call({ action: "collectionSync", username: "alice", token, upserts: [cite("a1")] });
+    await call({ action: "collectionLeave", username: "alice", token });
+    const { status, body } = await call({ action: "collectionJoin", username: "carol", token });
+    expect(status).toBe(200);
+    expect(body.members).toEqual(["carol"]);
+    expect((body.citations as unknown[]).length).toBe(1);
+  });
+
+  it("moves an old group's members, arriving together, into one collection", async () => {
+    await fake.set("alice:share:groupId", "grp_1");
+    await fake.set("bob:share:groupId", "grp_1");
+    const [a, b] = await Promise.all([
+      call({ action: "collectionMigrate", username: "alice", groupId: "grp_1" }),
+      call({ action: "collectionMigrate", username: "bob", groupId: "grp_1" }),
+    ]);
+    expect(a.status).toBe(200);
+    expect(a.body.token).toBe(b.body.token);
+    const { body } = await call({
+      action: "collectionSync",
+      username: "alice",
+      token: a.body.token,
+    });
+    expect([...(body.members as string[])].sort()).toEqual(["alice", "bob"]);
+    expect(await fake.get("alice:share:groupId")).toBe("grp_1");
+  });
+
+  it("refuses to move someone who is not in that group", async () => {
+    await fake.set("alice:share:groupId", "grp_1");
+    expect(
+      (await call({ action: "collectionMigrate", username: "eve", groupId: "grp_1" })).status,
+    ).toBe(403);
+    expect(
+      (await call({ action: "collectionMigrate", username: "alice", groupId: "grp_2" })).status,
+    ).toBe(403);
+    expect((await call({ action: "collectionMigrate", username: "alice" })).status).toBe(400);
+  });
+
+  it("refuses a malformed change list", async () => {
+    const token = await create();
+    const bad = [
+      { upserts: "x" },
+      { upserts: [{ id: "c1", text: "", author: "a" }] },
+      { upserts: [{ id: "c1", text: "t", author: "a".repeat(121) }] },
+      { deletes: [5] },
+      { upserts: Array.from({ length: 501 }, (_, i) => cite(`c${i}`)) },
+    ];
+    for (const extra of bad) {
+      const { status } = await call({
+        action: "collectionSync",
+        username: "alice",
+        token,
+        ...extra,
+      });
+      expect(status).toBe(400);
+    }
+  });
+
+  it("logs a Redis failure and answers a generic 500", async () => {
+    const token = await create();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    kvMock.pipeline.mockImplementation(() => ({
+      hexists: vi.fn().mockReturnThis(),
+      hgetall: vi.fn().mockReturnThis(),
+      exec: vi.fn().mockRejectedValue(new Error("upstash down")),
+    }));
+    const { status, body } = await call({ action: "collectionSync", username: "alice", token });
+    expect(status).toBe(500);
+    expect(body).toEqual({ error: "Internal server error" });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 });

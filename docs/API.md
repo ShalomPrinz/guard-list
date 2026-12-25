@@ -28,6 +28,16 @@
 | `invitationCancel`                                          | Deletes the target's `share:groupInvitation` if the caller sent it; idempotent                                                                                                                                                              |
 | `invitationDecline`                                         | Deletes the caller's own `share:groupInvitation`; idempotent                                                                                                                                                                                |
 | `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix                                                                                                                                                                       |
+| `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
+
+## Shared citation collections
+
+A collection is opened only by its link token, 43 base64url characters the server makes. Its keys are `col:{sha256(token)}:meta`, `:members` (hash username → joinedAt) and `:citations` (hash id → `{id, text, author, createdByUsername}`), so the token itself is never stored and a username alone opens nothing.
+
+- `collectionCreate` answers `{token}` with the caller as the only member. `collectionJoin {token}` adds the caller (404 for an unknown token) and answers like a sync.
+- `collectionSync {token, upserts?, deletes?}` is the one call a sync needs: members only (403), at most 500 changes (400). The server stamps `createdByUsername` with the caller and stores no other field; a change to someone else's citation is skipped and listed in `rejected`. Answer: `{citations, members, rejected}`, members in join order.
+- `collectionLeave {token}` removes the caller; their citations stay. A collection with no members stays too, so its link still joins.
+- `collectionMigrate {groupId}` moves a member of an old sharing group (same `share:groupId` check as `crossRead`) into that group's one collection: the token is claimed with `SET NX` at `group:{groupId}:collection`, so members arriving together share it. It copies nothing and deletes no old key.
 
 ## Redis rules
 
