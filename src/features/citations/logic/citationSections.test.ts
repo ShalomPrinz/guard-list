@@ -5,7 +5,6 @@ import {
   buildCitationSections,
   getOtherUsernames,
   getSectionItems,
-  isOwnCitation,
   linkedMemberIdAfterFormat,
   loadMoreCount,
   meSectionKey,
@@ -26,19 +25,6 @@ describe('meSectionKey', () => {
 
   it('falls back to __me__ without a username', () => {
     expect(meSectionKey(null)).toBe('__me__')
-  })
-})
-
-describe('isOwnCitation', () => {
-  it('treats a legacy citation (no creator) as own', () => {
-    expect(isOwnCitation(cit('a'), 'dan')).toBe(true)
-    expect(isOwnCitation(cit('a'), null)).toBe(true)
-  })
-
-  it('matches the creator against the current username', () => {
-    expect(isOwnCitation(cit('a', { createdByUsername: 'dan' }), 'dan')).toBe(true)
-    expect(isOwnCitation(cit('a', { createdByUsername: 'roni' }), 'dan')).toBe(false)
-    expect(isOwnCitation(cit('a', { createdByUsername: 'roni' }), null)).toBe(false)
   })
 })
 
@@ -93,7 +79,7 @@ describe('getSectionItems', () => {
 })
 
 describe('buildCitationSections', () => {
-  it('puts the me section first, then other creators', () => {
+  it('puts the other creators first, then the me section', () => {
     const citations = [
       cit('1', { createdByUsername: 'roni' }),
       cit('2', { createdByUsername: 'dan' }),
@@ -101,9 +87,9 @@ describe('buildCitationSections', () => {
     ]
     const sections = buildCitationSections(citations, 'dan', '')
     expect(sections.map((s) => [s.key, s.isMine, s.items.map((c) => c.id)])).toEqual([
-      ['dan', true, ['2']],
       ['roni', false, ['1']],
       ['avi', false, ['3']],
+      ['dan', true, ['2']],
     ])
   })
 

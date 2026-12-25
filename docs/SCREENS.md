@@ -30,7 +30,7 @@ Every step opens with a `StepHeader` ("שלב X מתוך N": 4 steps for a sched
 
 ## Citations
 
-- **CitationsScreen** and **SharingCenterScreen**: see [CITATIONS](CITATIONS.md).
+- **CitationsScreen** and **JoinCollectionScreen**: see [CITATIONS](CITATIONS.md).
 - **GuestCitationsScreen:** public form at `/guest/:username`, no Layout; the send button sits at the bottom of the screen.
 
 ## Self-contained screens

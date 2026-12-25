@@ -10,26 +10,23 @@
  *   {username}:statistics:{participantName}           → ParticipantStats
  *   {username}:prefs:global                           → { theme: 'dark' | 'light' }
  *   {username}:share:groupId                          → string (groupId — managed server-side by group actions)
- *   {username}:share:groupInvitation                  → GroupInvitation — written via crossSet by inviting user
- *   {username}:share:acceptNotification               → { byUsername: string, groupId: string, at: number } — written via crossSet by accepting user
- *   {username}:share:deleteLog                        → string[] (citation IDs deleted while in a group)
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvCrossReadGroupMember, kvListGuestCitationsLatest), kvCollection* and kvDelAll,
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvCollection* and kvDelAll,
  * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
  */
 
-import type { Citation, GuestCitationSubmission, SharedCitation } from '../shared/types'
+import type { GuestCitationSubmission, SharedCitation } from '../shared/types'
 import { getUsername } from './userStorage'
 
 export const isKvAvailable: boolean = true
 
 const KV_TIMEOUT_MS = 30_000
 /** For a read someone is watching a screen wait for. */
-export const KV_SCREEN_TIMEOUT_MS = 10_000
+const KV_SCREEN_TIMEOUT_MS = 10_000
 
 /** The server gave no usable answer: network, timeout, rate limit or a server error. */
 export class KvUnreachableError extends Error {}
@@ -73,21 +70,6 @@ async function callKvForScreen(body: unknown): Promise<unknown> {
       return null
     }
     throw new KvUnreachableError(String(e))
-  }
-}
-
-async function callKvRaw(body: unknown): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), KV_TIMEOUT_MS)
-  try {
-    return await fetch('/api/kv', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    })
-  } finally {
-    clearTimeout(timer)
   }
 }
 
@@ -206,80 +188,6 @@ export async function kvList(prefix: string): Promise<string[]> {
 }
 
 /**
- * Write a cross-user key into another user's namespace.
- * Allowed sub-keys: 'share:groupInvitation', 'share:acceptNotification', 'share:rejectionNotification'.
- * Returns 'already_pending' if the target already has an open groupInvitation.
- * Returns 'target_not_found' if the target user does not exist.
- * Returns 'target_in_group' if the target user is already in a sharing group.
- */
-export async function kvCrossSet(
-  targetUsername: string,
-  key: 'share:groupInvitation' | 'share:acceptNotification' | 'share:rejectionNotification',
-  value: unknown,
-): Promise<'ok' | 'already_pending' | 'target_not_found' | 'target_in_group' | 'error'> {
-  const username = getUsername()
-  if (!username) return 'error'
-  try {
-    const res = await callKvRaw({ action: 'crossSet', username, targetUsername, key, value })
-    if (res.status === 404) return 'target_not_found'
-    if (res.status === 422) return 'target_in_group'
-    if (res.status === 409) return 'already_pending'
-    if (!res.ok) {
-      const body = await res.text()
-      console.error('[kv] crossSet failed: HTTP', res.status, body)
-      return 'error'
-    }
-    return 'ok'
-  } catch {
-    return 'error'
-  }
-}
-
-/**
- * Read a group member's full citations collection.
- * Only succeeds if caller and target are in the same sharing group (verified server-side).
- * Returns null when refused (403: not in the same group); throws KvUnreachableError with no answer.
- */
-export async function kvCrossReadGroupMember(
-  partnerUsername: string,
-): Promise<{ citations: Citation[]; deleteLog: string[] } | null> {
-  const username = getUsername()
-  if (!username) return null
-  return (await callKvForScreen({ action: 'crossRead', username, partnerUsername })) as {
-    citations: Citation[]
-    deleteLog: string[]
-  } | null
-}
-
-/**
- * Create a new sharing group. Returns { groupId } on success, null on error.
- */
-export async function kvGroupCreate(): Promise<{ groupId: string } | null> {
-  const username = getUsername()
-  if (!username) return null
-  try {
-    const data = (await callKv({ action: 'groupCreate', username })) as { groupId: string }
-    return data
-  } catch {
-    return null
-  }
-}
-
-/**
- * Join an existing sharing group. Returns 'ok' or 'error'.
- */
-export async function kvGroupJoin(groupId: string): Promise<'ok' | 'error'> {
-  const username = getUsername()
-  if (!username) return 'error'
-  try {
-    await callKv({ action: 'groupJoin', username, groupId })
-    return 'ok'
-  } catch {
-    return 'error'
-  }
-}
-
-/**
  * Leave a sharing group. Returns 'ok' or 'error'.
  */
 export async function kvGroupLeave(groupId: string): Promise<'ok' | 'error'> {
@@ -340,34 +248,6 @@ export async function kvListGuestCitationsLatest(
     citations: GuestCitationSubmission[]
   } | null
   return data?.citations ?? []
-}
-
-/**
- * Cancel an outgoing group invitation by deleting the target's KV key.
- * Only succeeds if the caller is the one who sent the invitation (verified server-side).
- */
-export async function kvInvitationCancel(targetUsername: string): Promise<void> {
-  const username = getUsername()
-  if (!username) return
-  try {
-    await callKv({ action: 'invitationCancel', username, targetUsername })
-  } catch (e) {
-    console.error('[kv] invitationCancel failed:', e)
-  }
-}
-
-/**
- * Reject a pending group invitation by deleting the caller's own KV key.
- * Idempotent — succeeds even if the key is already gone.
- */
-export async function kvInvitationDecline(): Promise<void> {
-  const username = getUsername()
-  if (!username) return
-  try {
-    await callKv({ action: 'invitationDecline', username })
-  } catch (e) {
-    console.error('[kv] invitationDecline failed:', e)
-  }
 }
 
 /**

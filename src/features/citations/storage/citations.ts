@@ -1,6 +1,6 @@
 import type { Citation } from '../../../shared/types'
 import { backupCitation, removeCitationBackup } from '../../../services/backup'
-import { getLocalGroup, appendToDeleteLog } from './citationShare'
+import { isMine } from '../logic/collection'
 import { logCollectionDelete, markSharedCitationUsed } from './collection'
 import { getUsername } from '../../../services/userStorage'
 import { notifyStorageChange } from '../../../shared/store/store'
@@ -39,22 +39,8 @@ export function upsertCitation(citation: Citation, storage: Storage = window.loc
 
 export function deleteCitation(id: string, storage: Storage = window.localStorage): void {
   const citation = getCitations(storage).find((c) => c.id === id)
-  if (citation?.createdByUsername && citation.createdByUsername !== getUsername()) {
-    return
-  }
-  if (getLocalGroup(storage) !== null) {
-    appendToDeleteLog(id, storage)
-  }
+  if (citation && !isMine(citation, getUsername())) return
   logCollectionDelete(id, storage)
-  saveCitations(
-    getCitations(storage).filter((c) => c.id !== id),
-    storage,
-  )
-  void removeCitationBackup(id)
-}
-
-/** Deletes without logging, for applying a member's delete or dropping their citations; the own backup copy goes too. */
-export function deleteCitationSilent(id: string, storage: Storage = window.localStorage): void {
   saveCitations(
     getCitations(storage).filter((c) => c.id !== id),
     storage,

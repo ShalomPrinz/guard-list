@@ -10,7 +10,6 @@ vi.mock('./cloudStorage', () => ({
   kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvList: vi.fn().mockResolvedValue([]),
   kvMGet: vi.fn().mockResolvedValue([]),
-  kvCrossReadGroupMember: vi.fn().mockResolvedValue(null),
   kvGroupGetMembers: vi.fn().mockResolvedValue(null),
   kvGetNoBackup: vi.fn().mockResolvedValue(false),
   kvGetRaw: vi.fn().mockResolvedValue('existing-token'),
@@ -24,7 +23,6 @@ import {
   kvList,
   kvMGet,
   kvSet,
-  kvCrossReadGroupMember,
   kvGroupGetMembers,
   kvGetRaw,
   kvSetRaw,
@@ -35,7 +33,6 @@ const mockedKvList = vi.mocked(kvList)
 const mockedKvGet = vi.mocked(kvGet)
 const mockedKvMGet = vi.mocked(kvMGet)
 const mockedKvSet = vi.mocked(kvSet)
-const mockedKvCrossReadGroupMember = vi.mocked(kvCrossReadGroupMember)
 const mockedKvGroupGetMembers = vi.mocked(kvGroupGetMembers)
 const mockedKvGetRaw = vi.mocked(kvGetRaw)
 const mockedKvSetRaw = vi.mocked(kvSetRaw)
@@ -64,7 +61,6 @@ describe('syncFromCloud', () => {
     mockedKvList.mockResolvedValue([])
     mockedKvGet.mockResolvedValue(null)
     mockedKvMGet.mockResolvedValue([])
-    mockedKvCrossReadGroupMember.mockResolvedValue(null)
     mockedKvGroupGetMembers.mockResolvedValue(null)
     mockedKvGetRaw.mockResolvedValue('existing-token')
     mockedKvSetRaw.mockResolvedValue(undefined)
@@ -301,107 +297,64 @@ describe('syncFromCloud', () => {
     expect(mockedKvMGet).not.toHaveBeenCalled()
   })
 
-  describe('share sync — group citation pull', () => {
-    it('adds citations from group members not in local storage', async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
+  describe('citation sharing', () => {
+    const token = 'a'.repeat(43)
+    const collection = JSON.stringify({ token, members: ['testuser'], syncedAt: 1 })
+    const backup = (...citations: Citation[]) => {
+      mockedKvList.mockImplementation(async (prefix) =>
+        prefix === 'citations:' ? citations.map((c) => `citations:${c.id}`) : [],
       )
-      const partnerCitation: Citation = {
-        id: 'pc1',
-        text: 'partner text',
-        author: 'B. Bob',
-        usedInListIds: [],
-      }
-      mockedKvCrossReadGroupMember.mockResolvedValue({
-        citations: [partnerCitation],
-        deleteLog: [],
+      mockedKvMGet.mockResolvedValue(citations)
+    }
+    const cite = (id: string, createdByUsername?: string): Citation => ({
+      id,
+      text: id,
+      author: 'A',
+      usedInListIds: [],
+      createdByUsername,
+    })
+    const stored = () => JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
+
+    it("restores the user's own citations, not others' old copies in their backup", async () => {
+      backup(cite('mine', 'TestUser'), cite('legacy'), cite('theirs', 'bob'))
+      await syncFromCloud()
+      expect(stored().map((c) => c.id)).toEqual(['mine', 'legacy'])
+    })
+
+    it('never replaces a citation that arrived while the backup was read', async () => {
+      backup(cite('c1', 'testuser'))
+      const newer = { ...cite('c1', 'testuser'), text: 'edited elsewhere' }
+      mockedKvMGet.mockImplementation(async () => {
+        storage.setItem('citations', JSON.stringify([newer]))
+        return [cite('c1', 'testuser')]
       })
-
       await syncFromCloud()
-
-      const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored).toContainEqual(expect.objectContaining({ id: 'pc1' }))
+      expect(stored()).toEqual([newer])
     })
 
-    it('does not duplicate local citations from group member', async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
-      )
-      const localCitation: Citation = { id: 'c1', text: 'mine', author: 'A', usedInListIds: [] }
-      storage.setItem('citations', JSON.stringify([localCitation]))
-      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [localCitation], deleteLog: [] })
-
+    it('restores the old group of a phone that lost its data', async () => {
+      mockedKvGet.mockImplementation(async (key) => (key === 'share:groupId' ? 'grp_1' : null))
+      mockedKvGroupGetMembers.mockResolvedValue(['testuser', 'bob'])
       await syncFromCloud()
-
-      const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.filter((c) => c.id === 'c1')).toHaveLength(1)
+      expect(JSON.parse(storage.getItem('share:group')!)).toMatchObject({
+        groupId: 'grp_1',
+        members: ['testuser', 'bob'],
+      })
     })
 
-    it('applies group member delete log to local citations', async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
-      )
-      const localCitation: Citation = {
-        id: 'c1',
-        text: 'to delete',
-        author: 'A',
-        usedInListIds: [],
-      }
-      storage.setItem('citations', JSON.stringify([localCitation]))
-      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [], deleteLog: ['c1'] })
-
+    it('leaves the group out for a phone already in a collection, or that joined one meanwhile', async () => {
+      mockedKvGet.mockImplementation(async (key) => (key === 'share:groupId' ? 'grp_1' : null))
+      mockedKvGroupGetMembers.mockImplementation(async () => {
+        storage.setItem('share:collection', collection)
+        return ['testuser', 'bob']
+      })
       await syncFromCloud()
+      expect(storage.getItem('share:group')).toBeNull()
 
-      const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find((c) => c.id === 'c1')).toBeUndefined()
-    })
-
-    it("does not pull back a citation this user deleted from a member's stale copy", async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
-      )
-      storage.setItem('share:deleteLog', JSON.stringify(['mine1']))
-      const staleCopy: Citation = { id: 'mine1', text: 'gone', author: 'A', usedInListIds: [] }
-      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [staleCopy], deleteLog: [] })
-
+      storage.removeItem('synced')
+      mockedKvGet.mockClear()
       await syncFromCloud()
-
-      const stored = JSON.parse(storage.getItem('citations') ?? '[]') as Citation[]
-      expect(stored.find((c) => c.id === 'mine1')).toBeUndefined()
-    })
-
-    it('iterates all group members except self', async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob', 'carol'], joinedAt: 1000 }),
-      )
-      mockedKvCrossReadGroupMember.mockResolvedValue({ citations: [], deleteLog: [] })
-
-      await syncFromCloud()
-
-      expect(mockedKvCrossReadGroupMember).toHaveBeenCalledTimes(2)
-      expect(mockedKvCrossReadGroupMember).toHaveBeenCalledWith('bob')
-      expect(mockedKvCrossReadGroupMember).toHaveBeenCalledWith('carol')
-      expect(mockedKvCrossReadGroupMember).not.toHaveBeenCalledWith('testuser')
-    })
-
-    it('skips null cross-read results silently', async () => {
-      storage.setItem(
-        'share:group',
-        JSON.stringify({ groupId: 'grp_1', members: ['testuser', 'bob'], joinedAt: 1000 }),
-      )
-      mockedKvCrossReadGroupMember.mockResolvedValue(null)
-
-      await expect(syncFromCloud()).resolves.not.toThrow()
-    })
-
-    it('does not attempt cross-read when not in a group', async () => {
-      await syncFromCloud()
-      expect(mockedKvCrossReadGroupMember).not.toHaveBeenCalled()
+      expect(mockedKvGet).not.toHaveBeenCalledWith('share:groupId')
     })
   })
 

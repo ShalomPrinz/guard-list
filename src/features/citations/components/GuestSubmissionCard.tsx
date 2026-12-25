@@ -16,7 +16,7 @@ interface Props {
   onReject: () => void
 }
 
-export default function SharingGuestSubmissionCard({
+export default function GuestSubmissionCard({
   submission,
   accepting,
   allMembers,

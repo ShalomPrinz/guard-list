@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
 import { WizardProvider } from '../features/schedule/WizardContext'
 import { ShortListWizardProvider } from '../features/short-list/ShortListWizardContext'
@@ -21,29 +21,45 @@ import StandbyScreen from '../features/standby/screens/StandbyScreen'
 import UniteScreen from '../features/schedule/screens/UniteScreen'
 import UniteListPickerScreen from '../features/schedule/screens/UniteListPickerScreen'
 import CitationsScreen from '../features/citations/screens/CitationsScreen'
-import SharingCenterScreen from '../features/citations/screens/SharingCenterScreen'
+import JoinCollectionScreen from '../features/citations/screens/JoinCollectionScreen'
+import { useCollectionAutoSync } from '../features/citations/hooks/useSharedCollection'
+import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
 import ShortListStep2 from '../features/short-list/screens/ShortListStep2'
 import FallbackScreen from './FallbackScreen'
 import { useFieldAboveKeyboard } from '../shared/hooks/useFieldAboveKeyboard'
 import GuestCitationsScreen from '../features/citations/screens/GuestCitationsScreen'
 
+/** Renders nothing: it lives past the username gate, as the sync needs a username. */
+function CollectionSync() {
+  useCollectionAutoSync()
+  return null
+}
+
 function AuthenticatedApp() {
+  const isJoining = useLocation().pathname === '/join'
   const [hasUsername, setHasUsername] = useState(() => getUsername() !== null)
 
   useEffect(() => {
     if (hasUsername) {
+      removeOldSharingKeys()
       void syncFromCloud()
     }
   }, [hasUsername])
 
   if (!hasUsername) {
-    return <UsernameGate onConfirmed={() => setHasUsername(true)} />
+    return (
+      <UsernameGate
+        intro={isJoining ? 'הוזמנת לאוסף ציטוטים משותף. בחר שם משתמש כדי להצטרף' : undefined}
+        onConfirmed={() => setHasUsername(true)}
+      />
+    )
   }
 
   return (
     <>
       <ToastContainer position="top-right" rtl={true} theme="colored" closeOnClick />
+      <CollectionSync />
       <WizardProvider>
         <ShortListWizardProvider>
           <Routes>
@@ -69,7 +85,12 @@ function AuthenticatedApp() {
               <Route path="/statistics/:participantName" element={<ParticipantHistoryScreen />} />
               <Route path="/standby" element={<StandbyScreen />} />
               <Route path="/citations" element={<CitationsScreen />} />
-              <Route path="/sharing-center" element={<SharingCenterScreen />} />
+              <Route path="/join" element={<JoinCollectionScreen />} />
+              {/* The page that shared citations before; its links are still around */}
+              <Route
+                path="/sharing-center"
+                element={<Navigate to="/citations" replace state={{ tab: 'shared' }} />}
+              />
               <Route path="/short-list/step1/:groupId" element={<Step1_Stations />} />
               <Route path="/short-list/step2" element={<ShortListStep2 />} />
               <Route path="/fallback" element={<FallbackScreen />} />

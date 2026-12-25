@@ -11,12 +11,17 @@ import { getGroups } from '../features/groups/storage/groups'
 import { getSchedules } from '../features/schedule/storage/schedules'
 
 interface Props {
+  /** Why a name is needed, when someone arrives for something specific. */
+  intro?: string
   onConfirmed: () => void
 }
 
 type GateState = 'idle' | 'blocked'
 
-export default function UsernameGate({ onConfirmed }: Props) {
+export default function UsernameGate({
+  intro = 'הזן שם משתמש כדי לגשת לאפליקציה',
+  onConfirmed,
+}: Props) {
   const [input, setInput] = useState('')
   const [validationError, setValidationError] = useState(false)
   const [gateState, setGateState] = useState<GateState>('idle')
@@ -118,7 +123,7 @@ export default function UsernameGate({ onConfirmed }: Props) {
           className="mb-4 h-20 w-20 rounded-2xl object-cover dark:brightness-0 dark:invert"
         />
         <h1 className="mb-2 text-2xl font-bold text-fg">רשימת שמירה</h1>
-        <p className="mb-8 text-center text-sm text-fg-muted">הזן שם משתמש כדי לגשת לאפליקציה</p>
+        <p className="mb-8 text-center text-sm text-fg-muted">{intro}</p>
 
         <div className="w-full max-w-xs">
           <input
