@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes } from 'react'
+import { cursorAtEnd } from './cursorAtEnd'
 import { cn } from './cn'
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
@@ -25,6 +26,7 @@ export default function Field({ label, hideLabel, hint, error, className, id, ..
         {label}
       </label>
       <input
+        ref={cursorAtEnd}
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? noteId : undefined}

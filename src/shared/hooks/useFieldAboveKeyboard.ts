@@ -24,15 +24,23 @@ function restoreScroll({ path, tops }: ScrollSnapshot): void {
   for (const [el, top] of tops) el.scrollTop = top
 }
 
+/** The keyboard makes a text box shorter, which would leave a cursor at its end below the edge. */
+function keepEndInView(field: Element): void {
+  if (!(field instanceof HTMLTextAreaElement)) return
+  const { selectionStart, value } = field
+  if (selectionStart === value.length) field.scrollTop = field.scrollHeight
+}
+
 /** Scrolls as little as needed; how close to the bars it stops is the scroll-padding in index.css. */
 function reveal(field: Element, viewport: VisualViewport): void {
   field.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   const visibleBottom = viewport.offsetTop + viewport.height
-  if (field.getBoundingClientRect().bottom <= visibleBottom) return
+  if (field.getBoundingClientRect().bottom <= visibleBottom) return keepEndInView(field)
   // This browser lays the keyboard over the page instead of shrinking it: make room for it ourselves.
   const covered = Math.round(window.innerHeight - visibleBottom)
   document.documentElement.style.setProperty('--keyboard', `${covered}px`)
   field.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  keepEndInView(field)
 }
 
 /**
