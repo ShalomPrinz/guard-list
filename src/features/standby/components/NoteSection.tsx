@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { inputClass } from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import Switch from '../../../shared/ui/Switch'
@@ -30,9 +31,19 @@ export default function NoteSection({
   noteText,
   onNoteTextChange,
 }: Props) {
+  // A field opened by a tap here gets the cursor; one that opens with the section doesn't.
+  const [tapped, setTapped] = useState(false)
+
   return (
     <div>
-      <Switch label="הוסף הערה" checked={noteEnabled} onChange={onNoteEnabledChange} />
+      <Switch
+        label="הוסף הערה"
+        checked={noteEnabled}
+        onChange={(enabled) => {
+          setTapped(true)
+          onNoteEnabledChange(enabled)
+        }}
+      />
 
       {noteEnabled && (
         <div className="animate-fadein mb-1 mt-2 flex flex-col gap-3">
@@ -40,7 +51,10 @@ export default function NoteSection({
             label="סוג ההערה"
             options={modes}
             value={noteMode}
-            onChange={onNoteModeChange}
+            onChange={(mode) => {
+              setTapped(true)
+              onNoteModeChange(mode)
+            }}
           />
 
           {noteMode === 'time' && (
@@ -54,6 +68,7 @@ export default function NoteSection({
               value={noteText}
               onChange={(e) => onNoteTextChange(e.target.value)}
               placeholder="הזן טקסט חופשי..."
+              autoFocus={tapped}
               className={inputClass}
             />
           )}

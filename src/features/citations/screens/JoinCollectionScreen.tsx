@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { CloudOff, Unlink, Users } from 'lucide-react'
+import { visiblyBusy } from '../../../shared/logic/busy'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import EmptyState from '../../../shared/ui/EmptyState'
@@ -28,9 +29,10 @@ export default function JoinCollectionScreen() {
   // `replace` takes the link, and the token in it, out of the history.
   const openCitations = () => navigate('/citations', { replace: true, state: SHARED_TAB })
 
-  async function attempt(joinToken: string, switchOver = false) {
+  async function attempt(joinToken: string, { switchOver = false, isRetry = false } = {}) {
     setProblem(null)
-    const result = await join(joinToken, { switchOver })
+    const joining = join(joinToken, { switchOver })
+    const result = await (isRetry ? visiblyBusy(joining) : joining)
     // The user may have gone elsewhere, or opened another link, meanwhile.
     const stillHere = mounted.current && triedToken.current === joinToken
     if (result === 'joined' || result === 'alreadyHere') {
@@ -78,7 +80,7 @@ export default function JoinCollectionScreen() {
       <Screen>
         <EmptyState icon={CloudOff}>אין כרגע חיבור לשרת, ולכן עוד לא הצטרפת.</EmptyState>
         <BottomBar>
-          <Button size="lg" fullWidth onClick={() => void attempt(token)}>
+          <Button size="lg" fullWidth onClick={() => void attempt(token, { isRetry: true })}>
             נסה שוב
           </Button>
         </BottomBar>
@@ -97,7 +99,11 @@ export default function JoinCollectionScreen() {
           <Button size="lg" variant="secondary" className="flex-1" onClick={openCitations}>
             הישאר
           </Button>
-          <Button size="lg" className="flex-[2]" onClick={() => void attempt(token, true)}>
+          <Button
+            size="lg"
+            className="flex-[2]"
+            onClick={() => void attempt(token, { switchOver: true })}
+          >
             עבור לאוסף החדש
           </Button>
         </BottomBar>

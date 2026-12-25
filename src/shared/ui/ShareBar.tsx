@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Check, Copy, Send } from 'lucide-react'
+import { toast } from 'react-toastify'
 import BottomBar from './BottomBar'
 import Button from './Button'
+
+export const COPY_FAILED_MESSAGE = 'ההעתקה נכשלה — אפשר לשלוח בוואצאפ'
 
 /** Sticky Copy / Share-to-WhatsApp bar for a finished text; render it last in the screen. `disabled` while there is nothing to share. */
 export default function ShareBar({ text, disabled }: { text: string; disabled?: boolean }) {
@@ -13,7 +16,7 @@ export default function ShareBar({ text, disabled }: { text: string; disabled?: 
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      // clipboard not available
+      toast.error(COPY_FAILED_MESSAGE)
     }
   }
 

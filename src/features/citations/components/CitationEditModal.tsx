@@ -74,6 +74,7 @@ export default function CitationEditModal({
             onChange={(e) => onChange({ text: e.target.value })}
             placeholder="הכנס טקסט ציטוט..."
             rows={3}
+            autoFocus
             className={cn(inputClass, 'min-h-[8rem] grow resize-none py-2.5')}
           />
         </div>

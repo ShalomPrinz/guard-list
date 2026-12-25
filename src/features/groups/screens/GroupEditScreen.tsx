@@ -38,7 +38,6 @@ export default function GroupEditScreen() {
   const [editingValue, setEditingValue] = useState('')
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<Member | null>(null)
   const [savedFlash, setSavedFlash] = useState(false)
-  const editInputRef = useRef<HTMLInputElement>(null)
   const addInputRef = useRef<HTMLInputElement>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isFirstMount = useRef(true)
@@ -94,7 +93,6 @@ export default function GroupEditScreen() {
   function startRename(member: Member) {
     setEditingMemberId(member.id)
     setEditingValue(member.name)
-    setTimeout(() => editInputRef.current?.focus(), 0)
   }
 
   function commitRename(memberId: string) {
@@ -181,7 +179,7 @@ export default function GroupEditScreen() {
         {/* Name — inline edit */}
         {editingMemberId === member.id ? (
           <input
-            ref={editInputRef}
+            autoFocus
             aria-label="שם החבר"
             value={editingValue}
             onChange={(e) => setEditingValue(e.target.value)}
@@ -296,6 +294,7 @@ export default function GroupEditScreen() {
             onChange={(e) => setBulkText(e.target.value)}
             placeholder={'שם, שם, שם\nאו שורה לכל חבר'}
             rows={5}
+            autoFocus
             className={cn(inputClass, 'mb-3 resize-none py-2.5')}
           />
           <Button fullWidth icon={Plus} onClick={handleBulkAdd} disabled={!bulkText.trim()}>

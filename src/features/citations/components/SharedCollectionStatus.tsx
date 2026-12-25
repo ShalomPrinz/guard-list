@@ -1,6 +1,7 @@
 import { toast } from 'react-toastify'
 import Button from '../../../shared/ui/Button'
 import Spinner from '../../../shared/ui/Spinner'
+import { useRetry } from '../hooks/useRetry'
 import type { useSharedCollection } from '../hooks/useSharedCollection'
 import { SERVER_UNREACHABLE_MESSAGE } from '../logic/sharing'
 import ServerUnreachableNotice from './ServerUnreachableNotice'
@@ -17,6 +18,7 @@ export default function SharedCollectionStatus({
   shared: ReturnType<typeof useSharedCollection>
 }) {
   const { collection, awaitingMove, syncStatus, loadingAction } = shared
+  const { retrying, retry } = useRetry(shared.sync)
 
   async function rejoin(token: string) {
     const result = await shared.join(token)
@@ -28,9 +30,10 @@ export default function SharedCollectionStatus({
     if ((await shared.leave()) === 'unreachable') toast.error(SERVER_UNREACHABLE_MESSAGE)
   }
 
-  if (syncStatus === 'unreachable') {
+  // The notice stays through its own retry, so its button can say that one is running.
+  if (syncStatus === 'unreachable' || (retrying && syncStatus === 'syncing')) {
     return (
-      <ServerUnreachableNotice onRetry={() => void shared.sync()}>
+      <ServerUnreachableNotice retrying={retrying} onRetry={retry}>
         אין כרגע חיבור לשרת. מוצגים הציטוטים השמורים במכשיר.
       </ServerUnreachableNotice>
     )

@@ -12,7 +12,7 @@ export default function DragHandle({ attributes, listeners, label = 'גרור' }
     <button
       {...attributes}
       {...listeners}
-      className="flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-fg-muted active:cursor-grabbing active:text-fg"
+      className="flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 active:cursor-grabbing active:bg-line active:text-fg"
       aria-label={label}
     >
       <GripVertical aria-hidden className="h-5 w-5" />

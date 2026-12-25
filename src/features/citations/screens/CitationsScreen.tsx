@@ -24,6 +24,7 @@ import ShareSheet from '../components/ShareSheet'
 import { useCitationEditor } from '../hooks/useCitationEditor'
 import { useAllCitations } from '../hooks/useCitationsStore'
 import { useGuestInbox } from '../hooks/useGuestInbox'
+import { useRetry } from '../hooks/useRetry'
 import { useSharedCollection } from '../hooks/useSharedCollection'
 import { isMine, isShareable } from '../logic/collection'
 import { SERVER_UNREACHABLE_MESSAGE } from '../logic/sharing'
@@ -57,6 +58,7 @@ export default function CitationsScreen() {
   const editor = useCitationEditor(allMembers)
   const shared = useSharedCollection()
   const inbox = useGuestInbox(currentUsername ?? '', !selectionMode)
+  const inboxRetry = useRetry(inbox.refresh)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -99,6 +101,8 @@ export default function CitationsScreen() {
     return shared.collection?.syncedAt ? 'האוסף עדיין ריק. מה שתוסיף יופיע אצל כולם.' : null
   }
 
+  // The shared tab says by itself that there is no answer, its retry included.
+  const sharedTabSaysIt = tab === 'shared' && ['unreachable', 'syncing'].includes(shared.syncStatus)
   const empty = shown.length === 0 ? emptyText() : null
 
   return (
@@ -123,9 +127,8 @@ export default function CitationsScreen() {
       {inbox.waiting.length > 0 && (
         <GuestInboxRow count={inbox.waiting.length} onOpen={() => setInboxOpen(true)} />
       )}
-      {/* The shared tab says it by itself */}
-      {inbox.failed && !(tab === 'shared' && shared.syncStatus === 'unreachable') && (
-        <ServerUnreachableNotice onRetry={() => void inbox.refresh()}>
+      {inbox.failed && !sharedTabSaysIt && (
+        <ServerUnreachableNotice retrying={inboxRetry.retrying} onRetry={inboxRetry.retry}>
           אין כרגע חיבור לשרת, ולכן ציטוטים שאורחים שלחו לא יופיעו.
         </ServerUnreachableNotice>
       )}

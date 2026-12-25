@@ -169,7 +169,12 @@ test.describe('step 4 — review', () => {
     await page.getByRole('button', { name: 'ציטוט אקראי', exact: true }).click()
     await expect(page.getByText('״קום והתהלך בארץ״', { exact: true })).toBeVisible()
     await expect(page.getByText('— א. אבינו', { exact: true })).toBeVisible()
+    // Only one unused quote, so the draw lands on it again and the card glows to show it ran.
+    const glows = () =>
+      page.evaluate(() => document.getAnimations().map((a) => a.effect!.getTiming().duration))
+    expect(await glows()).not.toContain(700)
     await page.getByRole('button', { name: 'הגרל שוב', exact: true }).click()
+    expect(await glows()).toContain(700)
     await expect(page.getByText('״קום והתהלך בארץ״', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'בחר מהאוסף', exact: true }).click()

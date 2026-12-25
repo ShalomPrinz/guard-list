@@ -199,6 +199,17 @@ describe('what the server answers', () => {
     expect(screen.queryByRole('button', { name: 'נסה שוב' })).toBeNull()
   })
 
+  it('shows that a retry ran, also when it fails at once', async () => {
+    inCollection([theirs])
+    sync.mockImplementation(noAnswer)
+    renderCitations()
+    const retry = await screen.findByRole('button', { name: 'נסה שוב' })
+    await userEvent.click(retry)
+    expect(retry.getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(retry.getAttribute('aria-busy')).toBeNull())
+    expect(screen.getByText(/אין כרגע חיבור לשרת\. מוצגים/)).toBeTruthy()
+  })
+
   it('never calls the collection empty before its first answer', async () => {
     saveCitations([])
     inCollection([], null)
@@ -282,9 +293,16 @@ describe('the guest inbox', () => {
   })
 
   it('says it could not look, rather than that nothing came', async () => {
-    inbox.mockImplementationOnce(noAnswer).mockResolvedValue([sent('g6')])
+    inbox
+      .mockImplementationOnce(noAnswer)
+      .mockImplementationOnce(noAnswer)
+      .mockResolvedValue([sent('g6')])
     renderCitations(null)
     expect(await screen.findByText(/ציטוטים שאורחים שלחו לא יופיעו/)).toBeTruthy()
+    const retry = screen.getByRole('button', { name: 'נסה שוב' })
+    await userEvent.click(retry)
+    expect(retry.getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(retry.getAttribute('aria-busy')).toBeNull())
     await userEvent.click(screen.getByRole('button', { name: 'נסה שוב' }))
     expect(await screen.findByText('ציטוט אחד מאורח מחכה לך')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'נסה שוב' })).toBeNull()
