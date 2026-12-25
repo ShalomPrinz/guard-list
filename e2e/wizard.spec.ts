@@ -108,7 +108,7 @@ test.describe('step 2 — time', () => {
   test('previews the rounded shift for an end time, past midnight, and a fixed duration', async ({
     page,
   }) => {
-    await expect(page.getByText('15/01/2026', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('תאריך התחלה')).toHaveValue('2026-01-15')
     await expect(timeInputs(page).nth(0)).toHaveValue('20:00')
 
     // 190 minutes over 3 warriors = 63.3 minutes, rounded per the selected algorithm.
@@ -124,7 +124,7 @@ test.describe('step 2 — time', () => {
     // An end before the start crosses midnight into the next date.
     await setTime(page, 1, '02:00')
     await expect(page.getByText('תאריך סיום', { exact: true })).toBeVisible()
-    await expect(page.getByText('16/01/2026', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('תאריך סיום')).toHaveValue('2026-01-16')
     await expect(page.getByText("2 ש'", { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'זמן קבוע לכל לוחם', exact: true }).click()
