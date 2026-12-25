@@ -76,7 +76,7 @@ function takeReply(
 ): void {
   saveCollection(
     { ...collection, members: reply.members, syncedAt: Date.now() },
-    applyCollectionReply(getCollectionData(storage), sent, reply.citations, getUsername()),
+    applyCollectionReply(getCollectionData(storage), sent, reply, getUsername()),
     storage,
   )
 }

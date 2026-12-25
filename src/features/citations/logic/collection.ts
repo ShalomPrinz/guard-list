@@ -1,5 +1,5 @@
-import type { Citation, SharedCitation } from '../../../shared/types'
-import type { CollectionChanges } from '../../../services/sharing'
+import type { Citation } from '../../../shared/types'
+import type { CollectionChanges, CollectionReply } from '../../../services/sharing'
 
 // The server's limits (docs/API.md). The byte limit stays under its 64 KB body, leaving room for the envelope.
 const MAX_CHANGES = 500
@@ -115,7 +115,7 @@ export interface CollectionData {
 export function applyCollectionReply(
   { citations, shared, deletedIds }: CollectionData,
   sent: CollectionChanges,
-  reply: SharedCitation[],
+  { citations: reply, members }: CollectionReply,
   username: string | null,
 ): CollectionData {
   const remote = new Map(reply.map((c) => [c.id, c]))
@@ -123,8 +123,11 @@ export function applyCollectionReply(
   const known = new Map<string, Content>(shared.map((c) => [c.id, c]))
   for (const upsert of sent.upserts) known.set(upsert.id, upsert)
   const usage = new Map([...citations, ...shared].map((c) => [c.id, c.usedInListIds ?? []]))
-  // Copies of others' citations left by an old sharing group go once their creator has moved here too.
-  const movedCreators = new Set(reply.map((c) => c.createdByUsername))
+  // Copies left by an old sharing group go once their creator's own phone has sent its list; citations
+  // alone don't show that, as the server can hold some of a creator's from their backup.
+  const movedCreators = new Set(
+    reply.map((c) => c.createdByUsername).filter((name) => members.includes(name)),
+  )
 
   const nextDeleted = deletedIds.filter((id) => !sent.deletes.includes(id))
   const nextCitations = citations
