@@ -19,16 +19,16 @@ Wizard sessions, the short-list session, unite text and standby selections are m
 
 User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, callers never do. Usernames are lowercased by the server.
 
-| Key                                   | Written by                       |
-| ------------------------------------- | -------------------------------- |
-| `groups:{id}`, `stationConfigs:{id}`  | `groups.ts`, `stationsConfig.ts` |
-| `schedules:{groupId}:{id}`            | `schedules.ts`                   |
-| `citations:{id}`, `statistics:{name}` | `citations.ts`, `statistics.ts`  |
-| `prefs:global`                        | `theme.ts` (`{ theme }`)         |
-| `errors:{timestamp}`                  | `ErrorBoundary`                  |
-| `backupSuspendedUntil`                | backup removal                   |
-| `share:*`, `guestCitations:{id}`      | see [CITATIONS](CITATIONS.md)    |
-| `device:{username}` (unscoped)        | username registration (`rawSet`) |
+| Key                                                     | Written by                          |
+| ------------------------------------------------------- | ----------------------------------- |
+| `groups:{id}`, `stationConfigs:{id}`                    | `groups.ts`, `stationsConfig.ts`    |
+| `schedules:{groupId}:{id}`                              | `schedules.ts`                      |
+| `citations:{id}`, `statistics:{name}`                   | `citations.ts`, `statistics.ts`     |
+| `prefs:global`                                          | `theme.ts` (`{ theme }`)            |
+| `errors:{timestamp}`                                    | `ErrorBoundary`                     |
+| `backupSuspendedUntil`                                  | backup removal                      |
+| `share:*`, `guestCitations:{id}`                        | see [CITATIONS](CITATIONS.md)       |
+| `device:{username}`, `deviceMove:{username}` (unscoped) | [username screen](#username-screen) |
 
 ## Statistics
 
@@ -41,13 +41,19 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 A participant left with no records disappears, along with their `statistics:{name}` backup key; otherwise a new device would restore the old numbers. Participants a save doesn't change are not written to KV.
 
+## Username screen
+
+A username belongs to one device id, and `UsernameGate` asks the server for it with [`deviceClaim`](API.md#device-claim). A name active on another device that can still move asks "זה שם המשתמש שלך?" first, so a taken name typed by chance moves nothing; one that can't is blocked. No answer from the server is never read as a free name: the screen says there is no connection and stays.
+
+For a name that already existed, or a device with data of its own, `restoreAtLogin()` then runs before the app opens (for 20 seconds at most, then behind it): the [startup sync](#startup-sync), even if a `synced` flag was left on the device, and an upload of only the items the cloud lacks, so a backup fuller than the device is never overwritten.
+
 ## Startup sync
 
 `syncFromCloud()` runs once per app load from `AuthenticatedApp`:
 
 1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
 2. Finishes a pending statistics [reset](#statistics).
-3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
+3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone: sending each back up would pass the server's rate limit and cut the restore short. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
 
 `pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the ids of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those ids, it sends only them.
 

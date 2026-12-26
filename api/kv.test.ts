@@ -884,11 +884,10 @@ describe("api/kv handler", () => {
   });
 });
 
-// ── shared citation collections ───────────────────────────────────────────────
-// These run on the in-memory Redis the e2e server uses, so the actions' commands really execute.
-describe("collection actions", () => {
-  const fake = new FakeRedis();
+// Runs the handler on the in-memory Redis the e2e server uses, so the actions' commands really execute.
+const fake = new FakeRedis();
 
+function useFakeRedis() {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.ALLOWED_ORIGIN;
@@ -913,11 +912,90 @@ describe("collection actions", () => {
     }
     kvMock.pipeline.mockImplementation(() => fake.pipeline());
   });
+}
 
-  async function call(body: Record<string, unknown>) {
-    const res = await handler(makeReq(body));
-    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+async function call(body: Record<string, unknown>) {
+  const res = await handler(makeReq(body));
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+// ── device claim ──────────────────────────────────────────────────────────────
+describe("deviceClaim action", () => {
+  useFakeRedis();
+
+  async function claim(deviceId: unknown, move = false, username = "dana") {
+    const { status, body } = await call({ action: "deviceClaim", username, deviceId, move });
+    return body.status ?? status;
   }
+
+  it("registers a free name, which then has no move", async () => {
+    expect(await claim("phone-a", false, " Dana ")).toBe("registered");
+    expect(await fake.get("device:dana")).toBe("phone-a");
+    expect(await claim("phone-b")).toBe("blocked");
+    expect(await claim("phone-b", true)).toBe("blocked");
+    expect(await claim("phone-a")).toBe("connected");
+    expect(await fake.get("device:dana")).toBe("phone-a");
+  });
+
+  it("knows the device a name is registered to, without spending the move", async () => {
+    await fake.set("device:dana", "phone-a");
+    expect(await claim("phone-a")).toBe("connected");
+    expect(await claim("phone-a", true)).toBe("connected");
+    expect(await claim("phone-b")).toBe("movable");
+  });
+
+  it("asks before moving an existing name, and moves it once", async () => {
+    await fake.set("device:דנה כהן", "phone-a");
+    expect(await claim("phone-b", false, "דנה כהן")).toBe("movable");
+    expect(await fake.get("device:דנה כהן")).toBe("phone-a");
+    expect(await claim("phone-b", true, "דנה כהן")).toBe("connected");
+    expect(await fake.get("device:דנה כהן")).toBe("phone-b");
+    expect(await claim("phone-b", false, "דנה כהן")).toBe("connected");
+    expect(await claim("phone-c", true, "דנה כהן")).toBe("blocked");
+    expect(await claim("phone-a", true, "דנה כהן")).toBe("blocked");
+  });
+
+  it("gives the one move to one of two devices racing for it", async () => {
+    await fake.set("device:dana", "phone-a");
+    const answers = await Promise.all([claim("phone-b", true), claim("phone-c", true)]);
+    expect([...answers].sort()).toEqual(["blocked", "connected"]);
+    const winner = answers[0] === "connected" ? "phone-b" : "phone-c";
+    expect(await fake.get("device:dana")).toBe(winner);
+  });
+
+  it("finishes on a retry a move that was cut off halfway", async () => {
+    await fake.set("device:dana", "phone-a");
+    let failed = false;
+    kvMock.set.mockImplementation((key: string, value: unknown, opts?: { nx?: boolean }) => {
+      if (key === "device:dana" && !opts?.nx && !failed) {
+        failed = true;
+        return Promise.reject(new Error("Redis down"));
+      }
+      return fake.set(key, value, opts);
+    });
+    expect(await claim("phone-b", true)).toBe(500);
+    expect(await fake.get("device:dana")).toBe("phone-a");
+    expect(await claim("phone-c", true)).toBe("blocked");
+    expect(await claim("phone-b")).toBe("connected");
+    expect(await fake.get("device:dana")).toBe("phone-b");
+  });
+
+  it("keeps the move spent when the user deletes their backup", async () => {
+    await fake.set("device:dana", "phone-a");
+    await claim("phone-b", true);
+    await call({ action: "clearUserData", username: "dana" });
+    expect(await claim("phone-c", true)).toBe("blocked");
+  });
+
+  it.each([[undefined], [""], [7], ["x".repeat(129)]])("rejects the device id %s", async (id) => {
+    expect(await claim(id)).toBe(400);
+    expect(await fake.keys("*")).toEqual([]);
+  });
+});
+
+// ── shared citation collections ───────────────────────────────────────────────
+describe("collection actions", () => {
+  useFakeRedis();
 
   async function create(username = "alice") {
     const { body } = await call({ action: "collectionCreate", username });

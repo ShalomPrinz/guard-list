@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Lock } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Lock, Smartphone, type LucideIcon } from 'lucide-react'
 import Button from '../shared/ui/Button'
 import { inputClass } from '../shared/ui/Field'
 import Spinner from '../shared/ui/Spinner'
 import { cn } from '../shared/ui/cn'
 import { setUsername, getOrCreateDeviceId, isValidUsername } from '../services/userStorage'
-import { readDeviceRegistration, registerDevice } from '../services/device'
-import { pushLocalToCloud } from '../services/syncFromCloud'
+import { claimUsername } from '../services/device'
+import { restoreAtLogin } from '../services/syncFromCloud'
 import { getGroups } from '../features/groups/storage/groups'
 import { getSchedules } from '../features/schedule/storage/schedules'
 
@@ -16,7 +16,41 @@ interface Props {
   onConfirmed: () => void
 }
 
-type GateState = 'idle' | 'blocked'
+type GateState = 'idle' | 'movable' | 'blocked'
+
+/** Past this the app opens anyway, and the restore goes on behind it. */
+const RESTORE_WAIT_MS = 20_000
+
+const UNREACHABLE = 'אין כרגע חיבור לשרת. בדוק את האינטרנט ונסה שוב.'
+
+function GateCard({
+  icon: Icon,
+  tone,
+  title,
+  children,
+}: {
+  icon: LucideIcon
+  tone: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-6">
+      <div className="animate-fadein w-full max-w-xs rounded-2xl border border-line bg-surface px-6 py-8 text-center shadow-lg">
+        <span
+          className={cn(
+            'mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl',
+            tone,
+          )}
+        >
+          <Icon aria-hidden className="h-6 w-6" />
+        </span>
+        <h2 className="mb-3 text-lg font-bold text-fg">{title}</h2>
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function UsernameGate({
   intro = 'הזן שם משתמש כדי לגשת לאפליקציה',
@@ -26,40 +60,46 @@ export default function UsernameGate({
   const [validationError, setValidationError] = useState(false)
   const [gateState, setGateState] = useState<GateState>('idle')
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [unreachable, setUnreachable] = useState(false)
 
   const isLoading = statusMessage !== null
 
-  async function handleConfirm() {
+  /** `move`: the person said this name, active on another device, is theirs. */
+  async function handleConfirm(move = false) {
     const trimmed = input.trim()
     if (!isValidUsername(trimmed)) {
       setValidationError(true)
       return
     }
 
-    const username = trimmed.toLowerCase()
-    const deviceId = getOrCreateDeviceId()
+    setUnreachable(false)
+    setStatusMessage(move ? 'מעביר את שם המשתמש למכשיר הזה...' : 'בודק את שם המשתמש...')
 
-    setStatusMessage('בודק אם שם המשתמש פנוי...')
-
-    const registered = await readDeviceRegistration(username)
-
-    if (registered !== null && registered !== deviceId) {
+    let claim
+    try {
+      claim = await claimUsername(trimmed, getOrCreateDeviceId(), move)
+    } catch {
+      // No answer is not a free name: stay here and let them press again.
       setStatusMessage(null)
-      setGateState('blocked')
+      setUnreachable(true)
       return
     }
 
-    if (registered === null) {
-      setStatusMessage('רושם אותך במערכת...')
-      await registerDevice(username, deviceId)
+    if (claim === 'movable' || claim === 'blocked') {
+      setStatusMessage(null)
+      setGateState(claim)
+      return
     }
 
     setUsername(trimmed)
 
     const hasLocalData = getGroups().length > 0 || getSchedules().length > 0
-    if (hasLocalData) {
-      setStatusMessage('שומר את הנתונים הקיימים שלך לענן, זה עלול לקחת רגע...')
-      await pushLocalToCloud()
+    if (claim === 'connected' || hasLocalData) {
+      setStatusMessage('מסנכרן את הנתונים שלך עם הענן, זה עלול לקחת רגע...')
+      await Promise.race([
+        restoreAtLogin(),
+        new Promise((resolve) => setTimeout(resolve, RESTORE_WAIT_MS)),
+      ])
     }
 
     setStatusMessage(null)
@@ -68,38 +108,6 @@ export default function UsernameGate({
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter') void handleConfirm()
-  }
-
-  if (gateState === 'blocked') {
-    return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-6">
-        <div className="animate-fadein w-full max-w-xs rounded-2xl border border-line bg-surface px-6 py-8 text-center shadow-lg">
-          <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger-text">
-            <Lock aria-hidden className="h-6 w-6" />
-          </span>
-          <h2 className="mb-3 text-lg font-bold text-fg">גישה נחסמה</h2>
-          <p className="mb-4 text-sm text-fg-muted">
-            שם המשתמש <strong className="text-fg">{input.trim().toLowerCase()}</strong> כבר פעיל
-            בהתקן אחר.
-          </p>
-          <p className="text-sm text-fg-muted">
-            כדי לאפשר גישה מהתקן זה, מחק את המפתח{' '}
-            <code className="rounded bg-surface-muted px-1">
-              device:{input.trim().toLowerCase()}
-            </code>{' '}
-            מלוח הבקרה של Upstash / Vercel KV.
-          </p>
-          <Button
-            variant="secondary"
-            fullWidth
-            onClick={() => setGateState('idle')}
-            className="mt-6"
-          >
-            חזרה
-          </Button>
-        </div>
-      </div>
-    )
   }
 
   if (isLoading) {
@@ -111,6 +119,49 @@ export default function UsernameGate({
         <p className="max-w-xs text-center text-base font-medium text-fg">{statusMessage}</p>
         <p className="mt-2 text-sm text-fg-muted">אנא המתן...</p>
       </div>
+    )
+  }
+
+  const shownName = <strong className="text-fg">{input.trim().toLowerCase()}</strong>
+  const unreachableNotice = unreachable && (
+    <p role="alert" className="mb-3 text-center text-sm text-danger-text">
+      {UNREACHABLE}
+    </p>
+  )
+
+  function backToName() {
+    setUnreachable(false)
+    setGateState('idle')
+  }
+
+  if (gateState === 'movable') {
+    return (
+      <GateCard icon={Smartphone} tone="bg-accent-soft text-accent-text" title="זה שם המשתמש שלך?">
+        <p className="mb-3 text-sm text-fg-muted">השם {shownName} כבר פעיל במכשיר אחר.</p>
+        <p className="mb-6 text-sm text-fg-muted">
+          אם הוא שלך, אפשר להעביר אותו למכשיר הזה פעם אחת בלבד, יחד עם הנתונים שגובו.
+        </p>
+        {unreachableNotice}
+        <Button fullWidth onClick={() => void handleConfirm(true)}>
+          כן, זה השם שלי
+        </Button>
+        <Button variant="secondary" fullWidth onClick={backToName} className="mt-3">
+          לא, חזרה
+        </Button>
+      </GateCard>
+    )
+  }
+
+  if (gateState === 'blocked') {
+    return (
+      <GateCard icon={Lock} tone="bg-danger-soft text-danger-text" title="גישה נחסמה">
+        <p className="text-sm text-fg-muted">
+          השם {shownName} כבר פעיל במכשיר אחר. אפשר להיכנס עם שם משתמש אחר.
+        </p>
+        <Button variant="secondary" fullWidth onClick={backToName} className="mt-6">
+          חזרה
+        </Button>
+      </GateCard>
     )
   }
 
@@ -132,6 +183,7 @@ export default function UsernameGate({
             onChange={(e) => {
               setInput(e.target.value)
               setValidationError(false)
+              setUnreachable(false)
             }}
             onKeyDown={handleKeyDown}
             placeholder="שם משתמש"
@@ -144,6 +196,7 @@ export default function UsernameGate({
               שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^
             </p>
           )}
+          {unreachableNotice}
           <Button size="lg" fullWidth onClick={() => void handleConfirm()}>
             כניסה
           </Button>

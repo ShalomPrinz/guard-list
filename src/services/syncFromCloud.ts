@@ -6,6 +6,7 @@ import {
   backupStationConfig,
   backupTheme,
   isNoBackupSet,
+  listBackedUpIds,
   readMissingCitationBackups,
   readMissingGroupBackups,
   readMissingParticipantStatsBackups,
@@ -15,10 +16,10 @@ import {
 } from './backup'
 import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
-import { getGroups, upsertGroup } from '../features/groups/storage/groups'
-import { getStationsConfig, saveStationsConfig } from '../features/schedule/storage/stationsConfig'
-import { getSchedules, upsertSchedule } from '../features/schedule/storage/schedules'
-import { getCitations, upsertCitation } from '../features/citations/storage/citations'
+import { getGroups, saveGroups } from '../features/groups/storage/groups'
+import { getStationsConfig, storeStationsConfig } from '../features/schedule/storage/stationsConfig'
+import { getSchedules, saveSchedules } from '../features/schedule/storage/schedules'
+import { getCitations, saveCitations } from '../features/citations/storage/citations'
 import {
   finishStatisticsReset,
   getStatistics,
@@ -31,9 +32,16 @@ import { getCollection } from '../features/citations/storage/collection'
 import { isMine } from '../features/citations/logic/collection'
 import { getCloudGroupId, getSharingGroupMembers } from './sharing'
 
+/** The items on the device now, which may have grown since the read, and the restored ones they lack. */
+function addMissing<T extends { id: string }>(local: T[], restored: T[]): T[] {
+  const ids = new Set(local.map((item) => item.id))
+  return [...local, ...restored.filter((item) => !ids.has(item.id))]
+}
+
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
- * Only writes data that does not already exist locally — never overwrites.
+ * Only writes data that does not already exist locally — never overwrites. It writes to the device
+ * alone: sending each item back up would pass the server's rate limit and cut the restore short.
  * Safe to call multiple times (idempotent). Catches all errors silently.
  * Returns immediately if no username is set or if already synced.
  * Resolves false when some part got no answer; then 'synced' stays unset so the next run tries again.
@@ -73,18 +81,17 @@ export async function syncFromCloud(): Promise<boolean> {
   // Groups
   try {
     const missing = await readMissingGroupBackups(new Set(getGroups().map((g) => g.id)))
-    for (const group of missing) upsertGroup(group)
+    if (missing.length > 0) saveGroups(addMissing(getGroups(), missing))
   } catch {
     ok = false
   }
 
   // Station configs
   try {
-    const localConfigs = getStationsConfig()
-    const newConfigs = await readMissingStationConfigBackups(new Set(localConfigs.map((c) => c.id)))
-    if (newConfigs.length > 0) {
-      saveStationsConfig([...localConfigs, ...newConfigs])
-    }
+    const missing = await readMissingStationConfigBackups(
+      new Set(getStationsConfig().map((c) => c.id)),
+    )
+    if (missing.length > 0) storeStationsConfig(addMissing(getStationsConfig(), missing))
   } catch {
     ok = false
   }
@@ -92,7 +99,7 @@ export async function syncFromCloud(): Promise<boolean> {
   // Schedules
   try {
     const missing = await readMissingScheduleBackups(new Set(getSchedules().map((s) => s.id)))
-    for (const schedule of missing) upsertSchedule(schedule)
+    if (missing.length > 0) saveSchedules(addMissing(getSchedules(), missing))
   } catch {
     ok = false
   }
@@ -100,12 +107,9 @@ export async function syncFromCloud(): Promise<boolean> {
   // Citations
   try {
     const missing = await readMissingCitationBackups(new Set(getCitations().map((c) => c.id)))
-    // The shared collection may have brought some, newer, since the read.
-    const local = new Set(getCitations().map((c) => c.id))
-    for (const citation of missing) {
-      // Backups of before the shared collection also hold others' citations; those come from it.
-      if (isMine(citation, getUsername()) && !local.has(citation.id)) upsertCitation(citation)
-    }
+    // Backups of before the shared collection also hold others' citations; those come from it.
+    const mine = missing.filter((c) => isMine(c, getUsername()))
+    if (mine.length > 0) saveCitations(addMissing(getCitations(), mine))
   } catch {
     ok = false
   }
@@ -156,14 +160,34 @@ export async function syncFromCloud(): Promise<boolean> {
 }
 
 /**
- * Uploads all existing localStorage data to KV under the current username.
- * Called at registration when the device already has local data, and from the cloud menu.
+ * What a login does with the data: brings the cloud backup down, then uploads the local items it
+ * lacks. An item in both keeps its cloud copy, which may be the fuller one. Never throws; what got
+ * no answer is left to the startup sync.
+ */
+export async function restoreAtLogin(): Promise<void> {
+  // Left from another login on this device, it would skip the restore.
+  localStorage.removeItem('synced')
+  await syncFromCloud()
+  try {
+    const inCloud = await listBackedUpIds()
+    await uploadLocal((id) => !inCloud.has(id))
+  } catch {
+    /* no answer: uploading blind could overwrite the backup */
+  }
+}
+
+/**
+ * Uploads all existing localStorage data to KV under the current username, from the cloud menu.
  * With `only`, uploads just those items (the ids an earlier call returned), as they are now.
  * Resolves the ids of the items whose upload failed; [] when all went through.
  */
 export async function pushLocalToCloud(only?: readonly string[]): Promise<string[]> {
   if (getUsername() === null) return []
+  const wanted = only ? new Set(only) : null
+  return uploadLocal((id) => wanted === null || wanted.has(id))
+}
 
+async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]> {
   const uploads: [id: string, run: () => Promise<boolean>][] = []
   for (const g of getGroups()) uploads.push([`group:${g.id}`, () => backupGroup(g)])
   for (const c of getStationsConfig()) {
@@ -177,11 +201,10 @@ export async function pushLocalToCloud(only?: readonly string[]): Promise<string
   const theme = getTheme()
   if (theme) uploads.push(['theme', () => backupTheme(theme)])
 
-  const wanted = only ? new Set(only) : null
   const failed: string[] = []
   // One at a time, and no retry: a failure past the server's rate limit is reported, not resent.
   for (const [id, run] of uploads) {
-    if (wanted && !wanted.has(id)) continue
+    if (!isWanted(id)) continue
     if (!(await run())) failed.push(id)
   }
   return failed

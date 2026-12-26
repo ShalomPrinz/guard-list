@@ -10,6 +10,7 @@ import {
   kvDel,
   kvDelAll,
   kvList,
+  kvDeviceClaim,
   kvGetRaw,
   kvSetRaw,
   isKvAvailable,
@@ -337,6 +338,28 @@ describe('cloudStorage', () => {
     })
   })
 
+  describe('kvDeviceClaim', () => {
+    it('sends the name, the device and the move, and answers the status', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ status: 'movable' }) })
+      vi.stubGlobal('fetch', fetchMock)
+      expect(await kvDeviceClaim('dana', 'dev1', false)).toBe('movable')
+      const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
+      expect(body).toEqual({
+        action: 'deviceClaim',
+        username: 'dana',
+        deviceId: 'dev1',
+        move: false,
+      })
+    })
+
+    it('throws KvUnreachableError on an HTTP error', async () => {
+      mockFetch({}, false)
+      await expect(kvDeviceClaim('dana', 'dev1', false)).rejects.toBeInstanceOf(KvUnreachableError)
+    })
+  })
+
   describe('kvList', () => {
     it('returns keys (stripped of username prefix) from the KV response', async () => {
       mockFetch({ keys: ['testuser:groups:g1', 'testuser:groups:g2'] })
@@ -371,6 +394,17 @@ describe('cloudStorage', () => {
       expect(body.action).toBe('mget')
       expect(body.keys).toEqual(['testuser:guestCitations:c1', 'testuser:guestCitations:c2'])
       expect(body.username).toBe('testuser')
+    })
+
+    it('reads more than 100 keys in several requests, in order', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+        const { keys } = JSON.parse(init.body as string) as { keys: string[] }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ values: keys }) })
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const keys = Array.from({ length: 230 }, (_, i) => `schedules:g1:${i}`)
+      expect(await kvMGet(keys)).toEqual(keys.map((k) => `testuser:${k}`))
+      expect(fetchMock).toHaveBeenCalledTimes(3)
     })
 
     it('returns all-null array when keys is empty', async () => {

@@ -27,7 +27,7 @@ import {
   kvGetRaw,
   kvSetRaw,
 } from './cloudStorage'
-import { syncFromCloud, pushLocalToCloud } from './syncFromCloud'
+import { syncFromCloud, pushLocalToCloud, restoreAtLogin } from './syncFromCloud'
 
 const mockedKvList = vi.mocked(kvList)
 const mockedKvGet = vi.mocked(kvGet)
@@ -467,6 +467,64 @@ describe('syncFromCloud', () => {
 
       expect(storage.getItem('share:group')).toBeNull()
     })
+  })
+})
+
+describe('restoreAtLogin', () => {
+  const poor: ParticipantStats = { totalShifts: 1, totalMinutes: 60, history: [] }
+  const full: ParticipantStats = { totalShifts: 9, totalMinutes: 900, history: [] }
+  let storage: Storage
+  let cloud: Map<string, unknown>
+
+  beforeEach(() => {
+    storage = createLocalStorageMock()
+    storage.setItem('username', 'testuser')
+    vi.stubGlobal('localStorage', storage)
+    vi.clearAllMocks()
+    const schedule = { id: 's1', groupId: 'g1', name: 'List' }
+    cloud = new Map<string, unknown>([
+      ['groups:g1', makeGroup({ name: 'Cloud' })],
+      ['schedules:g1:s1', schedule],
+      ['statistics:Dan', full],
+      ['prefs:global', { theme: 'dark' }],
+      ['guestCitations:x', {}],
+    ])
+    mockedKvList.mockImplementation(async (prefix) =>
+      [...cloud.keys()].filter((k) => k.startsWith(prefix)),
+    )
+    mockedKvMGet.mockImplementation((async (keys: string[]) =>
+      keys.map((k) => cloud.get(k) ?? null)) as typeof kvMGet)
+    mockedKvGet.mockResolvedValue(null)
+    mockedKvSet.mockResolvedValue(true)
+  })
+
+  it("restores the backup even with another login's synced flag on the device", async () => {
+    storage.setItem('synced', '1')
+    await restoreAtLogin()
+    expect(JSON.parse(storage.getItem('groups')!)).toEqual([makeGroup({ name: 'Cloud' })])
+    expect(JSON.parse(storage.getItem('schedules')!)).toHaveLength(1)
+    expect(storage.getItem('synced')).toBe('1')
+    expect(mockedKvSet).not.toHaveBeenCalled()
+  })
+
+  it('uploads only what the cloud lacks, never over a fuller backup', async () => {
+    const mine = makeGroup({ id: 'g2' })
+    storage.setItem('groups', JSON.stringify([mine]))
+    storage.setItem('theme', 'light')
+    storage.setItem('statistics', JSON.stringify({ participants: { Dan: poor, Noa: poor } }))
+    await restoreAtLogin()
+    expect(mockedKvSet.mock.calls).toEqual([
+      ['groups:g2', mine],
+      ['statistics:Noa', poor],
+    ])
+  })
+
+  it('uploads nothing when it cannot tell what the cloud holds', async () => {
+    storage.setItem('groups', JSON.stringify([makeGroup()]))
+    mockedKvList.mockRejectedValue(new Error('no answer'))
+    await expect(restoreAtLogin()).resolves.toBeUndefined()
+    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(storage.getItem('synced')).toBeNull()
   })
 })
 

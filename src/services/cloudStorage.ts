@@ -13,7 +13,7 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvListGuestCitationsLatest), kvCollection* and kvDelAll,
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection* and kvDelAll,
  * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
@@ -167,6 +167,23 @@ export async function kvSetRaw(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** registered: a new name. connected: this device's already, or just moved to it. movable: may move here once. */
+export type DeviceClaim = 'registered' | 'connected' | 'movable' | 'blocked'
+
+/** Asks for a username on this device, before it is saved; `move` takes the name's one move. */
+export async function kvDeviceClaim(
+  username: string,
+  deviceId: string,
+  move: boolean,
+): Promise<DeviceClaim> {
+  try {
+    const body = { action: 'deviceClaim', username, deviceId, move }
+    return ((await callKv(body, KV_SCREEN_TIMEOUT_MS)) as { status: DeviceClaim }).status
+  } catch (e) {
+    throw new KvUnreachableError(String(e))
+  }
+}
+
 export async function kvList(prefix: string): Promise<string[]> {
   if (localStorage.getItem('noBackup')) return []
   const username = getUsername()
@@ -214,8 +231,11 @@ export async function kvGroupGetMembers(groupId: string): Promise<string[] | nul
   return data?.members ?? null
 }
 
+/** The most keys the server reads in one mget. */
+const MGET_MAX_KEYS = 100
+
 /**
- * Batch-get multiple keys in a single network request.
+ * Batch-get multiple keys, in one network request per 100.
  * Keys must be unscoped (no username prefix) — the prefix is added automatically.
  * Returns an array of values in the same order as the input keys.
  * Returns an all-null array when no username is set; throws KvUnreachableError on any failure.
@@ -225,10 +245,15 @@ export async function kvMGet<T>(keys: string[], timeoutMs = KV_TIMEOUT_MS): Prom
   if (!username || keys.length === 0) return keys.map(() => null)
   const prefixed = keys.map((k) => `${username}:${k}`)
   try {
-    const data = (await callKv({ action: 'mget', keys: prefixed, username }, timeoutMs)) as {
-      values: (T | null)[]
+    const values: (T | null)[] = []
+    for (let i = 0; i < prefixed.length; i += MGET_MAX_KEYS) {
+      const batch = prefixed.slice(i, i + MGET_MAX_KEYS)
+      const data = (await callKv({ action: 'mget', keys: batch, username }, timeoutMs)) as {
+        values: (T | null)[]
+      }
+      values.push(...data.values)
     }
-    return data.values
+    return values
   } catch (e) {
     throw new KvUnreachableError(String(e))
   }

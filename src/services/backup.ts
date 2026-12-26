@@ -122,6 +122,27 @@ export async function readThemeBackup(): Promise<'dark' | 'light' | null> {
   return prefs?.theme ?? null
 }
 
+const UPLOAD_KINDS: Record<string, string> = {
+  groups: 'group',
+  stationConfigs: 'stationConfig',
+  schedules: 'schedule',
+  citations: 'citation',
+  statistics: 'statistics',
+}
+
+/** What the cloud already holds, by the ids pushLocalToCloud() gives its items. */
+export async function listBackedUpIds(): Promise<Set<string>> {
+  const ids = new Set<string>()
+  for (const key of await kvList('')) {
+    const [namespace, ...rest] = key.split(':')
+    const kind = UPLOAD_KINDS[namespace]
+    if (key === 'prefs:global') ids.add('theme')
+    else if (kind)
+      ids.add(`${kind}:${namespace === 'schedules' ? rest[rest.length - 1] : rest.join(':')}`)
+  }
+  return ids
+}
+
 /** Whether the durable noBackup flag is set in the cloud. */
 export function isNoBackupSet(): Promise<boolean> {
   return kvGetNoBackup()

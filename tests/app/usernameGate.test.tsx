@@ -1,20 +1,17 @@
-/**
- * Tests for UsernameGate character/length validation.
- * Verifies that invalid usernames show the Hebrew error message
- * and that valid usernames clear it and proceed.
- */
+/** UsernameGate: name validation, and what each server answer to a claim shows. */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import UsernameGate from '@/app/UsernameGate'
+import { kvDeviceClaim } from '@/services/cloudStorage'
+import { restoreAtLogin } from '@/services/syncFromCloud'
 
 vi.mock('@/services/cloudStorage', () => ({
-  kvGetRaw: vi.fn().mockResolvedValue(null),
-  kvSetRaw: vi.fn().mockResolvedValue(undefined),
+  kvDeviceClaim: vi.fn(),
 }))
 
 vi.mock('@/services/syncFromCloud', () => ({
-  pushLocalToCloud: vi.fn().mockResolvedValue([]),
+  restoreAtLogin: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@/features/groups/storage/groups', () => ({
@@ -27,6 +24,9 @@ vi.mock('@/features/schedule/storage/schedules', () => ({
 
 beforeEach(() => {
   vi.stubGlobal('crypto', { randomUUID: () => 'test-device-id' })
+  localStorage.clear()
+  vi.mocked(kvDeviceClaim).mockReset().mockResolvedValue('registered')
+  vi.mocked(restoreAtLogin).mockClear()
 })
 
 const ERROR_MSG = 'שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^'
@@ -116,6 +116,70 @@ describe('UsernameGate — character validation', () => {
     await user.type(screen.getByPlaceholderText('שם משתמש'), 'alice')
     await user.click(screen.getByText('כניסה'))
     // Wait for async operations to settle
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+  })
+})
+
+describe('UsernameGate — claiming a name', () => {
+  async function enter(name = 'alice') {
+    const onConfirmed = vi.fn()
+    const user = userEvent.setup()
+    render(<UsernameGate onConfirmed={onConfirmed} />)
+    await user.type(screen.getByPlaceholderText('שם משתמש'), name)
+    await user.click(screen.getByRole('button', { name: 'כניסה' }))
+    return { onConfirmed, user }
+  }
+
+  it('asks before moving a name active on another device, then restores and opens', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValueOnce('movable').mockResolvedValueOnce('connected')
+    const { onConfirmed, user } = await enter('Alice')
+    expect(await screen.findByRole('heading', { name: 'זה שם המשתמש שלך?' })).toBeTruthy()
+    expect(kvDeviceClaim).toHaveBeenLastCalledWith('alice', 'test-device-id', false)
+    expect(localStorage.getItem('username')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'כן, זה השם שלי' }))
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+    expect(kvDeviceClaim).toHaveBeenLastCalledWith('alice', 'test-device-id', true)
+    expect(localStorage.getItem('username')).toBe('alice')
+    expect(restoreAtLogin).toHaveBeenCalledOnce()
+  })
+
+  it('goes back to the name without moving it', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValue('movable')
+    const { onConfirmed, user } = await enter()
+    await user.click(await screen.findByRole('button', { name: 'לא, חזרה' }))
+    expect(screen.getByPlaceholderText('שם משתמש')).toBeTruthy()
+    expect(kvDeviceClaim).toHaveBeenCalledOnce()
+    expect(onConfirmed).not.toHaveBeenCalled()
+  })
+
+  it('blocks a name whose move was used, with no talk of the database', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValue('blocked')
+    const { onConfirmed } = await enter()
+    expect(await screen.findByRole('heading', { name: 'גישה נחסמה' })).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Upstash|device:/)
+    expect(onConfirmed).not.toHaveBeenCalled()
+  })
+
+  it('says there is no connection instead of taking the name as free, and tries again', async () => {
+    vi.mocked(kvDeviceClaim).mockRejectedValueOnce(new Error('no answer'))
+    const { onConfirmed, user } = await enter()
+    expect((await screen.findByRole('alert')).textContent).toContain('אין כרגע חיבור לשרת')
+    expect(localStorage.getItem('username')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'כניסה' }))
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+  })
+
+  it('keeps the question open when the move itself got no answer', async () => {
+    vi.mocked(kvDeviceClaim)
+      .mockResolvedValueOnce('movable')
+      .mockRejectedValueOnce(new Error('no answer'))
+      .mockResolvedValueOnce('connected')
+    const { onConfirmed, user } = await enter()
+    await user.click(await screen.findByRole('button', { name: 'כן, זה השם שלי' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('אין כרגע חיבור לשרת')
+    await user.click(screen.getByRole('button', { name: 'כן, זה השם שלי' }))
     await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
   })
 })
