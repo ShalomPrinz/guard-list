@@ -15,10 +15,10 @@ import {
 } from './backup'
 import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
-import { getGroups, upsertGroup } from '../features/groups/storage/groups'
-import { getStationsConfig, saveStationsConfig } from '../features/schedule/storage/stationsConfig'
-import { getSchedules, upsertSchedule } from '../features/schedule/storage/schedules'
-import { getCitations, upsertCitation } from '../features/citations/storage/citations'
+import { getGroups, saveGroups } from '../features/groups/storage/groups'
+import { getStationsConfig, storeStationsConfig } from '../features/schedule/storage/stationsConfig'
+import { getSchedules, saveSchedules } from '../features/schedule/storage/schedules'
+import { getCitations, saveCitations } from '../features/citations/storage/citations'
 import {
   finishStatisticsReset,
   getStatistics,
@@ -31,9 +31,16 @@ import { getCollection } from '../features/citations/storage/collection'
 import { isMine } from '../features/citations/logic/collection'
 import { getCloudGroupId, getSharingGroupMembers } from './sharing'
 
+/** The items on the device now, which may have grown since the read, and the restored ones they lack. */
+function addMissing<T extends { id: string }>(local: T[], restored: T[]): T[] {
+  const ids = new Set(local.map((item) => item.id))
+  return [...local, ...restored.filter((item) => !ids.has(item.id))]
+}
+
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
- * Only writes data that does not already exist locally — never overwrites.
+ * Only writes data that does not already exist locally — never overwrites. It writes to the device
+ * alone: sending each item back up would pass the server's rate limit and cut the restore short.
  * Safe to call multiple times (idempotent). Catches all errors silently.
  * Returns immediately if no username is set or if already synced.
  * Resolves false when some part got no answer; then 'synced' stays unset so the next run tries again.
@@ -73,18 +80,17 @@ export async function syncFromCloud(): Promise<boolean> {
   // Groups
   try {
     const missing = await readMissingGroupBackups(new Set(getGroups().map((g) => g.id)))
-    for (const group of missing) upsertGroup(group)
+    if (missing.length > 0) saveGroups(addMissing(getGroups(), missing))
   } catch {
     ok = false
   }
 
   // Station configs
   try {
-    const localConfigs = getStationsConfig()
-    const newConfigs = await readMissingStationConfigBackups(new Set(localConfigs.map((c) => c.id)))
-    if (newConfigs.length > 0) {
-      saveStationsConfig([...localConfigs, ...newConfigs])
-    }
+    const missing = await readMissingStationConfigBackups(
+      new Set(getStationsConfig().map((c) => c.id)),
+    )
+    if (missing.length > 0) storeStationsConfig(addMissing(getStationsConfig(), missing))
   } catch {
     ok = false
   }
@@ -92,7 +98,7 @@ export async function syncFromCloud(): Promise<boolean> {
   // Schedules
   try {
     const missing = await readMissingScheduleBackups(new Set(getSchedules().map((s) => s.id)))
-    for (const schedule of missing) upsertSchedule(schedule)
+    if (missing.length > 0) saveSchedules(addMissing(getSchedules(), missing))
   } catch {
     ok = false
   }
@@ -100,12 +106,9 @@ export async function syncFromCloud(): Promise<boolean> {
   // Citations
   try {
     const missing = await readMissingCitationBackups(new Set(getCitations().map((c) => c.id)))
-    // The shared collection may have brought some, newer, since the read.
-    const local = new Set(getCitations().map((c) => c.id))
-    for (const citation of missing) {
-      // Backups of before the shared collection also hold others' citations; those come from it.
-      if (isMine(citation, getUsername()) && !local.has(citation.id)) upsertCitation(citation)
-    }
+    // Backups of before the shared collection also hold others' citations; those come from it.
+    const mine = missing.filter((c) => isMine(c, getUsername()))
+    if (mine.length > 0) saveCitations(addMissing(getCitations(), mine))
   } catch {
     ok = false
   }

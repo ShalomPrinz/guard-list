@@ -21,7 +21,15 @@ export function saveStationsConfig(
   configs: StationConfig[],
   storage: Storage = window.localStorage,
 ): void {
+  storeStationsConfig(configs, storage)
+  configs.forEach((c) => void backupStationConfig(c))
+}
+
+/** Saves on the device only, for configs that came from the cloud. */
+export function storeStationsConfig(
+  configs: StationConfig[],
+  storage: Storage = window.localStorage,
+): void {
   storage.setItem(STATIONS_CONFIG_KEY, JSON.stringify(configs))
   notifyStorageChange()
-  configs.forEach((c) => void backupStationConfig(c))
 }

@@ -373,6 +373,17 @@ describe('cloudStorage', () => {
       expect(body.username).toBe('testuser')
     })
 
+    it('reads more than 100 keys in several requests, in order', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+        const { keys } = JSON.parse(init.body as string) as { keys: string[] }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ values: keys }) })
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const keys = Array.from({ length: 230 }, (_, i) => `schedules:g1:${i}`)
+      expect(await kvMGet(keys)).toEqual(keys.map((k) => `testuser:${k}`))
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+    })
+
     it('returns all-null array when keys is empty', async () => {
       const fetchMock = vi.fn()
       vi.stubGlobal('fetch', fetchMock)

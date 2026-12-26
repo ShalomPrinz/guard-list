@@ -214,8 +214,11 @@ export async function kvGroupGetMembers(groupId: string): Promise<string[] | nul
   return data?.members ?? null
 }
 
+/** The most keys the server reads in one mget. */
+const MGET_MAX_KEYS = 100
+
 /**
- * Batch-get multiple keys in a single network request.
+ * Batch-get multiple keys, in one network request per 100.
  * Keys must be unscoped (no username prefix) — the prefix is added automatically.
  * Returns an array of values in the same order as the input keys.
  * Returns an all-null array when no username is set; throws KvUnreachableError on any failure.
@@ -225,10 +228,15 @@ export async function kvMGet<T>(keys: string[], timeoutMs = KV_TIMEOUT_MS): Prom
   if (!username || keys.length === 0) return keys.map(() => null)
   const prefixed = keys.map((k) => `${username}:${k}`)
   try {
-    const data = (await callKv({ action: 'mget', keys: prefixed, username }, timeoutMs)) as {
-      values: (T | null)[]
+    const values: (T | null)[] = []
+    for (let i = 0; i < prefixed.length; i += MGET_MAX_KEYS) {
+      const batch = prefixed.slice(i, i + MGET_MAX_KEYS)
+      const data = (await callKv({ action: 'mget', keys: batch, username }, timeoutMs)) as {
+        values: (T | null)[]
+      }
+      values.push(...data.values)
     }
-    return data.values
+    return values
   } catch (e) {
     throw new KvUnreachableError(String(e))
   }

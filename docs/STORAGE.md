@@ -47,7 +47,7 @@ A participant left with no records disappears, along with their `statistics:{nam
 
 1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
 2. Finishes a pending statistics [reset](#statistics).
-3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
+3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone: sending each back up would pass the server's rate limit and cut the restore short. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
 
 `pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the ids of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those ids, it sends only them.
 
