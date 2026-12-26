@@ -6,6 +6,7 @@ import {
   backupStationConfig,
   backupTheme,
   isNoBackupSet,
+  listBackedUpIds,
   readMissingCitationBackups,
   readMissingGroupBackups,
   readMissingParticipantStatsBackups,
@@ -159,14 +160,34 @@ export async function syncFromCloud(): Promise<boolean> {
 }
 
 /**
- * Uploads all existing localStorage data to KV under the current username.
- * Called at registration when the device already has local data, and from the cloud menu.
+ * What a login does with the data: brings the cloud backup down, then uploads the local items it
+ * lacks. An item in both keeps its cloud copy, which may be the fuller one. Never throws; what got
+ * no answer is left to the startup sync.
+ */
+export async function restoreAtLogin(): Promise<void> {
+  // Left from another login on this device, it would skip the restore.
+  localStorage.removeItem('synced')
+  await syncFromCloud()
+  try {
+    const inCloud = await listBackedUpIds()
+    await uploadLocal((id) => !inCloud.has(id))
+  } catch {
+    /* no answer: uploading blind could overwrite the backup */
+  }
+}
+
+/**
+ * Uploads all existing localStorage data to KV under the current username, from the cloud menu.
  * With `only`, uploads just those items (the ids an earlier call returned), as they are now.
  * Resolves the ids of the items whose upload failed; [] when all went through.
  */
 export async function pushLocalToCloud(only?: readonly string[]): Promise<string[]> {
   if (getUsername() === null) return []
+  const wanted = only ? new Set(only) : null
+  return uploadLocal((id) => wanted === null || wanted.has(id))
+}
 
+async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]> {
   const uploads: [id: string, run: () => Promise<boolean>][] = []
   for (const g of getGroups()) uploads.push([`group:${g.id}`, () => backupGroup(g)])
   for (const c of getStationsConfig()) {
@@ -180,11 +201,10 @@ export async function pushLocalToCloud(only?: readonly string[]): Promise<string
   const theme = getTheme()
   if (theme) uploads.push(['theme', () => backupTheme(theme)])
 
-  const wanted = only ? new Set(only) : null
   const failed: string[] = []
   // One at a time, and no retry: a failure past the server's rate limit is reported, not resent.
   for (const [id, run] of uploads) {
-    if (wanted && !wanted.has(id)) continue
+    if (!isWanted(id)) continue
     if (!(await run())) failed.push(id)
   }
   return failed

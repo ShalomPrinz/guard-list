@@ -19,16 +19,16 @@ Wizard sessions, the short-list session, unite text and standby selections are m
 
 User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, callers never do. Usernames are lowercased by the server.
 
-| Key                                   | Written by                       |
-| ------------------------------------- | -------------------------------- |
-| `groups:{id}`, `stationConfigs:{id}`  | `groups.ts`, `stationsConfig.ts` |
-| `schedules:{groupId}:{id}`            | `schedules.ts`                   |
-| `citations:{id}`, `statistics:{name}` | `citations.ts`, `statistics.ts`  |
-| `prefs:global`                        | `theme.ts` (`{ theme }`)         |
-| `errors:{timestamp}`                  | `ErrorBoundary`                  |
-| `backupSuspendedUntil`                | backup removal                   |
-| `share:*`, `guestCitations:{id}`      | see [CITATIONS](CITATIONS.md)    |
-| `device:{username}` (unscoped)        | username registration (`rawSet`) |
+| Key                                                     | Written by                          |
+| ------------------------------------------------------- | ----------------------------------- |
+| `groups:{id}`, `stationConfigs:{id}`                    | `groups.ts`, `stationsConfig.ts`    |
+| `schedules:{groupId}:{id}`                              | `schedules.ts`                      |
+| `citations:{id}`, `statistics:{name}`                   | `citations.ts`, `statistics.ts`     |
+| `prefs:global`                                          | `theme.ts` (`{ theme }`)            |
+| `errors:{timestamp}`                                    | `ErrorBoundary`                     |
+| `backupSuspendedUntil`                                  | backup removal                      |
+| `share:*`, `guestCitations:{id}`                        | see [CITATIONS](CITATIONS.md)       |
+| `device:{username}`, `deviceMove:{username}` (unscoped) | [username screen](#username-screen) |
 
 ## Statistics
 
@@ -40,6 +40,12 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 - **Reset:** clears everything recorded so far, on the device and in KV, including participants only KV holds. Lists stay, and one saved again afterwards counts again, once. `statisticsResetPending` is set until every `statistics:` key is deleted, so a reset made while the server is unreachable (or over its rate limit) is finished at the next app start, and no sync restores the old numbers meanwhile. What was recorded since the reset is then backed up again.
 
 A participant left with no records disappears, along with their `statistics:{name}` backup key; otherwise a new device would restore the old numbers. Participants a save doesn't change are not written to KV.
+
+## Username screen
+
+A username belongs to one device id, and `UsernameGate` asks the server for it with [`deviceClaim`](API.md#device-claim). A name active on another device that can still move asks "זה שם המשתמש שלך?" first, so a taken name typed by chance moves nothing; one that can't is blocked. No answer from the server is never read as a free name: the screen says there is no connection and stays.
+
+For a name that already existed, or a device with data of its own, `restoreAtLogin()` then runs before the app opens (for 20 seconds at most, then behind it): the [startup sync](#startup-sync), even if a `synced` flag was left on the device, and an upload of only the items the cloud lacks, so a backup fuller than the device is never overwritten.
 
 ## Startup sync
 

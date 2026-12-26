@@ -13,7 +13,7 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvListGuestCitationsLatest), kvCollection* and kvDelAll,
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection* and kvDelAll,
  * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
@@ -164,6 +164,23 @@ export async function kvSetRaw(key: string, value: unknown): Promise<void> {
     await callKv({ action: 'rawSet', key, value })
   } catch (e) {
     console.error('[kv] raw set failed:', e)
+  }
+}
+
+/** registered: a new name. connected: this device's already, or just moved to it. movable: may move here once. */
+export type DeviceClaim = 'registered' | 'connected' | 'movable' | 'blocked'
+
+/** Asks for a username on this device, before it is saved; `move` takes the name's one move. */
+export async function kvDeviceClaim(
+  username: string,
+  deviceId: string,
+  move: boolean,
+): Promise<DeviceClaim> {
+  try {
+    const body = { action: 'deviceClaim', username, deviceId, move }
+    return ((await callKv(body, KV_SCREEN_TIMEOUT_MS)) as { status: DeviceClaim }).status
+  } catch (e) {
+    throw new KvUnreachableError(String(e))
   }
 }
 

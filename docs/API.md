@@ -19,7 +19,8 @@
 | `get`, `set`, `del`                                         | One user-scoped key                                                                                                                                                                                                                         |
 | `list`                                                      | `kv.keys(prefix*)` under the user's prefix                                                                                                                                                                                                  |
 | `mget`                                                      | 1–100 user-scoped keys in one call                                                                                                                                                                                                          |
-| `rawGet`, `rawSet`                                          | `device:{username}` registration                                                                                                                                                                                                            |
+| `deviceClaim`                                               | Registers a username to a device or moves it there once, [below](#device-claim)                                                                                                                                                             |
+| `rawGet`, `rawSet`                                          | `device:{username}` directly: the startup heal, and tabs still running an older app                                                                                                                                                         |
 | `guestSubmit`                                               | Writes `{target}:guestCitations:{uuid}` (text ≤ 500, author ≤ 120)                                                                                                                                                                          |
 | `listGuestCitations`                                        | `kv.keys` + one `pipeline()` of GETs, newest first, sliced to `limit`                                                                                                                                                                       |
 | `crossSet`                                                  | Writes another user's `share:groupInvitation`, `share:acceptNotification` or `share:rejectionNotification`. For an invitation: 404 if `device:{target}` is missing (exact `kv.get`), 422 if the target is in a group, 409 if one is pending |
@@ -31,6 +32,17 @@
 | `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
+
+## Device claim
+
+`deviceClaim {username, deviceId, move?}` is the username screen's one call; the server decides. It answers `{status}`:
+
+- `registered`: the name was free, and is this device's now. It gets no move.
+- `connected`: it is already this device's, or has just moved here.
+- `movable`: another device has it and its one move is unused. Nothing changed; the same call with `move: true` moves it.
+- `blocked`: another device has it and the move is used.
+
+Every name that existed before this action has one move, so an owner who lost their device or its data gets back in. It is spent with `SET NX` at `deviceMove:{username}`, which holds the device that took it: of two devices racing one wins, and a move cut off before `device:{username}` was written finishes on the winner's next call. The key's capital letter keeps it out of every lowercased user namespace, so `clearUserData` can't give the move back.
 
 ## Shared citation collections
 

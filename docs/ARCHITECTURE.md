@@ -30,7 +30,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 `main.tsx` wraps `App` in the global `ErrorBoundary` (logs, fires a KV error report, renders `ErrorScreen`, which leaves via `window.location.href = '/'`). `App` owns `BrowserRouter` with two top routes: `/guest/:username` → `GuestCitationsScreen` (public, no gate) and `*` → `AuthenticatedApp`. `BrowserRouter` must stay above both.
 
-`AuthenticatedApp` runs `UsernameGate`, `syncFromCloud` and the [collection sync](CITATIONS.md#shared-collection), renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
+`AuthenticatedApp` runs [`UsernameGate`](STORAGE.md#username-screen), `syncFromCloud` and the [collection sync](CITATIONS.md#shared-collection), renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
 
 | Route                                                             | Screen                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------- |

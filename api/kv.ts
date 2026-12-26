@@ -88,6 +88,35 @@ async function handleRawSet(body: Record<string, unknown>): Promise<Response> {
   return json({ ok: true });
 }
 
+// A name belongs to one device. A name from before this action may move once to a new device; the
+// move's key names the device that took it, so a claim cut off before the last write finishes on a
+// retry. Its capital letter keeps it out of every user's (lowercased) namespace.
+async function handleDeviceClaim(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const deviceId = body.deviceId;
+  if (typeof deviceId !== "string" || !deviceId || deviceId.length > 128) {
+    return json({ error: "Invalid deviceId" }, 400);
+  }
+  const deviceKey = `device:${username}`;
+  const moveKey = `deviceMove:${username}`;
+
+  if ((await kv.set(deviceKey, deviceId, { nx: true })) !== null) {
+    // A name registered here has no move left.
+    await kv.set(moveKey, deviceId);
+    return json({ status: "registered" });
+  }
+  if ((await kv.get(deviceKey)) === deviceId) return json({ status: "connected" });
+
+  if (body.move === true) await kv.set(moveKey, deviceId, { nx: true });
+  const movedTo = await kv.get(moveKey);
+  if (movedTo === null) return json({ status: "movable" });
+  if (movedTo !== deviceId) return json({ status: "blocked" });
+  await kv.set(deviceKey, deviceId);
+  return json({ status: "connected" });
+}
+
 async function handleGet(
   body: Record<string, unknown>,
   ip: string,
@@ -661,6 +690,7 @@ export default async function handler(req: Request): Promise<Response> {
     }
     const expectedPrefix = `${username}:`;
 
+    if (action === "deviceClaim") return await handleDeviceClaim(body, username);
     if (action === "get") return handleGet(body, ip, username, expectedPrefix);
     if (action === "set") return handleSet(body, ip, username, expectedPrefix);
     if (action === "del") return handleDel(body, ip, username, expectedPrefix);
