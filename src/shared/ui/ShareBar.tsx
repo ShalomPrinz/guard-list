@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Check, Copy, Send } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { toast } from 'react-toastify'
 import BottomBar from './BottomBar'
 import Button from './Button'
+import WhatsAppButton from './WhatsAppButton'
 
 export const COPY_FAILED_MESSAGE = 'ההעתקה נכשלה — אפשר לשלוח בוואצאפ'
 
@@ -32,16 +33,7 @@ export default function ShareBar({ text, disabled }: { text: string; disabled?: 
       >
         {copied ? 'הועתק!' : 'העתק'}
       </Button>
-      <Button
-        variant="success"
-        size="lg"
-        icon={Send}
-        className="flex-[2]"
-        disabled={disabled}
-        onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')}
-      >
-        שלח בוואצאפ
-      </Button>
+      <WhatsAppButton text={text} size="lg" className="flex-[2]" disabled={disabled} />
     </BottomBar>
   )
 }
