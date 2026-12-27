@@ -26,7 +26,7 @@ export type ContainerRef = { inUnassigned: true } | { stationIdx: number }
 export function initOrderState(
   session: WizardSession,
   allMembers: Member[],
-  previousSchedule?: Schedule,
+  rounds: ReadonlyArray<Schedule> = [], // the rounds this one continues, newest first
 ): OrderState {
   const baseMembers = allMembers.filter((m) => m.availability === 'base').map((m) => m.name)
 
@@ -45,10 +45,10 @@ export function initOrderState(
         availability: 'base' as const,
       })),
     }))
-  } else if (session.mode === 'continue' && previousSchedule) {
+  } else if (session.mode === 'continue' && rounds.length > 0) {
     // Continue round: smart ordering algorithm
-    const queue = buildContinueRoundQueue(previousSchedule, allMembers)
-    const wizardStations = buildContinueRoundStations(queue, session.stations, previousSchedule)
+    const queue = buildContinueRoundQueue(rounds, allMembers)
+    const wizardStations = buildContinueRoundStations(queue, session.stations, rounds)
     assignedNames = new Set(wizardStations.flatMap((ws) => ws.participants.map((p) => p.name)))
     stations = wizardStations.map((ws) => ({
       stationConfigId: ws.config.id,

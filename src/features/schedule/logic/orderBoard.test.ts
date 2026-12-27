@@ -113,7 +113,7 @@ describe('initOrderState', () => {
   it('restores the session even in continue mode', () => {
     const session = makeSession({ mode: 'continue', stations: [wizardStation('a', ['A'])] })
     const prev = { stations: [] } as unknown as Schedule
-    const state = initOrderState(session, [member('A'), member('B')], prev)
+    const state = initOrderState(session, [member('A'), member('B')], [prev])
     expect(state.stations[0].participants.map((p) => p.name)).toEqual(['A'])
     expect(state.unassigned.map((p) => p.name)).toEqual(['B'])
   })
@@ -152,7 +152,7 @@ describe('initOrderState', () => {
     }
     const session = makeSession({ mode: 'continue', stations: [wizardStation('a')] })
     const members = [member('A'), member('B'), member('H', 'home')]
-    const state = initOrderState(session, members, prev)
+    const state = initOrderState(session, members, [prev])
 
     expect(state.stations[0].participants.map((p) => p.name).sort()).toEqual(['A', 'B'])
     expect(state.unassigned.map((p) => p.name)).toEqual(['H'])

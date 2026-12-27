@@ -29,7 +29,8 @@ A new list's date is today on the device's clock, always from `localToday()`: `t
 - Start time: default `planned`, which is the latest actual end across the stations. When the stations end at different times, `actual` starts each station at its own last end.
 - A station's end is its last shift's start plus its duration (`stationEnd`), so a shift that ends at or after 00:00 ends on the day after its `date`, and the new round takes that later date.
 - A new station may get its own start time.
-- Roster: rebuilt from the group's current base members. Warriors who weren't in the previous round go first, shuffled; the rest are ordered by their earliest previous start, ties kept in previous station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
+- Roster: rebuilt from the group's current base members. The order looks back over all the linked rounds (`linkedRounds`, along `parentScheduleId` until a deleted round). Warriors who guarded in none go first, shuffled; the rest are ordered by their earliest start in the newest round they guarded in, longest ago first, ties kept in that round's station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
+- "חזרה לעריכה" on a continued round continues the same parent, so a new board there follows the same order.
 
 ## Short list
 
@@ -53,4 +54,4 @@ The quote line comes last and only when set. A schedule's `customWhatsAppText` r
 
 ## Determinism
 
-Schedule timing is deterministic. Shuffles (`shuffleArray`, the short list, new warriors in a continue round) are random by design.
+Schedule timing is deterministic. Shuffles (`shuffleArray`, the short list, warriors who haven't guarded yet in a continue round) are random by design.

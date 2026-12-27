@@ -75,7 +75,7 @@ describe('buildContinueRoundQueue — absent warriors go first', () => {
       { name: 'Bob', availability: 'base' as const },
       { name: 'Charlie', availability: 'base' as const }, // new — absent
     ]
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
 
     // Charlie (absent from prev round) must come before Alice and Bob
     expect(queue[0]).toBe('Charlie')
@@ -93,7 +93,7 @@ describe('buildContinueRoundQueue — absent warriors go first', () => {
       { name: 'Bob', availability: 'base' as const }, // absent
       { name: 'Charlie', availability: 'base' as const }, // absent
     ]
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
 
     // Both Bob and Charlie precede Alice
     const aliceIdx = queue.indexOf('Alice')
@@ -116,7 +116,7 @@ describe('buildContinueRoundQueue — previous-round warriors sorted by start ti
       { name: 'Alice', availability: 'base' as const },
       { name: 'Bob', availability: 'base' as const },
     ]
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
 
     // Bob (20:00) should come before Alice (22:00)
     expect(queue.indexOf('Bob')).toBeLessThan(queue.indexOf('Alice'))
@@ -135,7 +135,7 @@ describe('buildContinueRoundQueue — previous-round warriors sorted by start ti
       { name: 'Bob', availability: 'base' as const }, // absent
     ]
     // Bob (absent) comes first, then Alice
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
     expect(queue[0]).toBe('Bob')
     expect(queue[1]).toBe('Alice')
   })
@@ -150,7 +150,7 @@ describe('buildContinueRoundQueue — home warriors excluded', () => {
       { name: 'Alice', availability: 'base' as const },
       { name: 'HomeGuy', availability: 'home' as const },
     ]
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
 
     expect(queue).not.toContain('HomeGuy')
     expect(queue).toContain('Alice')
@@ -170,7 +170,7 @@ describe('buildContinueRoundQueue — home warriors excluded', () => {
       { name: 'Alice', availability: 'base' as const },
       { name: 'HomeGuy', availability: 'home' as const },
     ]
-    const queue = buildContinueRoundQueue(prev, members)
+    const queue = buildContinueRoundQueue([prev], members)
 
     expect(queue).not.toContain('HomeGuy')
   })
@@ -184,7 +184,7 @@ describe('buildContinueRoundStations — round-robin assignment', () => {
     const stations = [makeWizardStation('s1'), makeWizardStation('s2')]
     const queue = ['A', 'B', 'C', 'D']
 
-    const result = buildContinueRoundStations(queue, stations, prev)
+    const result = buildContinueRoundStations(queue, stations, [prev])
 
     // A,C → s1; B,D → s2
     expect(result[0].participants.map((p) => p.name)).toEqual(['A', 'C'])
@@ -196,7 +196,7 @@ describe('buildContinueRoundStations — round-robin assignment', () => {
     const stations = [makeWizardStation('s1')]
     const queue = ['Alice', 'Bob', 'Charlie']
 
-    const result = buildContinueRoundStations(queue, stations, prev)
+    const result = buildContinueRoundStations(queue, stations, [prev])
 
     expect(result[0].participants.map((p) => p.name)).toEqual(['Alice', 'Bob', 'Charlie'])
   })
@@ -205,7 +205,7 @@ describe('buildContinueRoundStations — round-robin assignment', () => {
     const prev = makeSchedule()
     const stations = [makeWizardStation('s1'), makeWizardStation('s2')]
 
-    const result = buildContinueRoundStations([], stations, prev)
+    const result = buildContinueRoundStations([], stations, [prev])
 
     expect(result[0].participants).toHaveLength(0)
     expect(result[1].participants).toHaveLength(0)
@@ -225,7 +225,7 @@ describe('buildContinueRoundStations — station rotation', () => {
     })
     const stations = [makeWizardStation('s1'), makeWizardStation('s2')]
 
-    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, prev)
+    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, [prev])
 
     const aliceStation = result.findIndex((s) => s.participants.some((p) => p.name === 'Alice'))
     const bobStation = result.findIndex((s) => s.participants.some((p) => p.name === 'Bob'))
@@ -250,7 +250,7 @@ describe('buildContinueRoundStations — station rotation', () => {
     const stations = [makeWizardStation('s1'), makeWizardStation('s2')]
 
     // Queue: Alice first, Bob second (round-robin: Alice→s1, Bob→s2)
-    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, prev)
+    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, [prev])
 
     // Bob has no previous station s1, so swapping Alice↔Bob is fine:
     // Alice→s2 (no repeat), Bob→s1 (no repeat)
@@ -274,7 +274,7 @@ describe('buildContinueRoundStations — station rotation', () => {
     })
     const stations = [makeWizardStation('s1'), makeWizardStation('s2')]
 
-    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, prev)
+    const result = buildContinueRoundStations(['Alice', 'Bob'], stations, [prev])
 
     // Alice in s1 (repeat, but swap would cause Bob repeat), Bob in s2
     const aliceStation = result.findIndex((s) => s.participants.some((p) => p.name === 'Alice'))
@@ -294,7 +294,7 @@ describe('buildContinueRoundStations — "בית" warriors absent from stations'
     // HomeGuy excluded from queue by buildContinueRoundQueue
     const queue = ['Alice'] // HomeGuy not in queue
 
-    const result = buildContinueRoundStations(queue, stations, prev)
+    const result = buildContinueRoundStations(queue, stations, [prev])
     const allNames = result.flatMap((s) => s.participants.map((p) => p.name))
 
     expect(allNames).not.toContain('HomeGuy')

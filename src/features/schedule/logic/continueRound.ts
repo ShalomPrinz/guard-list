@@ -5,7 +5,7 @@ import type {
   WizardParticipant,
 } from '../../../shared/types'
 import { addDaysToDate, shuffleArray } from './generateSchedule'
-import { addMinutesToTime } from './scheduling'
+import { addMinutesToTime, distributeParticipants } from './scheduling'
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -64,86 +64,105 @@ export function roundEndRange(
 
 // ─── Continue round ordering ──────────────────────────────────────────────────
 
-/**
- * Build the ordered queue of warrior names for a continuation round.
- *
- * 1. Warriors absent from the previous round go first (shuffled among themselves).
- * 2. Warriors who appeared in the previous round are sorted by their earliest
- *    start time ascending; ties keep previous station order.
- * 3. Warriors marked 'home' are excluded entirely.
- */
-export function buildContinueRoundQueue(
-  previousSchedule: Schedule,
-  groupMembers: ReadonlyArray<{ name: string; availability: 'base' | 'home' }>,
-): string[] {
-  const baseMembers = groupMembers.filter((m) => m.availability === 'base').map((m) => m.name)
-  const baseMembersSet = new Set(baseMembers)
+/** The round `parentId` names and those it continues, newest first; stops at a deleted round or a loop. */
+export function linkedRounds(
+  schedules: ReadonlyArray<Schedule>,
+  parentId: string | undefined,
+): Schedule[] {
+  const rounds: Schedule[] = []
+  let next = schedules.find((s) => s.id === parentId)
+  while (next && !rounds.includes(next)) {
+    rounds.push(next)
+    const { parentScheduleId } = next
+    next = schedules.find((s) => s.id === parentScheduleId)
+  }
+  return rounds
+}
 
-  // Collect earliest start datetime per warrior from previous round
-  const prevWarriorTimes = new Map<string, number>()
-  for (const station of previousSchedule.stations) {
-    for (const p of station.participants) {
-      const key = datetimeToSortKey(p.date, p.startTime)
-      if (!prevWarriorTimes.has(p.name) || key < prevWarriorTimes.get(p.name)!) {
-        prevWarriorTimes.set(p.name, key)
+/** Each warrior's first start and last station in the newest of `rounds` (newest first) they guarded in. */
+function lastGuarded(
+  rounds: ReadonlyArray<Schedule>,
+): Map<string, { start: number; stationConfigId: string }> {
+  const last = new Map<string, { start: number; stationConfigId: string }>()
+  for (const round of rounds) {
+    const inRound = new Map<string, { start: number; stationConfigId: string }>()
+    for (const { stationConfigId, participants } of round.stations) {
+      for (const p of participants) {
+        const start = datetimeToSortKey(p.date, p.startTime)
+        const earlier = inRound.get(p.name)?.start ?? start
+        inRound.set(p.name, { start: Math.min(start, earlier), stationConfigId })
       }
     }
+    for (const [name, shift] of inRound) if (!last.has(name)) last.set(name, shift)
   }
-
-  // Warriors absent from previous round (among base members) — prepend, shuffled
-  const newWarriors = baseMembers.filter((name) => !prevWarriorTimes.has(name))
-
-  // Warriors from previous round who are still base — sorted by start time; the stable sort
-  // keeps ties in previous station order, so reopening the round gives the same order
-  const prevEntries: Array<{ name: string; mins: number }> = []
-  for (const [name, mins] of prevWarriorTimes) {
-    if (baseMembersSet.has(name)) prevEntries.push({ name, mins })
-  }
-  prevEntries.sort((a, b) => a.mins - b.mins)
-
-  return [...shuffleArray(newWarriors), ...prevEntries.map((e) => e.name)]
+  return last
 }
 
 /**
- * Assign warriors from the ordered queue to stations using round-robin,
+ * Build the ordered queue of warrior names for a continuation round.
+ *
+ * 1. Warriors who guarded in none of the linked rounds go first (shuffled among themselves).
+ * 2. The rest go by their start in the newest round they guarded in, longest ago first;
+ *    ties keep that round's station order.
+ * 3. Warriors marked 'home' are excluded entirely.
+ */
+export function buildContinueRoundQueue(
+  rounds: ReadonlyArray<Schedule>,
+  groupMembers: ReadonlyArray<{ name: string; availability: 'base' | 'home' }>,
+): string[] {
+  const baseMembers = groupMembers.filter((m) => m.availability === 'base').map((m) => m.name)
+  const last = lastGuarded(rounds)
+
+  // The sort is stable, so reopening the round gives ties the same order
+  const guarded = [...last]
+    .filter(([name]) => baseMembers.includes(name))
+    .sort(([, a], [, b]) => a.start - b.start)
+
+  return [
+    ...shuffleArray(baseMembers.filter((name) => !last.has(name))),
+    ...guarded.map(([name]) => name),
+  ]
+}
+
+/**
+ * Assign warriors from the ordered queue to stations using round-robin until each has its count,
  * then apply a best-effort station rotation pass to reduce same-station repeats.
  */
 export function buildContinueRoundStations(
   queue: string[],
   stations: ReadonlyArray<WizardStation>,
-  previousSchedule: Schedule,
+  rounds: ReadonlyArray<Schedule>,
+  counts: number[] = distributeParticipants(queue.length, stations.length),
 ): WizardStation[] {
   const stationCount = stations.length
   if (stationCount === 0) return [...stations]
 
-  // Map: warrior name → stationConfigId they were in during the previous round
-  const prevStationOf = new Map<string, string>()
-  for (const st of previousSchedule.stations) {
-    for (const p of st.participants) {
-      prevStationOf.set(p.name, st.stationConfigId)
-    }
-  }
+  const last = lastGuarded(rounds)
+  const prevStationOf = (name: string) => last.get(name)?.stationConfigId
 
   // Round-robin assignment
   const assigned: string[][] = Array.from({ length: stationCount }, () => [])
-  queue.forEach((name, idx) => {
-    assigned[idx % stationCount].push(name)
-  })
+  const waiting = [...queue]
+  for (let place = 0; place < Math.max(...counts); place++) {
+    assigned.forEach((names, si) => {
+      if (place < counts[si] && waiting.length > 0) names.push(waiting.shift()!)
+    })
+  }
 
   // Best-effort rotation: swap two warriors between stations if the swap
   // eliminates both of their same-station repeats without creating new ones.
   for (let si = 0; si < stationCount; si++) {
     for (let pi = 0; pi < assigned[si].length; pi++) {
       const name = assigned[si][pi]
-      if (prevStationOf.get(name) !== stations[si].config.id) continue
+      if (prevStationOf(name) !== stations[si].config.id) continue
 
       let swapped = false
       for (let sj = 0; sj < stationCount && !swapped; sj++) {
         if (sj === si) continue
         for (let pj = 0; pj < assigned[sj].length && !swapped; pj++) {
           const partner = assigned[sj][pj]
-          const nameWouldRepeat = prevStationOf.get(name) === stations[sj].config.id
-          const partnerWouldRepeat = prevStationOf.get(partner) === stations[si].config.id
+          const nameWouldRepeat = prevStationOf(name) === stations[sj].config.id
+          const partnerWouldRepeat = prevStationOf(partner) === stations[si].config.id
           if (!nameWouldRepeat && !partnerWouldRepeat) {
             assigned[si][pi] = partner
             assigned[sj][pj] = name
