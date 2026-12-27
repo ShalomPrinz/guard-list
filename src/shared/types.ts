@@ -10,6 +10,12 @@ export interface Member {
   commanderRank?: CommanderRank // only on a commander; absent means 'sergeant'
 }
 
+/** Which commanders guard in a round. */
+export interface CommanderChoice {
+  commandersOut?: CommanderRank[] // the ranks that don't guard; absent means the default ones
+  commanderGuards?: Record<string, boolean> // by member id, over the rank's choice
+}
+
 export interface Group {
   id: string
   name: string
@@ -42,7 +48,7 @@ export interface ScheduleStation {
   participants: ScheduledParticipant[]
 }
 
-export interface Schedule {
+export interface Schedule extends CommanderChoice {
   id: string
   name: string
   groupId: string
@@ -52,7 +58,6 @@ export interface Schedule {
   createdFromShortList?: boolean // true if generated via short-list wizard
   stations: ScheduleStation[]
   unevenDistributionMode: 'equal-duration' | 'equal-endtime'
-  commandersOut?: CommanderRank[] // the commander ranks that didn't guard; absent means the default ones
   roundLimit?: RoundLimit // set when not everyone at base guarded, so editing the round reopens it
   timeConfig?: TimeConfig // set when the list ends at an exact hour, so editing it keeps its shifts
   quote?: string
@@ -161,7 +166,7 @@ export interface RoundLimit {
   warriorCount?: number
 }
 
-export interface TimeConfig {
+export interface TimeConfig extends CommanderChoice {
   startTime: string // "HH:MM"
   endTime?: string // "HH:MM" — optional
   fixedDurationMinutes?: number
@@ -169,7 +174,6 @@ export interface TimeConfig {
   unevenMode: UnevenMode
   timeInputMode?: TimeInputMode
   limit?: RoundLimit // absent means everyone at base guards
-  commandersOut?: CommanderRank[] // the commander ranks that don't guard; absent means the default ones
 }
 
 export interface WizardParticipant {

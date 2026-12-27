@@ -416,6 +416,7 @@ describe('session and schedule mapping', () => {
     expect(schedule).not.toHaveProperty('roundLimit')
     expect(schedule).not.toHaveProperty('timeConfig')
     expect(schedule).not.toHaveProperty('commandersOut')
+    expect(schedule).not.toHaveProperty('commanderGuards')
   })
 
   it('saves the round limit with the schedule, and the times of an exact end', () => {
@@ -435,5 +436,8 @@ describe('session and schedule mapping', () => {
       out.timeConfig = { ...out.timeConfig, commandersOut }
       expect(buildReviewSchedule({ ...args, session: out }).commandersOut).toEqual(commandersOut)
     }
+    const commanderGuards = { m1: false }
+    out.timeConfig = { ...out.timeConfig, commanderGuards }
+    expect(buildReviewSchedule({ ...args, session: out })).toMatchObject({ commanderGuards })
   })
 })

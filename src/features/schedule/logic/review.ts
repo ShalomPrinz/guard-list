@@ -542,6 +542,9 @@ export function buildReviewSchedule(args: {
     ...(session.timeConfig.commandersOut
       ? { commandersOut: session.timeConfig.commandersOut }
       : {}),
+    ...(session.timeConfig.commanderGuards
+      ? { commanderGuards: session.timeConfig.commanderGuards }
+      : {}),
     ...(session.timeConfig.limit ? { roundLimit: session.timeConfig.limit } : {}),
     ...(exactEndTime(session.timeConfig) ? { timeConfig: session.timeConfig } : {}),
     quote,
