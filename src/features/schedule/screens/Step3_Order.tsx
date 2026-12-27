@@ -134,6 +134,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
               durationMinutes={
                 timed[si]?.items[0]?.durationMinutes ?? stationDurations[si]?.roundedDurationMinutes
               }
+              lastMinutes={timed[si]?.items[station.participants.length - 1]?.durationMinutes}
               startTimes={timed[si]?.items.map((item) => item.startTime) ?? []}
               onShuffle={() => handleShuffle(si)}
               onSendHome={(id) => toggleAvailabilityInStation(si, id)}

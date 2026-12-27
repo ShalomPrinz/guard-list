@@ -1,4 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable'
+import { exactEndTime, exactShifts } from './exactEnd'
 import { buildStationSchedule, typedStartDate } from './generateSchedule'
 import {
   parseTimeToMinutes,
@@ -40,6 +41,8 @@ export interface ReviewStation {
   endTimeOverride?: string
   /** Mode for this station: 'endingHour' or 'constantDuration'. Defaults to 'endingHour'. */
   durationMode: DurationMode
+  /** The round ends at an exact hour, so an end time set here is exact too. */
+  exactEnd?: boolean
   /** Duration in minutes for 'constantDuration' mode. */
   constantDurationMinutes?: number
 }
@@ -108,6 +111,8 @@ export function buildReviewStations(session: WizardSession): ReviewStation[] {
     stationParticipantCounts: participantCounts,
   })
 
+  const exact = exactShifts(session.stations, session.timeConfig, participantCounts)
+
   return session.stations.map((ws, si) => {
     const stationRounding = ws.roundingAlgorithm ?? session.timeConfig.roundingAlgorithm
     const durationMode = session.stationDurationModes?.[ws.config.id] ?? 'endingHour'
@@ -133,8 +138,12 @@ export function buildReviewStations(session: WizardSession): ReviewStation[] {
     } else {
       durationMinutes = globalDurations[si]?.roundedDurationMinutes ?? 60
     }
+    const shifts = durationMode === 'constantDuration' ? null : exact[si]
 
-    const partsWithDuration = ws.participants.map((p) => ({ name: p.name, durationMinutes }))
+    const partsWithDuration = ws.participants.map((p, i) => ({
+      name: p.name,
+      durationMinutes: shifts?.[i] ?? durationMinutes,
+    }))
     const scheduled = buildStationSchedule(partsWithDuration, ws.startTime, ws.startDate)
 
     return {
@@ -152,6 +161,7 @@ export function buildReviewStations(session: WizardSession): ReviewStation[] {
       startDate: ws.startDate,
       roundingAlgorithm: stationRounding,
       durationMode,
+      exactEnd: exactEndTime(session.timeConfig) !== undefined,
       constantDurationMinutes,
     }
   })
@@ -183,14 +193,18 @@ export function changeItemDuration(
   })
 }
 
-/** Appends a participant with the last item's duration; `idSuffix` keeps the new id unique. */
+/**
+ * Appends a participant with the last item's duration; `idSuffix` keeps the new id unique.
+ * In a list with an exact end the station is timed again, since its last shift may be a short one.
+ */
 export function addItem(
   stations: ReviewStation[],
   stationId: string,
   name: string,
   idSuffix: number,
+  timeConfig: TimeConfig,
 ): ReviewStation[] {
-  return stations.map((st) => {
+  const added = stations.map((st) => {
     if (st.stationConfigId !== stationId) return st
     const lastItem = st.items[st.items.length - 1]
     const newItem: ReviewItem = {
@@ -203,6 +217,8 @@ export function addItem(
     }
     return { ...st, items: recomputeTimes([...st.items, newItem], st.startTime, st.startDate) }
   })
+  const timed = retimeStations(added, timeConfig)
+  return added.map((st, i) => (st.exactEnd && st.stationConfigId === stationId ? timed[i] : st))
 }
 
 /** A station's start date once its hour is edited: unchanged keeps the date, else it follows the round's start. */
@@ -265,6 +281,7 @@ export function applyTimingConfig(
         newStartDate,
         config.endTime,
         resolvedRounding,
+        st.exactEnd,
       )
       return {
         ...st,
@@ -377,8 +394,16 @@ export function finalizeDrag(
     )
   }
 
-  // Stations with a constant duration or a user-set end time keep their own timing; the rest use the session config.
-  const counts = reordered.map((s) => s.items.length)
+  return retimeStations(reordered, timeConfig)
+}
+
+/**
+ * Gives every station the shifts its head count calls for. Stations with a constant duration or a
+ * user-set end time keep their own timing; the rest use the session config.
+ */
+function retimeStations(stations: ReviewStation[], timeConfig: TimeConfig): ReviewStation[] {
+  const counts = stations.map((s) => s.items.length)
+  const exact = exactShifts(stations, timeConfig, counts)
   const durations = calcStationDurations({
     startTime: timeConfig.startTime,
     endTime: timeConfig.endTime,
@@ -388,7 +413,7 @@ export function finalizeDrag(
     stationParticipantCounts: counts,
   })
 
-  return reordered.map((st, idx) => {
+  return stations.map((st, idx) => {
     const fallbackId = (j: number) => `${st.stationConfigId}-drag-${j}`
     if (
       st.durationMode === 'constantDuration' &&
@@ -413,11 +438,15 @@ export function finalizeDrag(
         st.startDate,
         st.endTimeOverride,
         st.roundingAlgorithm,
+        st.exactEnd,
       )
       return { ...st, items: toItems(recalculated, st.items, fallbackId) }
     }
     const dur = durations[idx]?.roundedDurationMinutes ?? 60
-    const newItems = st.items.map((it) => ({ ...it, durationMinutes: dur }))
+    const newItems = st.items.map((it, j) => ({
+      ...it,
+      durationMinutes: exact[idx]?.[j] ?? dur,
+    }))
     return { ...st, items: recomputeTimes(newItems, st.startTime, st.startDate) }
   })
 }
@@ -511,6 +540,7 @@ export function buildReviewSchedule(args: {
     stations,
     unevenDistributionMode: session.timeConfig.unevenMode,
     ...(session.timeConfig.limit ? { roundLimit: session.timeConfig.limit } : {}),
+    ...(exactEndTime(session.timeConfig) ? { timeConfig: session.timeConfig } : {}),
     quote,
     quoteAuthor,
   }

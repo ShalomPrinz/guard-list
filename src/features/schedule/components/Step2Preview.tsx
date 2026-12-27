@@ -7,6 +7,8 @@ interface PreviewRow {
   name: string
   count: number
   minutes: number
+  /** The last shift, which an exact end hour may make shorter or longer than the others. */
+  lastMinutes: number
   endTime: string
 }
 
@@ -38,7 +40,7 @@ export default function Step2Preview({
       <p className="mb-2 text-sm font-semibold text-fg-muted">זמן שמירה בכל עמדה</p>
       <div className="flex flex-col gap-2">
         {rows.map((r) => (
-          <div key={r.id} className="flex items-baseline justify-between gap-3">
+          <div key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="min-w-0 truncate text-base text-fg">{r.name}</span>
             <div className="flex shrink-0 items-baseline gap-2 text-sm text-fg-muted">
               {r.minutes > 0 && (
@@ -52,6 +54,11 @@ export default function Step2Preview({
               </span>
               {r.minutes > 0 && r.count > 0 && <span className="tabular-nums">עד {r.endTime}</span>}
             </div>
+            {r.lastMinutes !== r.minutes && (
+              <p className="w-full text-end text-sm text-fg-muted">
+                האחרון שומר {formatDuration(r.lastMinutes)}
+              </p>
+            )}
           </div>
         ))}
       </div>

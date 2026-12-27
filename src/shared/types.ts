@@ -50,6 +50,7 @@ export interface Schedule {
   stations: ScheduleStation[]
   unevenDistributionMode: 'equal-duration' | 'equal-endtime'
   roundLimit?: RoundLimit // set when not everyone at base guarded, so editing the round reopens it
+  timeConfig?: TimeConfig // set when the list ends at an exact hour, so editing it keeps its shifts
   quote?: string
   quoteAuthor?: string
   customWhatsAppText?: string
@@ -149,10 +150,10 @@ export type UnevenMode = 'equal-duration' | 'equal-endtime'
 export type ContinueEndTimeMode = 'planned' | 'actual'
 export type TimeInputMode = 'end-time' | 'fixed-duration'
 
-/** Stops a round before everyone at base has guarded: at an hour, or after a number of warriors. */
+/** Stops a round before everyone at base has guarded: at an exact hour, or after a number of warriors. */
 export interface RoundLimit {
   by: 'hour' | 'count'
-  stopTime?: string // "HH:MM"
+  stopTime?: string // "HH:MM" — the hour with a fixed duration; an end time is already one
   warriorCount?: number
 }
 

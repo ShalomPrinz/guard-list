@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { RoundLimit, TimeInputMode, WizardStation } from '../../../shared/types'
+import type { RoundLimit, TimeInputMode } from '../../../shared/types'
 import Card from '../../../shared/ui/Card'
 import Field from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
@@ -7,37 +7,30 @@ import Switch from '../../../shared/ui/Switch'
 import TimePicker from '../../../shared/ui/TimePicker'
 import { cn } from '../../../shared/ui/cn'
 import type useRoundLimit from '../hooks/useRoundLimit'
-import { describeLimit, type GuardPlan } from '../logic/roundLimit'
+import type { describeLimit } from '../logic/roundLimit'
 
-/** Step 2's advanced option: a closed switch that opens to an hour or a number of warriors to stop at. */
+/** Step 2's advanced option: a closed switch that opens to an exact end or a number of warriors. */
 export default function RoundLimitFields({
   roundLimit,
   timeMode,
-  plan,
-  baseCount,
-  stations,
-  minutes,
+  note,
   invalid,
   onEdit,
 }: {
   roundLimit: ReturnType<typeof useRoundLimit>
   timeMode: TimeInputMode
-  plan: GuardPlan
-  baseCount: number
-  stations: WizardStation[]
-  /** Each station's shift. */
-  minutes: number[]
+  /** What the choice comes to. */
+  note: ReturnType<typeof describeLimit>
   invalid: boolean
   onEdit: () => void
 }) {
-  const { limit, open, by } = roundLimit
+  const { open, by } = roundLimit
   const [tapped, setTapped] = useState(false)
-  const note = limit && describeLimit(limit, plan, baseCount, timeMode, stations, minutes)
 
   return (
     <Card className="!py-2">
       <Switch
-        label="לא כולם שומרים בסבב הזה"
+        label="סיום מדויק או מספר לוחמים"
         checked={open}
         onChange={(on) => {
           roundLimit.setOpen(on)
@@ -45,28 +38,27 @@ export default function RoundLimitFields({
           onEdit()
         }}
       />
-      {note && (
+      {open && (
         <div data-field="limit" className="flex animate-fadein flex-col gap-3 pb-2 pt-3">
-          {timeMode === 'fixed-duration' && (
-            <SegmentedControl<RoundLimit['by']>
-              label="מתי עוצרים"
-              value={by}
-              onChange={(next) => {
-                roundLimit.setBy(next)
-                setTapped(true)
-                onEdit()
-              }}
-              options={[
-                { value: 'hour', label: 'עד שעה' },
-                { value: 'count', label: 'מספר לוחמים' },
-              ]}
-            />
-          )}
-          {by === 'hour' ? (
+          <SegmentedControl<RoundLimit['by']>
+            label="מתי עוצרים"
+            value={by}
+            onChange={(next) => {
+              roundLimit.setBy(next)
+              setTapped(true)
+              onEdit()
+            }}
+            options={[
+              { value: 'hour', label: 'סיום מדויק' },
+              { value: 'count', label: 'מספר לוחמים' },
+            ]}
+          />
+          {/* In end-time mode the hour is already typed above */}
+          {by === 'hour' && timeMode === 'fixed-duration' && (
             <div>
-              <p className="mb-1.5 text-sm font-medium text-fg">שומרים עד</p>
+              <p className="mb-1.5 text-sm font-medium text-fg">שעת סיום</p>
               <TimePicker
-                label="שומרים עד"
+                label="שעת סיום"
                 value={roundLimit.stopTime}
                 onChange={(v) => {
                   roundLimit.setStopTime(v)
@@ -75,7 +67,8 @@ export default function RoundLimitFields({
                 invalid={invalid}
               />
             </div>
-          ) : (
+          )}
+          {by === 'count' && (
             <Field
               label="כמה לוחמים שומרים"
               type="number"

@@ -1,4 +1,5 @@
 import type { RoundingAlgorithm, UnevenMode, ScheduledParticipant } from '../../../shared/types'
+import { splitExactly } from './exactEnd'
 import { buildStationSchedule } from './generateSchedule'
 
 // ─── Time helpers ─────────────────────────────────────────────────────────────
@@ -129,7 +130,8 @@ export function calcStationDurations(params: {
 // ─── Recalculate station times ────────────────────────────────────────────────
 
 /**
- * Redistribute time evenly among participants so the last one finishes at `endTime`.
+ * Redistribute time evenly among participants so the last one finishes at `endTime`:
+ * rounding may push it later, unless `exact`.
  * Returns empty array if no participants.
  * Handles midnight crossover: if endTime <= startTime in minutes, adds 24h to endTime.
  */
@@ -139,6 +141,7 @@ export function recalculateStation(
   startDate: string,
   endTime: string,
   roundingAlgorithm: RoundingAlgorithm,
+  exact = false,
 ): ScheduledParticipant[] {
   if (participants.length === 0) return []
 
@@ -150,7 +153,11 @@ export function recalculateStation(
   const rawDuration = totalMinutes / participants.length
   const durationMinutes = applyRounding(rawDuration, roundingAlgorithm)
 
-  const withDuration = participants.map((p) => ({ ...p, durationMinutes }))
+  const shifts = exact ? splitExactly(participants.length, totalMinutes, roundingAlgorithm) : null
+  const withDuration = participants.map((p, i) => ({
+    ...p,
+    durationMinutes: shifts?.[i] ?? durationMinutes,
+  }))
   return buildStationSchedule(withDuration, startTime, startDate)
 }
 

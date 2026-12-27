@@ -9,6 +9,7 @@ import type { StationState } from '../logic/orderBoard'
 export default function StationCard({
   station,
   durationMinutes,
+  lastMinutes,
   startTimes,
   onShuffle,
   onSendHome,
@@ -16,6 +17,8 @@ export default function StationCard({
 }: {
   station: StationState
   durationMinutes: number
+  /** The last shift, which an exact end hour may make shorter or longer than the others. */
+  lastMinutes: number | undefined
   /** When each participant's shift starts, in the station's order. */
   startTimes: string[]
   onShuffle: () => void
@@ -31,6 +34,9 @@ export default function StationCard({
             <p className="flex items-center gap-1 text-sm text-fg-muted">
               <Clock aria-hidden className="h-4 w-4" />
               זמן שמירה לכל לוחם: {durationMinutes} דקות
+              {lastMinutes !== undefined &&
+                lastMinutes !== durationMinutes &&
+                ` (האחרון ${lastMinutes})`}
             </p>
           )}
         </div>

@@ -38,12 +38,13 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
       startTime: st.participants[0]?.startTime ?? startTime,
       startDate: st.participants[0]?.date ?? schedule.date,
     })),
-    timeConfig: {
+    timeConfig: schedule.timeConfig ?? {
       ...DEFAULT_TIME_CONFIG,
       startTime,
       fixedDurationMinutes,
       unevenMode: schedule.unevenDistributionMode,
-      limit: schedule.roundLimit,
+      // An hour saved without its times ended with a whole shift, which an exact end would cut short
+      limit: schedule.roundLimit?.by === 'hour' ? undefined : schedule.roundLimit,
     },
     scheduleName: schedule.name,
     date: schedule.date,

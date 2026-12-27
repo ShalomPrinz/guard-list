@@ -10,7 +10,8 @@ import type {
   WizardSession,
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations } from '../logic/scheduling'
-import { planGuards, roundLimitError } from '../logic/roundLimit'
+import { exactEndTime, exactShifts } from '../logic/exactEnd'
+import { describeLimit, planGuards, roundLimitError } from '../logic/roundLimit'
 import useRoundLimit from '../hooks/useRoundLimit'
 import { computeEndDate, localToday } from '../../../shared/logic/formatting'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -130,10 +131,12 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   const plan = planGuards(stations, timeConfig, baseCount)
   const guardCount = plan.counts.reduce((a, b) => a + b, 0)
 
-  // With a fixed duration a limited round splits nothing, so there is nothing to choose
+  // An exact end closes every station at its hour, and a limited fixed duration splits nothing,
+  // so neither leaves an uneven split to choose
   const isUneven =
     stations.length >= 2 &&
     guardCount % stations.length !== 0 &&
+    !exactEndTime(timeConfig) &&
     !(plan.limited && timeMode === 'fixed-duration')
 
   // Live duration preview per station
@@ -145,6 +148,10 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
           stationParticipantCounts: plan.counts,
         })
       : []
+  const exact = exactShifts(stations, timeConfig, plan.counts)
+  const shifts = durations.map(
+    (d, i) => exact[i] ?? Array<number>(d.participantCount).fill(d.roundedDurationMinutes),
+  )
 
   // Auto-recompute end date when start date/time or end time changes,
   // unless the user has manually edited it.
@@ -167,13 +174,16 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
       if (isNaN(Number(fixedDuration)) || Number(fixedDuration) <= 0)
         return { field: 'duration', text: 'משך חייב להיות מספר חיובי' }
     }
-    const anyZero = durations.some((d) => d.roundedDurationMinutes <= 0)
+    const anyZero = durations.some((d, i) => (shifts[i][0] ?? d.roundedDurationMinutes) <= 0)
     if (anyZero) {
       const field = timeMode === 'end-time' ? 'end' : 'duration'
       return { field, text: 'משך המשמרת חייב להיות גדול מ-0' }
     }
-    const limitError = roundLimitError(roundLimit.limit, stations, plan)
-    return limitError ? { field: 'limit', text: limitError } : null
+    const limitError = roundLimitError(timeConfig, stations)
+    if (!limitError) return null
+    // With an exact end the hour to fix is the end time itself
+    const isEndTime = timeMode === 'end-time' && roundLimit.by === 'hour'
+    return { field: isEndTime ? 'end' : 'limit', text: limitError }
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -291,10 +301,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         <RoundLimitFields
           roundLimit={roundLimit}
           timeMode={timeMode}
-          plan={plan}
-          baseCount={baseCount}
-          stations={stations}
-          minutes={durations.map((d) => d.roundedDurationMinutes)}
+          note={describeLimit(timeConfig, plan, baseCount, stations, shifts)}
           invalid={error?.field === 'limit'}
           onEdit={clearError}
         />
@@ -351,10 +358,11 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
             id: station.config.id,
             name: station.config.name,
             count: durations[i].participantCount,
-            minutes: durations[i].roundedDurationMinutes,
+            minutes: shifts[i][0] ?? durations[i].roundedDurationMinutes,
+            lastMinutes: shifts[i][shifts[i].length - 1] ?? durations[i].roundedDurationMinutes,
             endTime: addMinutesToTime(
               station.startTime || '00:00',
-              durations[i].roundedDurationMinutes * durations[i].participantCount,
+              shifts[i].reduce((a, b) => a + b, 0),
             ).time,
           }))}
           emptyHint={
