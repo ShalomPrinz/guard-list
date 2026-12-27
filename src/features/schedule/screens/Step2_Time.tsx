@@ -5,10 +5,13 @@ import { useWizard } from '../WizardContext'
 import type {
   RoundingAlgorithm,
   UnevenMode,
+  TimeConfig,
   TimeInputMode,
   WizardSession,
 } from '../../../shared/types'
-import { addMinutesToTime, calcStationDurations, distributeParticipants } from '../logic/scheduling'
+import { addMinutesToTime, calcStationDurations } from '../logic/scheduling'
+import { planGuards, roundLimitError } from '../logic/roundLimit'
+import useRoundLimit from '../hooks/useRoundLimit'
 import { computeEndDate, localToday } from '../../../shared/logic/formatting'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
@@ -19,6 +22,7 @@ import Field from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
+import RoundLimitFields from '../components/RoundLimitFields'
 import Step2Preview from '../components/Step2Preview'
 
 // A time beside its date; the inputs may shrink below the width the browser gives them
@@ -26,7 +30,7 @@ const pairClass =
   'grid grid-cols-2 items-start gap-3 [&>*]:min-w-0 [&_input]:min-w-0 [&_input]:appearance-none'
 
 interface FieldError {
-  field: 'start' | 'end' | 'duration'
+  field: 'start' | 'end' | 'duration' | 'limit'
   text: string
 }
 
@@ -85,6 +89,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     computeEndDate(session.date || today, tc.startTime, tc.endTime ?? ''),
   )
   const userEditedEndDate = useRef(false)
+  const roundLimit = useRoundLimit(tc.limit, timeMode)
 
   // ── Mode switching ─────────────────────────────────────────────────────────
 
@@ -101,25 +106,43 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   const group = useGroup(session.groupId || undefined)
   const baseCount = group?.members.filter((m) => m.availability === 'base').length ?? 0
 
+  const startChanged = startTime !== tc.startTime || startDate !== session.date
+
+  // If the user changed the global start time or date, propagate to all stations.
+  // This preserves per-station start times (e.g. continue-round "actual" mode) when
+  // the user hasn't touched the field, while correctly overriding them when they have.
+  const stations = startChanged
+    ? session.stations.map((s) => ({ ...s, startTime, startDate }))
+    : session.stations
+
+  const timeConfig: TimeConfig = {
+    startTime,
+    endTime: timeMode === 'end-time' ? endTime || undefined : undefined,
+    fixedDurationMinutes:
+      timeMode === 'fixed-duration' && fixedDuration !== '' ? Number(fixedDuration) : undefined,
+    roundingAlgorithm: rounding,
+    unevenMode,
+    timeInputMode: timeMode,
+    limit: roundLimit.limit,
+  }
+
   // Expected participant distribution across stations
-  const expectedCounts =
-    session.stations.length > 0 ? distributeParticipants(baseCount, session.stations.length) : []
+  const plan = planGuards(stations, timeConfig, baseCount)
+  const guardCount = plan.counts.reduce((a, b) => a + b, 0)
 
+  // With a fixed duration a limited round splits nothing, so there is nothing to choose
   const isUneven =
-    session.stations.length >= 2 && baseCount > 0 && baseCount % session.stations.length !== 0
-
-  const fixedDurationNum = fixedDuration !== '' ? Number(fixedDuration) : undefined
+    stations.length >= 2 &&
+    guardCount % stations.length !== 0 &&
+    !(plan.limited && timeMode === 'fixed-duration')
 
   // Live duration preview per station
   const durations =
-    expectedCounts.length > 0
+    stations.length > 0
       ? calcStationDurations({
-          startTime,
-          endTime: timeMode === 'end-time' ? endTime || undefined : undefined,
-          fixedDurationMinutes: timeMode === 'fixed-duration' ? fixedDurationNum : undefined,
-          roundingAlgorithm: rounding,
+          ...timeConfig,
           unevenMode: isUneven ? unevenMode : 'equal-duration',
-          stationParticipantCounts: expectedCounts,
+          stationParticipantCounts: plan.counts,
         })
       : []
 
@@ -133,8 +156,6 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   const autoEndDate = computeEndDate(startDate, startTime, endTime)
   const showEndDate = timeMode === 'end-time' && endTime !== '' && autoEndDate !== startDate
-
-  const startChanged = startTime !== tc.startTime || startDate !== session.date
 
   // ── Validation ────────────────────────────────────────────────────────────
 
@@ -151,7 +172,8 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
       const field = timeMode === 'end-time' ? 'end' : 'duration'
       return { field, text: 'משך המשמרת חייב להיות גדול מ-0' }
     }
-    return null
+    const limitError = roundLimitError(roundLimit.limit, stations, plan)
+    return limitError ? { field: 'limit', text: limitError } : null
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -168,23 +190,12 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   // Both directions save the form, so Step 2 reopens with what was typed.
   function saveAndGo(path: string) {
-    // If the user changed the global start time or date, propagate to all stations.
-    // This preserves per-station start times (e.g. continue-round "actual" mode) when
-    // the user hasn't touched the field, while correctly overriding them when they have.
-    if (startChanged) {
-      updateStations(session.stations.map((s) => ({ ...s, startTime, startDate })))
-    }
-
+    // A board drawn for other counts no longer fits, so Step 3 draws a new one
+    const sameCounts =
+      String(plan.counts) === String(planGuards(session.stations, tc, baseCount).counts)
+    updateStations(sameCounts ? stations : stations.map((s) => ({ ...s, participants: [] })))
     updateSession({ date: startDate })
-    updateTimeConfig({
-      startTime,
-      endTime: timeMode === 'end-time' ? endTime || undefined : undefined,
-      fixedDurationMinutes:
-        timeMode === 'fixed-duration' && fixedDuration !== '' ? Number(fixedDuration) : undefined,
-      roundingAlgorithm: rounding,
-      unevenMode,
-      timeInputMode: timeMode,
-    })
+    updateTimeConfig(timeConfig)
     navigate(path)
   }
 
@@ -277,11 +288,22 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
           </div>
         )}
 
+        <RoundLimitFields
+          roundLimit={roundLimit}
+          timeMode={timeMode}
+          plan={plan}
+          baseCount={baseCount}
+          stations={stations}
+          minutes={durations.map((d) => d.roundedDurationMinutes)}
+          invalid={error?.field === 'limit'}
+          onEdit={clearError}
+        />
+
         {/* Uneven distribution mode: only shown when relevant */}
         {isUneven && (
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium text-fg">
-              חלוקה לא שווה — {baseCount} חיילים על {session.stations.length} עמדות
+              חלוקה לא שווה — {guardCount} חיילים על {session.stations.length} עמדות
             </legend>
             <div className="flex flex-col gap-2">
               {(
@@ -325,13 +347,13 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         )}
 
         <Step2Preview
-          rows={session.stations.map((station, i) => ({
+          rows={stations.map((station, i) => ({
             id: station.config.id,
             name: station.config.name,
             count: durations[i].participantCount,
             minutes: durations[i].roundedDurationMinutes,
             endTime: addMinutesToTime(
-              startChanged ? startTime || '00:00' : station.startTime,
+              station.startTime || '00:00',
               durations[i].roundedDurationMinutes * durations[i].participantCount,
             ).time,
           }))}

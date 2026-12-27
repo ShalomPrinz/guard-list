@@ -43,6 +43,7 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
       startTime,
       fixedDurationMinutes,
       unevenMode: schedule.unevenDistributionMode,
+      limit: schedule.roundLimit,
     },
     scheduleName: schedule.name,
     date: schedule.date,

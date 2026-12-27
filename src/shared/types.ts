@@ -49,6 +49,7 @@ export interface Schedule {
   createdFromShortList?: boolean // true if generated via short-list wizard
   stations: ScheduleStation[]
   unevenDistributionMode: 'equal-duration' | 'equal-endtime'
+  roundLimit?: RoundLimit // set when not everyone at base guarded, so editing the round reopens it
   quote?: string
   quoteAuthor?: string
   customWhatsAppText?: string
@@ -148,6 +149,13 @@ export type UnevenMode = 'equal-duration' | 'equal-endtime'
 export type ContinueEndTimeMode = 'planned' | 'actual'
 export type TimeInputMode = 'end-time' | 'fixed-duration'
 
+/** Stops a round before everyone at base has guarded: at an hour, or after a number of warriors. */
+export interface RoundLimit {
+  by: 'hour' | 'count'
+  stopTime?: string // "HH:MM"
+  warriorCount?: number
+}
+
 export interface TimeConfig {
   startTime: string // "HH:MM"
   endTime?: string // "HH:MM" — optional
@@ -155,6 +163,7 @@ export interface TimeConfig {
   roundingAlgorithm: RoundingAlgorithm
   unevenMode: UnevenMode
   timeInputMode?: TimeInputMode
+  limit?: RoundLimit // absent means everyone at base guards
 }
 
 export interface WizardParticipant {

@@ -73,7 +73,11 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   }
 
   function handleReLottery() {
-    rememberPlaces(stations.flatMap((s) => s.participants.map((p) => p.id)))
+    const drawn = [
+      ...stations.flatMap((s) => s.participants),
+      ...unassigned.filter((p) => p.waiting),
+    ]
+    rememberPlaces(drawn.map((p) => p.id))
     reLottery()
   }
 

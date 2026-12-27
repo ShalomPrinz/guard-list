@@ -20,6 +20,7 @@ export default function UnassignedRow({
   return (
     <div
       ref={setNodeRef}
+      data-participant-id={item.id}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
