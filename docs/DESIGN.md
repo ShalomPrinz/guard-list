@@ -46,11 +46,20 @@ Defined as CSS variables in `src/index.css` (`:root` for light, `.dark` for dark
 | `PageHeader`                                           | Title row of a screen outside the wizard: `title` as `h1`, `subtitle`, `onBack` (a "חזרה" `IconButton` before the title) and `action` at the end of the row.                                                                                             |
 | `NotFound`                                             | A missing-item screen: `message` in an `EmptyState` and a "לדף הבית" button (`onHome`), named apart from the header's "חזרה לדף הבית".                                                                                                                   |
 | `WhatsAppPreview`                                      | The generated WhatsApp text in a `<pre>` with a "ערוך טקסט" pencil, an inline textarea with "אשר"/"בטל", and "חזור לטקסט המקורי" while `isCustomized`. State stays in the screen.                                                                        |
-| `ShareBar`                                             | A `BottomBar` with "העתק" (turns into "הועתק!" for 2.5s, or an error toast when the phone refuses) and the wider "שלח בוואצאפ" (opens wa.me); takes the final `text`; `disabled` while there is nothing to share.                                        |
+| `ShareBar`                                             | A `BottomBar` with "העתק" (turns into "הועתק!" for 2.5s, or an error toast when the phone refuses) and the wider `WhatsAppButton`; takes the final `text`; `disabled` while there is nothing to share.                                                   |
+| `WhatsAppButton`                                       | "שלח בוואצאפ" with `text`, `size`, `disabled`. A tap opens wa.me, so the phone picks the app; on Android a [long press](#choosing-the-whatsapp-app) asks which one.                                                                                      |
 | `Modal`                                                | `title`, `footer` (the actions, always in view under the scrolling body) and `size`, by the rule [below](#how-tall).                                                                                                                                     |
 | `ConfirmDialog`, `Spinner`, `TimePicker`, `DragHandle` | `TimePicker` takes a `label` for its accessible name and `invalid` for the red border of a failed field; `DragHandle` is a 44px grip icon. As in [ARCHITECTURE](ARCHITECTURE.md#ui-rules).                                                               |
 
 `Button` exports `focusRing`, the shared keyboard focus style, for a one-off control such as Home's shortcut tiles.
+
+## Choosing the WhatsApp app
+
+A phone with both WhatsApp apps opens wa.me in the one set as its default. On Android, a long press on "שלח בוואצאפ" (or the menu key, or Shift+F10) opens a sheet with "וואצאפ אישי" and "וואצאפ עסקי"; the button shrinks while it is held.
+
+- Each choice is an [Android intent link](https://developer.chrome.com/docs/android/intents) naming the app's package (`src/shared/logic/whatsApp.ts`). The browser allows it only straight from a tap, so nothing may run before it in the click. When the app isn't installed, the link falls back to wa.me.
+- `useLongPress` opens on the phone's own long press or after half a second, whichever is first, and swallows the click and menu that may follow. Moving the finger or scrolling ends the press.
+- An iPhone has no link that names the app, so a long press does nothing there, as on a computer.
 
 ## How tall
 
