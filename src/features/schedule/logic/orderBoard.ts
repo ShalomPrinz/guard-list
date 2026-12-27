@@ -1,6 +1,7 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { shuffleArray } from './generateSchedule'
 import { buildContinueRoundQueue, buildContinueRoundStations } from './continueRound'
+import { guardPool } from './guardPool'
 import { planGuards } from './roundLimit'
 import type { Member, Schedule, WizardSession, WizardStation } from '../../../shared/types'
 
@@ -30,9 +31,9 @@ export function initOrderState(
   allMembers: Member[],
   rounds: ReadonlyArray<Schedule> = [], // the rounds this one continues, newest first
 ): OrderState {
-  const baseMembers = allMembers.filter((m) => m.availability === 'base').map((m) => m.name)
+  const pool = guardPool(allMembers, session.timeConfig.commandersOut)
 
-  const { counts, limited } = planGuards(session.stations, session.timeConfig, baseMembers.length)
+  const { counts, limited } = planGuards(session.stations, session.timeConfig, pool.length)
 
   let stations: StationState[]
   let assignedNames: Set<string>
@@ -51,7 +52,7 @@ export function initOrderState(
     }))
   } else if (session.mode === 'continue' && rounds.length > 0) {
     // Continue round: smart ordering algorithm
-    const queue = buildContinueRoundQueue(rounds, allMembers)
+    const queue = buildContinueRoundQueue(rounds, pool)
     const wizardStations = buildContinueRoundStations(queue, session.stations, rounds, counts)
     assignedNames = new Set(wizardStations.flatMap((ws) => ws.participants.map((p) => p.name)))
     stations = wizardStations.map((ws) => ({
@@ -64,8 +65,8 @@ export function initOrderState(
       })),
     }))
   } else {
-    // First visit: distribute base members across stations
-    const shuffled = shuffleArray(baseMembers)
+    // First visit: distribute the pool across stations
+    const shuffled = shuffleArray(pool.map((m) => m.name))
     assignedNames = new Set<string>()
 
     stations = session.stations.map((ws, si) => {
@@ -91,7 +92,7 @@ export function initOrderState(
       name: m.name,
       availability: m.availability,
       // A continued round's order is by who guarded last, which a draw must not override
-      ...(limited && rounds.length === 0 && m.availability === 'base' ? { waiting: true } : {}),
+      ...(limited && rounds.length === 0 && pool.includes(m) ? { waiting: true } : {}),
     }))
 
   return { stations, unassigned }

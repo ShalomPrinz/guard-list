@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useGroups } from '../../groups/hooks/useGroups'
+import { isCommander, isWarrior } from '../../groups/logic/roles'
 import type { Member } from '../../../shared/types'
 import {
   type Availability,
@@ -7,8 +8,6 @@ import {
   areAllSelected,
   effectiveAvailability,
   initialSelectedNames,
-  isCommander,
-  isWarrior,
   orderedSelectedWarriorNames,
 } from '../logic/standbyMembers'
 

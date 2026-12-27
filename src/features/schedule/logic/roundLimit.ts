@@ -45,7 +45,7 @@ function dealUpTo(total: number, wanted: number[]): number[] {
   return counts
 }
 
-/** How many of the `baseCount` warriors at base guard at each station, under the round's limit. */
+/** How many of the `baseCount` at base who can guard do so at each station, under the round's limit. */
 export function planGuards(
   stations: ReadonlyArray<Pick<WizardStation, 'startDate' | 'startTime'>>,
   timeConfig: Pick<TimeConfig, 'fixedDurationMinutes' | 'roundingAlgorithm' | 'limit'>,
@@ -116,7 +116,7 @@ export function describeLimit(
   }
   const sum = (counts: number[]) => counts.reduce((a, b) => a + b, 0)
   if (sum(plan.wanted) > baseCount) {
-    const only = `רק ${baseCount} בבסיס`
+    const only = `יש רק ${baseCount} לשמירה`
     return {
       text:
         limit.by === 'hour'

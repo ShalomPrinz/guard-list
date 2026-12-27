@@ -432,3 +432,16 @@ describe('recalculateStationWithMode', () => {
     })
   })
 })
+
+describe('calcStationDurations with nobody guarding', () => {
+  it('gives no shift', () => {
+    const [none] = calcStationDurations({
+      startTime: '20:00',
+      endTime: '22:00',
+      roundingAlgorithm: 'round-up-10',
+      unevenMode: 'equal-duration',
+      stationParticipantCounts: [0],
+    })
+    expect(none.roundedDurationMinutes).toBe(0)
+  })
+})
