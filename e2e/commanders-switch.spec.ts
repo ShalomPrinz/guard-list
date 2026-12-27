@@ -24,8 +24,9 @@ const sergeants = [
   member(SERGEANTS[1], { role: 'commander', commanderRank: 'sergeant' }),
 ]
 
-const platoonSwitch = (page: Page) => page.getByRole('switch', { name: 'גם מפקד המחלקה שומר' })
+const platoonSwitch = (page: Page) => page.getByRole('switch', { name: `גם ${PLATOON} שומר` })
 const sergeantsSwitch = (page: Page) => page.getByRole('switch', { name: 'גם הסמלים שומרים' })
+const nameSwitch = (page: Page, name: string) => page.getByRole('switch', { name, exact: true })
 const limitSwitch = (page: Page) => page.getByRole('switch', { name: 'סיום מדויק או מספר לוחמים' })
 const count = (page: Page) => page.getByLabel('כמה לוחמים שומרים')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -147,6 +148,70 @@ test('changing the switch draws the board again even when the counts stay', asyn
     .toBe(true)
 })
 
+test('picks each sergeant by name, and carries it to an edit and to the next round', async ({
+  page,
+  user: _user,
+}) => {
+  await openStep2(page)
+  const [shagi, tamar] = SERGEANTS
+  // A lone commander has no switches under them.
+  await platoonSwitch(page).click()
+  await expect(nameSwitch(page, PLATOON)).toHaveCount(0)
+  await platoonSwitch(page).click()
+
+  // Turning the rank off closes its names, and on again starts with all of them.
+  await nameSwitch(page, shagi).click()
+  await expect(guards(page, 7)).toBeVisible()
+  await sergeantsSwitch(page).click()
+  await expect(guards(page, 6)).toBeVisible()
+  await expect(nameSwitch(page, shagi)).toHaveCount(0)
+  await sergeantsSwitch(page).click()
+  await expect(guards(page, 8)).toBeVisible()
+
+  await nameSwitch(page, shagi).click()
+  await next(page)
+  expect((await placed(page, 7)).sort()).toEqual([tamar, ...WARRIORS].sort())
+
+  // The other one instead: as many guard, and the board is drawn again.
+  await back(page)
+  await nameSwitch(page, shagi).click()
+  await nameSwitch(page, tamar).click()
+  await next(page)
+  expect((await placed(page, 7)).sort()).toEqual([shagi, ...WARRIORS].sort())
+  await next(page)
+  await expectStep(page, 4)
+  await button(page, 'צור לוח שמירה').click()
+  const id = await resultScheduleId(page)
+
+  await page.reload()
+  await button(page, 'חזרה לעריכה').click()
+  await expectStep(page, 4)
+  await back(page)
+  await back(page)
+  await expect(nameSwitch(page, shagi)).toBeChecked()
+  await expect(nameSwitch(page, tamar)).not.toBeChecked()
+
+  await page.goto(`/schedule/${id}/continue`)
+  await button(page, 'התחל סבב').click()
+  await next(page)
+  await expectStep(page, 2)
+  await expect(nameSwitch(page, shagi)).toBeChecked()
+  await expect(nameSwitch(page, tamar)).not.toBeChecked()
+})
+
+test('refuses a round once every sergeant is off by name', async ({ page, user: _user }) => {
+  await seed(page, { groups: [group('מחלקה', sergeants, GROUP_ID)] })
+  await startWizard(page)
+  await next(page)
+  await expectStep(page, 2)
+  await setTime(page, 1, '02:00')
+  for (const name of SERGEANTS) await nameSwitch(page, name).click()
+  await expect(sergeantsSwitch(page)).toBeChecked()
+  await next(page)
+  await expect(page.getByRole('alert')).toHaveText('בבסיס יש רק מפקדים. יש לבחור מי מהם שומר')
+  await expect(nameSwitch(page, SERGEANTS[0])).toBeFocused()
+})
+
 test('offers only the ranks at base, and refuses a round nobody guards', async ({
   page,
   user: _user,
@@ -157,7 +222,7 @@ test('offers only the ranks at base, and refuses a round nobody guards', async (
   await next(page)
   await expectStep(page, 2)
   await expect(platoonSwitch(page)).not.toBeChecked()
-  await expect(page.getByRole('switch', { name: /הסמל/ })).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: /הסמל|שגיא|תמר/ })).toHaveCount(0)
   await setTime(page, 1, '02:00')
   await expect(page.getByText('אף אחד לא שומר')).toBeVisible()
   await next(page)

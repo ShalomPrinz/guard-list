@@ -46,6 +46,7 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
       // An hour saved without its times ended with a whole shift, which an exact end would cut short
       limit: schedule.roundLimit?.by === 'hour' ? undefined : schedule.roundLimit,
       commandersOut: schedule.commandersOut,
+      commanderGuards: schedule.commanderGuards,
     },
     scheduleName: schedule.name,
     date: schedule.date,

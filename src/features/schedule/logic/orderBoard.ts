@@ -31,7 +31,7 @@ export function initOrderState(
   allMembers: Member[],
   rounds: ReadonlyArray<Schedule> = [], // the rounds this one continues, newest first
 ): OrderState {
-  const pool = guardPool(allMembers, session.timeConfig.commandersOut)
+  const pool = guardPool(allMembers, session.timeConfig)
 
   const { counts, limited } = planGuards(session.stations, session.timeConfig, pool.length)
 

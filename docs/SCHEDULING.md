@@ -16,11 +16,11 @@ Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing
 
 ## Who guards
 
-Everyone at base guards but the commander ranks left out in Step 2 (`guardPool`). Each rank at base has a switch there: a platoon commander ("מפקד מחלקה") starts out, a sergeant ("סמל") starts in. A commander saved without a rank counts as a sergeant, so nobody leaves a list until they are marked.
+Everyone at base guards but the commanders left out in Step 2 (`guardPool`). Each rank at base has a switch there: a platoon commander ("מפקד מחלקה") starts out, a sergeant ("סמל") starts in. The only one of a rank at base goes by name; with several, the switch names the rank and, while on, opens to a switch for each. Turning a rank on starts with all of them on. Turning them all off one by one leaves the rank open, so another can be picked. A commander saved without a rank counts as a sergeant, so nobody leaves a list until they are marked.
 
 Every count, the round limit and Step 3's board are worked out from those who guard. A commander left out waits at base in "לא משובצים", where "הגרלה מחדש" never takes them but a drag by hand does. Leaving out everyone at base is an error in Step 2.
 
-The schedule keeps the choice (`commandersOut`). "חזרה לעריכה" reopens it, and "המשך סבב" starts from it: commanders left out have not guarded, so letting them back in unasked would put them first in the next round.
+The schedule keeps the choice: the ranks left out (`commandersOut`) and, over them, each commander chosen by name (`commanderGuards`, by member id, so a new name keeps it). A named choice is only theirs: another commander of the rank who is back from home follows the rank. "חזרה לעריכה" reopens it, and "המשך סבב" starts from it: commanders left out have not guarded, so letting them back in unasked would put them first in the next round.
 
 The short list deals out everyone at base, commanders included.
 

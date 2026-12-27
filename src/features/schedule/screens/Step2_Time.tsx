@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { useWizard } from '../WizardContext'
 import type {
+  CommanderChoice,
   RoundingAlgorithm,
   UnevenMode,
   TimeConfig,
@@ -11,7 +12,7 @@ import type {
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations } from '../logic/scheduling'
 import { exactEndTime, exactShifts } from '../logic/exactEnd'
-import { DEFAULT_COMMANDERS_OUT, guardPool } from '../logic/guardPool'
+import { guardPool } from '../logic/guardPool'
 import { describeLimit, planGuards, roundLimitError } from '../logic/roundLimit'
 import useRoundLimit from '../hooks/useRoundLimit'
 import { computeEndDate, localToday } from '../../../shared/logic/formatting'
@@ -94,7 +95,10 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   )
   const userEditedEndDate = useRef(false)
   const roundLimit = useRoundLimit(tc.limit, timeMode)
-  const [commandersOut, setCommandersOut] = useState(tc.commandersOut ?? DEFAULT_COMMANDERS_OUT)
+  const [commanders, setCommanders] = useState<CommanderChoice>({
+    commandersOut: tc.commandersOut,
+    commanderGuards: tc.commanderGuards,
+  })
 
   // ── Mode switching ─────────────────────────────────────────────────────────
 
@@ -110,7 +114,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   const group = useGroup(session.groupId || undefined)
   const members = group?.members ?? []
-  const pool = guardPool(members, commandersOut)
+  const pool = guardPool(members, commanders)
   const nobodyGuards = pool.length === 0 && members.some((m) => m.availability === 'base')
 
   const startChanged = startTime !== tc.startTime || startDate !== session.date
@@ -131,7 +135,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     unevenMode,
     timeInputMode: timeMode,
     limit: roundLimit.limit,
-    commandersOut,
+    ...commanders,
   }
 
   // Expected participant distribution across stations
@@ -202,7 +206,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     if (err) {
       setError(err)
       formRef.current
-        ?.querySelector<HTMLElement>(`[data-field="${err.field}"] :is(input, [role="switch"])`)
+        ?.querySelector<HTMLElement>(
+          `[data-field="${err.field}"] :is(input, [role="switch"][aria-checked="false"])`,
+        )
         ?.focus()
       return
     }
@@ -213,8 +219,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   function saveAndGo(path: string) {
     // A board drawn for other counts, or other people, no longer fits, so Step 3 draws a new one
     const sameBoard =
-      String(pool.map((m) => m.id)) ===
-        String(guardPool(members, tc.commandersOut).map((m) => m.id)) &&
+      String(pool.map((m) => m.id)) === String(guardPool(members, tc).map((m) => m.id)) &&
       String(plan.counts) === String(planGuards(session.stations, tc, pool.length).counts)
     updateStations(sameBoard ? stations : stations.map((s) => ({ ...s, participants: [] })))
     updateSession({ date: startDate })
@@ -314,9 +319,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
         <Card className="divide-y divide-line !py-1">
           <CommanderSwitches
             members={members}
-            commandersOut={commandersOut}
-            onChange={(out) => {
-              setCommandersOut(out)
+            choice={commanders}
+            onChange={(choice) => {
+              setCommanders(choice)
               clearError()
             }}
           />
