@@ -75,7 +75,8 @@ export function useReviewStations(
   }
 
   function handleAdd(stationId: string, name: string) {
-    setStations((prev) => addItem(prev, stationId, name, Date.now()))
+    if (!session) return
+    setStations((prev) => addItem(prev, stationId, name, Date.now(), session.timeConfig))
   }
 
   function handleDragStart() {

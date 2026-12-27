@@ -108,7 +108,8 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
   },
   'step 2, number of warriors': async (page) => {
     await step2(page)
-    await page.getByRole('switch', { name: 'לא כולם שומרים בסבב הזה' }).click()
+    await page.getByRole('switch', { name: 'סיום מדויק או מספר לוחמים' }).click()
+    await button(page, 'מספר לוחמים')
     return page.getByLabel('כמה לוחמים שומרים')
   },
   'review, round name': async (page) => {

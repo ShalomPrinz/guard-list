@@ -1,12 +1,12 @@
 # Scheduling
 
-Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `guardPool.ts`, `roundLimit.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
+Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `guardPool.ts`, `roundLimit.ts`, `exactEnd.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
 
 ## Duration
 
 Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing modal can override each station:
 
-- **End time** (`endingHour`): `raw = (end − start) / participants`, then rounded by the station's algorithm: `round-up-10` (default), `round-up-5` or `round-nearest`. Rounding can push the real end past the stated one; that is expected.
+- **End time** (`endingHour`): `raw = (end − start) / participants`, then rounded by the station's algorithm: `round-up-10` (default), `round-up-5` or `round-nearest`. Rounding can push the real end past the stated one, unless the round has an [exact end](#round-limit).
 - **Fixed duration**: Step2's `fixed-duration` input is rounded too; Step4's `constantDuration` uses the minutes exactly as typed.
 
 `recalculateStationWithMode()` applies a station's mode; `calcStationDurations()` handles uneven splits:
@@ -26,15 +26,18 @@ The short list deals out everyone at base, commanders included.
 
 ## Round limit
 
-Everyone [who guards](#who-guards) takes a shift unless Step 2's option, closed by default, limits the round (`planGuards`). Each limit works out the value that isn't typed:
+Everyone [who guards](#who-guards) takes a shift, and rounding may run the list past its end time, unless Step 2's switch, closed by default, limits the round (`planGuards`). It opens to an exact end or a number of warriors:
 
-- **Fixed duration and an hour** (`stopTime`): each station gets the warriors it needs from its own start until the first such hour after the round's first start. The last shift is a whole one, so when the time doesn't divide evenly it ends after the hour; a post is never empty before it.
+- **End time, exact end**: the shift comes from everyone who guards, as without the limit, and only those who fit before the hour guard.
+- **Fixed duration, exact end** (`stopTime`): each station gets the warriors it needs from its own start until the hour.
+- **End time and a number of warriors**: that number splits the time, and the list ends exactly at the hour.
 - **Fixed duration and a number of warriors**: split across the stations as everyone would be, and the end follows.
-- **End time and a number of warriors**: the same split, and the shift length follows.
 
-Too few people for the limit is a note, not an error: they all guard, shared out evenly up to what each station needs. A limit that leaves a station with nobody is refused.
+An exact end (`exactEnd.ts`) means the first such hour after the round's first start, at every station, so there is no uneven split to choose; with an end time, a station that is open longer gets more warriors. Only the last shift differs from the others, and never by much: what is left before the hour is a shift of its own from a third of a shift up, and otherwise goes to the last warrior. The shift is in the chosen rounding, and in 5 minutes or 1 only when the number of warriors can't fit it. Changing a station's warriors by hand in Step 3 or 4 splits an end time again, so it stays exact; fixed shifts stay whole, so the list ends earlier or later. A station's own end time in the timing modal is exact too.
 
-Whoever the limit leaves out waits at base in "לא משובצים". In a new round "הגרלה מחדש" draws among them too, but not those taken out by hand; in a continued round it only reorders the ones placed, since the queue decides who guards. When the counts per station or the commanders who guard change in Step 2, Step 3 draws a new board; otherwise the board stays as the user left it. The schedule keeps the limit (`roundLimit`), so "חזרה לעריכה" reopens it.
+Too few people for the limit is a note, not an error: they all guard whole shifts, shared out evenly up to what each station needs. A limit that leaves a station with nobody is refused.
+
+Whoever the limit leaves out waits at base in "לא משובצים". In a new round "הגרלה מחדש" draws among them too, but not those taken out by hand; in a continued round it only reorders the ones placed, since the queue decides who guards. When the counts per station or the commanders who guard change in Step 2, Step 3 draws a new board; otherwise the board stays as the user left it. The schedule keeps the limit (`roundLimit`), and with an exact end all of Step 2's times (`timeConfig`), so "חזרה לעריכה" reopens both with the same shifts. A saved limit by hour without those times ended after its hour, so it reopens as plain fixed shifts rather than cut short.
 
 ## Times and midnight
 

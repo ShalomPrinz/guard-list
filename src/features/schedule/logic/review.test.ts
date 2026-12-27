@@ -135,11 +135,11 @@ describe('item edits', () => {
 
   it('adds with the last duration, or 60 in an empty station', () => {
     const withShort = changeItemDuration(stations, 'a-1', 'a', 20)
-    const added = addItem(withShort, 'a', 'חדש', 7)
+    const added = addItem(withShort, 'a', 'חדש', 7, timeConfig)
     expect(added[0].items[2]).toMatchObject({ id: 'a-add-7', name: 'חדש', durationMinutes: 20 })
-    const empty = addItem([station('c', [])], 'c', 'ראשון', 1)
+    const empty = addItem([station('c', [])], 'c', 'ראשון', 1, timeConfig)
     expect(empty[0].items[0]).toMatchObject({ durationMinutes: 60, startTime: '20:00' })
-    expect(addItem(stations, 'a', 'x', 1)[1]).toBe(stations[1])
+    expect(addItem(stations, 'a', 'x', 1, timeConfig)[1]).toBe(stations[1])
   })
 })
 
@@ -286,6 +286,70 @@ describe('finalizeDrag', () => {
   })
 })
 
+describe('a list with an exact end', () => {
+  const minutes = (st: ReviewStation) => st.items.map((i) => i.durationMinutes)
+  const names = Array.from({ length: 5 }, (_, i) => `לוחם ${i}`)
+  const exactConfig: TimeConfig = {
+    startTime: '20:00',
+    endTime: '00:00',
+    roundingAlgorithm: 'round-up-10',
+    unevenMode: 'equal-duration',
+    limit: { by: 'hour' },
+  }
+  const [wizardStation] = session().stations
+  const build = (config: TimeConfig, extra: Partial<WizardSession> = {}, count = 5) =>
+    buildReviewStations(
+      session({
+        timeConfig: config,
+        stations: [
+          { ...wizardStation, participants: names.slice(0, count).map((name) => ({ name })) },
+        ],
+        ...extra,
+      }),
+    )
+  const fixedConfig: TimeConfig = {
+    ...exactConfig,
+    endTime: undefined,
+    fixedDurationMinutes: 60,
+    limit: { by: 'hour', stopTime: '23:20' },
+  }
+
+  it('gives the shorter last shift to whoever is last, also after a reorder', () => {
+    const stations = build(exactConfig)
+    expect(minutes(stations[0])).toEqual([50, 50, 50, 50, 40])
+    const [moved] = finalizeDrag(stations, stations, 'a-4', 'a-0', exactConfig) as ReviewStation[]
+    expect(moved.items[0]).toMatchObject({ name: 'לוחם 4', durationMinutes: 50 })
+    expect(moved.items[4]).toMatchObject({ durationMinutes: 40, endTime: '00:00' })
+  })
+
+  it('leaves a station with a constant duration alone', () => {
+    const own = {
+      stationDurationModes: { a: 'constantDuration' as const },
+      stationConstantDurations: { a: 45 },
+    }
+    expect(minutes(build(exactConfig, own)[0])).toEqual([45, 45, 45, 45, 45])
+  })
+
+  it('still ends at the hour with one more guard, while fixed shifts go on past it whole', () => {
+    const [split] = addItem(build(exactConfig), 'a', 'חדש', 1, exactConfig)
+    expect(minutes(split)).toEqual([40, 40, 40, 40, 40, 40])
+    const fixed = build(fixedConfig, {}, 4)
+    expect(minutes(fixed[0])).toEqual([60, 60, 60, 20])
+    expect(minutes(addItem(fixed, 'a', 'חדש', 1, fixedConfig)[0])).toEqual([60, 60, 60, 60, 60])
+  })
+
+  it('ends exactly at an hour set for one station, and keeps it after a drag', () => {
+    const stations = applyTimingConfig(build(exactConfig), 'a', {
+      startTime: '20:00',
+      endTime: '23:20',
+      durationMode: 'endingHour',
+    })
+    expect(minutes(stations[0])).toEqual([40, 40, 40, 40, 40])
+    const [moved] = finalizeDrag(stations, stations, 'a-0', 'a-1', exactConfig) as ReviewStation[]
+    expect(moved.items[4].endTime).toBe('23:20')
+  })
+})
+
 describe('session and schedule mapping', () => {
   const stations = [
     station('a', ['דני', 'רון'], {
@@ -350,15 +414,19 @@ describe('session and schedule mapping', () => {
       quoteAuthor: undefined,
     })
     expect(schedule).not.toHaveProperty('roundLimit')
+    expect(schedule).not.toHaveProperty('timeConfig')
     expect(schedule).not.toHaveProperty('commandersOut')
   })
 
-  it('saves the round limit with the schedule', () => {
-    const limit = { by: 'hour', stopTime: '03:00' } as const
+  it('saves the round limit with the schedule, and the times of an exact end', () => {
+    const limit = { by: 'hour' } as const
     const limited = session()
     limited.timeConfig = { ...limited.timeConfig, limit }
     const args = { id: 's1', name: 'רשימה', createdAt: '', stations: [] }
-    expect(buildReviewSchedule({ ...args, session: limited }).roundLimit).toEqual(limit)
+    expect(buildReviewSchedule({ ...args, session: limited })).toMatchObject({
+      roundLimit: limit,
+      timeConfig: limited.timeConfig,
+    })
   })
   it('saves which commanders were left out, none included', () => {
     const out = session()
