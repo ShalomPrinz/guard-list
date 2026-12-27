@@ -10,6 +10,7 @@ import type {
   WizardSession,
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations } from '../logic/scheduling'
+import { DEFAULT_COMMANDERS_OUT, guardPool } from '../logic/guardPool'
 import { planGuards, roundLimitError } from '../logic/roundLimit'
 import useRoundLimit from '../hooks/useRoundLimit'
 import { computeEndDate, localToday } from '../../../shared/logic/formatting'
@@ -18,10 +19,12 @@ import TimePicker from '../../../shared/ui/TimePicker'
 import StepHeader from '../../../shared/ui/StepHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
+import Card from '../../../shared/ui/Card'
 import Field from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
+import CommanderSwitches from '../components/CommanderSwitches'
 import RoundLimitFields from '../components/RoundLimitFields'
 import Step2Preview from '../components/Step2Preview'
 
@@ -30,7 +33,7 @@ const pairClass =
   'grid grid-cols-2 items-start gap-3 [&>*]:min-w-0 [&_input]:min-w-0 [&_input]:appearance-none'
 
 interface FieldError {
-  field: 'start' | 'end' | 'duration' | 'limit'
+  field: 'start' | 'end' | 'duration' | 'commanders' | 'limit'
   text: string
 }
 
@@ -90,6 +93,7 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   )
   const userEditedEndDate = useRef(false)
   const roundLimit = useRoundLimit(tc.limit, timeMode)
+  const [commandersOut, setCommandersOut] = useState(tc.commandersOut ?? DEFAULT_COMMANDERS_OUT)
 
   // ── Mode switching ─────────────────────────────────────────────────────────
 
@@ -104,7 +108,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
   // ── Derived values ────────────────────────────────────────────────────────
 
   const group = useGroup(session.groupId || undefined)
-  const baseCount = group?.members.filter((m) => m.availability === 'base').length ?? 0
+  const members = group?.members ?? []
+  const pool = guardPool(members, commandersOut)
+  const nobodyGuards = pool.length === 0 && members.some((m) => m.availability === 'base')
 
   const startChanged = startTime !== tc.startTime || startDate !== session.date
 
@@ -124,10 +130,11 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     unevenMode,
     timeInputMode: timeMode,
     limit: roundLimit.limit,
+    commandersOut,
   }
 
   // Expected participant distribution across stations
-  const plan = planGuards(stations, timeConfig, baseCount)
+  const plan = planGuards(stations, timeConfig, pool.length)
   const guardCount = plan.counts.reduce((a, b) => a + b, 0)
 
   // With a fixed duration a limited round splits nothing, so there is nothing to choose
@@ -167,6 +174,8 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
       if (isNaN(Number(fixedDuration)) || Number(fixedDuration) <= 0)
         return { field: 'duration', text: 'משך חייב להיות מספר חיובי' }
     }
+    if (nobodyGuards)
+      return { field: 'commanders', text: 'בבסיס יש רק מפקדים. יש לבחור מי מהם שומר' }
     const anyZero = durations.some((d) => d.roundedDurationMinutes <= 0)
     if (anyZero) {
       const field = timeMode === 'end-time' ? 'end' : 'duration'
@@ -182,7 +191,9 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     const err = validate()
     if (err) {
       setError(err)
-      formRef.current?.querySelector<HTMLElement>(`[data-field="${err.field}"] input`)?.focus()
+      formRef.current
+        ?.querySelector<HTMLElement>(`[data-field="${err.field}"] :is(input, [role="switch"])`)
+        ?.focus()
       return
     }
     saveAndGo('/schedule/new/step3')
@@ -190,10 +201,12 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
 
   // Both directions save the form, so Step 2 reopens with what was typed.
   function saveAndGo(path: string) {
-    // A board drawn for other counts no longer fits, so Step 3 draws a new one
-    const sameCounts =
-      String(plan.counts) === String(planGuards(session.stations, tc, baseCount).counts)
-    updateStations(sameCounts ? stations : stations.map((s) => ({ ...s, participants: [] })))
+    // A board drawn for other counts, or other people, no longer fits, so Step 3 draws a new one
+    const sameBoard =
+      String(pool.map((m) => m.id)) ===
+        String(guardPool(members, tc.commandersOut).map((m) => m.id)) &&
+      String(plan.counts) === String(planGuards(session.stations, tc, pool.length).counts)
+    updateStations(sameBoard ? stations : stations.map((s) => ({ ...s, participants: [] })))
     updateSession({ date: startDate })
     updateTimeConfig(timeConfig)
     navigate(path)
@@ -288,16 +301,26 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
           </div>
         )}
 
-        <RoundLimitFields
-          roundLimit={roundLimit}
-          timeMode={timeMode}
-          plan={plan}
-          baseCount={baseCount}
-          stations={stations}
-          minutes={durations.map((d) => d.roundedDurationMinutes)}
-          invalid={error?.field === 'limit'}
-          onEdit={clearError}
-        />
+        <Card className="divide-y divide-line !py-1">
+          <CommanderSwitches
+            members={members}
+            commandersOut={commandersOut}
+            onChange={(out) => {
+              setCommandersOut(out)
+              clearError()
+            }}
+          />
+          <RoundLimitFields
+            roundLimit={roundLimit}
+            timeMode={timeMode}
+            plan={plan}
+            baseCount={pool.length}
+            stations={stations}
+            minutes={durations.map((d) => d.roundedDurationMinutes)}
+            invalid={error?.field === 'limit'}
+            onEdit={clearError}
+          />
+        </Card>
 
         {/* Uneven distribution mode: only shown when relevant */}
         {isUneven && (
@@ -358,9 +381,11 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
             ).time,
           }))}
           emptyHint={
-            timeMode === 'end-time'
-              ? 'בחר שעת סיום כדי לראות כמה זמן כל לוחם שומר'
-              : 'הזן משך כדי לראות מתי כל עמדה מסיימת'
+            nobodyGuards
+              ? 'אף אחד לא שומר'
+              : timeMode === 'end-time'
+                ? 'בחר שעת סיום כדי לראות כמה זמן כל לוחם שומר'
+                : 'הזן משך כדי לראות מתי כל עמדה מסיימת'
           }
           rounding={rounding}
           onRoundingChange={setRounding}

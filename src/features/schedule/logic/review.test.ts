@@ -18,7 +18,7 @@ import {
   type ReviewItem,
   type ReviewStation,
 } from './review'
-import type { TimeConfig, WizardSession } from '../../../shared/types'
+import type { CommanderRank, TimeConfig, WizardSession } from '../../../shared/types'
 
 const timeConfig: TimeConfig = {
   startTime: '20:00',
@@ -350,6 +350,7 @@ describe('session and schedule mapping', () => {
       quoteAuthor: undefined,
     })
     expect(schedule).not.toHaveProperty('roundLimit')
+    expect(schedule).not.toHaveProperty('commandersOut')
   })
 
   it('saves the round limit with the schedule', () => {
@@ -358,5 +359,13 @@ describe('session and schedule mapping', () => {
     limited.timeConfig = { ...limited.timeConfig, limit }
     const args = { id: 's1', name: 'רשימה', createdAt: '', stations: [] }
     expect(buildReviewSchedule({ ...args, session: limited }).roundLimit).toEqual(limit)
+  })
+  it('saves which commanders were left out, none included', () => {
+    const out = session()
+    const args = { id: 's1', name: 'רשימה', createdAt: '', stations: [] }
+    for (const commandersOut of [[], ['sergeant']] as CommanderRank[][]) {
+      out.timeConfig = { ...out.timeConfig, commandersOut }
+      expect(buildReviewSchedule({ ...args, session: out }).commandersOut).toEqual(commandersOut)
+    }
   })
 })
