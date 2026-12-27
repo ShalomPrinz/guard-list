@@ -143,10 +143,12 @@ export interface Statistics {
 export interface ShortListWizardSession {
   groupId: string
   stations: StationConfig[]
+  /** Everyone who may be drawn, in the order drawn; the first ones are the names on screen. */
+  drawOrder: string[]
+  numberOfWarriors: number // per station, as asked for; there may be fewer to draw
   startHour: number
   startMinute: number
   minutesPerWarrior: number
-  numberOfWarriors: number
   name?: string
   /** The saved list this session edits; creating again overwrites it. */
   createdScheduleId?: string

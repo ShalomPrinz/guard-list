@@ -16,8 +16,8 @@ test.describe('statistics', () => {
     const names = ['אבי', 'בני', 'גדי', 'דני']
     await seed(page, { groups: [group('מחלקה', names, GROUP_ID)] })
     // Everyone guards 60 minutes, then two of them another 45.
-    await createShortList(page, { stations: 2, perStation: 2, minutesPerWarrior: 60 })
-    await createShortList(page, { stations: 1, perStation: 2, minutesPerWarrior: 45 })
+    await createShortList(page, { warriors: 4, minutesPerWarrior: 60 })
+    await createShortList(page, { warriors: 2, minutesPerWarrior: 45 })
 
     await page.goto('/')
     await page.getByRole('button', { name: 'סטטיסטיקות' }).click()
@@ -64,7 +64,7 @@ test.describe('statistics', () => {
     kv,
   }) => {
     await seed(page, { groups: [group('מחלקה', ['אבי', 'בני'], GROUP_ID)] })
-    await createShortList(page, { stations: 1, perStation: 2, minutesPerWarrior: 60 })
+    await createShortList(page, { warriors: 2, minutesPerWarrior: 60 })
     const key = `${user}:statistics:אבי`
     // Someone only the cloud still remembers.
     const cloudOnly = `${user}:statistics:ותיק`

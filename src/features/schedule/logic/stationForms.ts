@@ -1,7 +1,6 @@
 import type {
   Group,
   Schedule,
-  ShortListWizardSession,
   StationConfig,
   TimeConfig,
   WizardSession,
@@ -46,19 +45,11 @@ export function initialStationCount(sessionStationCount: number | undefined, sav
 }
 
 export function initialStationForms(
-  isShortList: boolean,
-  shortListSession: ShortListWizardSession | null,
   session: WizardSession | null,
   count: number,
   savedConfigs: StationConfig[],
 ): StationForm[] {
-  if (isShortList && shortListSession?.stations.length) {
-    return shortListSession.stations.map((s) => ({
-      id: s.id,
-      name: s.name,
-    }))
-  }
-  if (!isShortList && session?.stations.length) {
+  if (session?.stations.length) {
     return session.stations.map((s) => ({
       id: s.config.id,
       name: s.config.name,
@@ -98,14 +89,6 @@ export function stationFormName(forms: StationForm[], form: StationForm): string
   return form.name.trim() || `עמדה ${forms.indexOf(form) + 1}`
 }
 
-export function buildStationConfigs(forms: StationForm[]): StationConfig[] {
-  return forms.map((f) => ({
-    id: f.id,
-    name: stationFormName(forms, f),
-    type: 'time-based' as const,
-  }))
-}
-
 export function validateStep1(
   groups: Group[],
   selectedGroupId: string,
@@ -134,26 +117,6 @@ export function validateStep1(
     }
   }
   return { ok: true, group }
-}
-
-/** Keeps the settings, and the saved list being edited unless the group changed, which makes it another list. */
-export function buildShortListSession(
-  groupId: string,
-  stations: StationConfig[],
-  prev: ShortListWizardSession | null,
-): ShortListWizardSession {
-  return {
-    groupId,
-    stations,
-    startHour: prev?.startHour ?? 14,
-    startMinute: prev?.startMinute ?? 0,
-    minutesPerWarrior: prev?.minutesPerWarrior ?? 60,
-    numberOfWarriors: prev?.numberOfWarriors ?? 1,
-    name: prev?.name ?? 'רשימת שמירה',
-    ...(prev?.createdScheduleId && prev.groupId === groupId
-      ? { createdScheduleId: prev.createdScheduleId }
-      : {}),
-  }
 }
 
 /** Builds the wizard's stations; participants stay empty until Step 3. */

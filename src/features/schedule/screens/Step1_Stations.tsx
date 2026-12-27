@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation, useParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useGroups } from '../../groups/hooks/useGroups'
 import { saveStationsConfig } from '../storage/stationsConfig'
 import { useSchedule, useStationsConfig } from '../hooks/useSchedules'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
-import { useShortListWizard } from '../../short-list/ShortListWizardContext'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { localToday } from '../../../shared/logic/formatting'
 import StepHeader from '../../../shared/ui/StepHeader'
@@ -17,23 +16,11 @@ import Step1GroupSelector from '../components/Step1GroupSelector'
 import Step1StationCountSelector from '../components/Step1StationCountSelector'
 import Step1StationCard from '../components/Step1StationCard'
 import useStationForms from '../hooks/useStationForms'
-import {
-  buildShortListSession,
-  buildStationConfigs,
-  buildWizardSession,
-  buildWizardStations,
-  validateStep1,
-} from '../logic/stationForms'
+import { buildWizardSession, buildWizardStations, validateStep1 } from '../logic/stationForms'
 
 export default function Step1_Stations() {
   const navigate = useNavigate()
-  const location = useLocation()
-  const { groupId: shortListGroupId } = useParams<{ groupId: string }>()
   const { session, initSession } = useWizard()
-  const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
-
-  const isShortList = location.pathname.startsWith('/short-list')
-  const totalSteps = isShortList ? 2 : 4
 
   const groups = useGroups()
   const savedConfigs = useStationsConfig()
@@ -45,17 +32,12 @@ export default function Step1_Stations() {
   const parentSchedule = useSchedule(isContinueMode ? session?.parentScheduleId : undefined)
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(
-    isShortList ? (shortListGroupId ?? '') : (session?.groupId ?? groups[0]?.id ?? ''),
+    session?.groupId ?? groups[0]?.id ?? '',
   )
 
-  // Declared before useStationForms so this mount effect still runs ahead of its resize effect
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
-    // Initialize short-list session on mount
-    if (isShortList && !shortListSession && shortListGroupId) {
-      setShortListSession(buildShortListSession(shortListGroupId, [], null))
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- intentional: runs once on mount; re-running when the session is set would re-seed it
+  }, [])
 
   const {
     stationCount,
@@ -68,7 +50,7 @@ export default function Step1_Stations() {
     openCustom,
     updateStation,
     setNewStationTime,
-  } = useStationForms(isShortList, session, shortListSession, savedConfigs)
+  } = useStationForms(session, savedConfigs)
 
   const [error, setError] = useState('')
 
@@ -83,14 +65,6 @@ export default function Step1_Stations() {
     )
     if (!result.ok) {
       setError(result.error)
-      return
-    }
-
-    if (isShortList) {
-      setShortListSession(
-        buildShortListSession(selectedGroupId, buildStationConfigs(stationForms), shortListSession),
-      )
-      navigate('/short-list/step2')
       return
     }
 
@@ -112,12 +86,12 @@ export default function Step1_Stations() {
   }
 
   if (groups.length === 0) {
-    return <Step1NoGroups onBack={() => navigate('/')} total={totalSteps} />
+    return <Step1NoGroups onBack={() => navigate('/')} />
   }
 
   return (
     <Screen>
-      <StepHeader step={1} total={totalSteps} title="הגדרת עמדות" />
+      <StepHeader step={1} total={4} title="הגדרת עמדות" />
 
       <Step1GroupSelector
         groups={groups}
@@ -160,10 +134,7 @@ export default function Step1_Stations() {
           size="lg"
           icon={ChevronRight}
           className="flex-1"
-          onClick={() => {
-            if (isShortList) setShortListSession(null)
-            navigate('/')
-          }}
+          onClick={() => navigate('/')}
         >
           חזרה
         </Button>

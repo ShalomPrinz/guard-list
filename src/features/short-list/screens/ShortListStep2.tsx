@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Check, ChevronRight } from 'lucide-react'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { getScheduleById, upsertSchedule } from '../../schedule/storage/schedules'
 import { addMinutesToTime } from '../../schedule/logic/scheduling'
+import { groupAvailabilityError } from '../../schedule/logic/stationForms'
 import { recordScheduleShifts } from '../../statistics/storage/statistics'
 import { useShortListWizard } from '../ShortListWizardContext'
+import { drawnNames, warriorCount } from '../logic/nameDraw'
 import { generateShortListSchedule } from '../logic/shortListGeneration'
-import { Check, ChevronRight } from 'lucide-react'
 import TimePicker from '../../../shared/ui/TimePicker'
-import StepHeader from '../../../shared/ui/StepHeader'
+import PageHeader from '../../../shared/ui/PageHeader'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import Field from '../../../shared/ui/Field'
@@ -16,13 +18,7 @@ import Screen from '../../../shared/ui/Screen'
 
 export default function ShortListStep2() {
   const navigate = useNavigate()
-  const {
-    session,
-    setSession,
-    setStartTime: setContextStartTime,
-    setMinutesPerWarrior: setContextMinutesPerWarrior,
-    setNumberOfWarriors: setContextNumberOfWarriors,
-  } = useShortListWizard()
+  const { session, setSession, setStartTime, setMinutesPerWarrior } = useShortListWizard()
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -36,107 +32,42 @@ export default function ShortListStep2() {
   }, [session, navigate])
 
   const group = useGroup(session?.groupId)
-  const availableCount = group ? group.members.filter((m) => m.availability === 'base').length : 0
-
-  const startHour = session?.startHour ?? 14
-  const startMinute = session?.startMinute ?? 0
-  const [minutesPerWarriorStr, setMinutesPerWarriorStr] = useState(
-    String(session?.minutesPerWarrior ?? 60),
-  )
-  const [numberOfWarriorsStr, setNumberOfWarriorsStr] = useState(
-    String(session?.numberOfWarriors ?? 1),
-  )
+  const [minutesStr, setMinutesStr] = useState(String(session?.minutesPerWarrior ?? 60))
   const [minutesError, setMinutesError] = useState('')
-  const [numberOfWarriorsError, setNumberOfWarriorsError] = useState('')
   const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-
-  const startTime = `${String(startHour).padStart(2, '0')}:${String(startMinute).padStart(2, '0')}`
-
-  function handleSetStartTime(time: string) {
-    const parts = time.split(':')
-    const hour = parseInt(parts[0], 10)
-    const minute = parseInt(parts[1] ?? '0', 10)
-    setContextStartTime(hour, minute)
-  }
-
-  // Editing a field clears its error, so its "סך הכל" hint comes back for the new value
-  function handleSetMinutesPerWarrior(raw: string) {
-    setMinutesPerWarriorStr(raw)
-    setMinutesError('')
-    const val = parseInt(raw, 10)
-    if (!isNaN(val)) {
-      setContextMinutesPerWarrior(val)
-    }
-  }
-
-  function handleSetNumberOfWarriors(raw: string) {
-    setNumberOfWarriorsStr(raw)
-    setNumberOfWarriorsError('')
-    const val = parseInt(raw, 10)
-    if (!isNaN(val)) {
-      setContextNumberOfWarriors(val)
-    }
-  }
 
   if (!session) {
     return null
   }
 
-  function handleCreate() {
-    setError('')
+  const startTime = `${String(session.startHour).padStart(2, '0')}:${String(session.startMinute).padStart(2, '0')}`
+  const minutes = parseInt(minutesStr, 10) || 0
+
+  // Editing the field clears its error, so its hint comes back for the new value
+  function handleMinutes(raw: string) {
+    setMinutesStr(raw)
     setMinutesError('')
-    setNumberOfWarriorsError('')
+    const val = parseInt(raw, 10)
+    if (!isNaN(val)) setMinutesPerWarrior(val)
+  }
 
-    // Per-field validation
-    const parsedMinutes = parseInt(minutesPerWarriorStr, 10)
-    const parsedWarriors = parseInt(numberOfWarriorsStr, 10)
-
-    let hasFieldError = false
-    if (isNaN(parsedMinutes) || parsedMinutes < 1) {
+  function handleCreate() {
+    if (!session) return
+    if (minutes < 1) {
       setMinutesError('יש להזין זמן שמירה תקין (לפחות דקה אחת)')
-      hasFieldError = true
+      return
     }
-    if (isNaN(parsedWarriors) || parsedWarriors < 1) {
-      setNumberOfWarriorsError('יש להזין לפחות חייל אחד לעמדה')
-      hasFieldError = true
-    } else {
-      const totalWarriors = parsedWarriors * (session?.stations.length ?? 1)
-      if (totalWarriors > availableCount) {
-        setNumberOfWarriorsError(
-          `סך הכל ${totalWarriors} חיילים נדרשים, אבל רק ${availableCount} זמינים`,
-        )
-        hasFieldError = true
-      }
-    }
-    if (hasFieldError) return
-
-    if (!session?.groupId) {
-      setError('קבוצה לא נמצאה')
+    const availabilityError = groupAvailabilityError(group)
+    if (availabilityError) {
+      setError(availabilityError)
       return
     }
 
-    setIsLoading(true)
     const schedule = generateShortListSchedule(
-      session.groupId,
-      session.stations,
-      startTime,
-      parsedMinutes,
-      parsedWarriors,
-      session.name,
-      undefined,
+      session,
       session.createdScheduleId ? getScheduleById(session.createdScheduleId) : undefined,
     )
-
-    if (!schedule) {
-      setError('שגיאה בהוצאת הרשימה. בדוק שיש מספיק חיילים זמינים.')
-      setIsLoading(false)
-      return
-    }
-
-    // Save schedule to localStorage
     upsertSchedule(schedule)
-
     recordScheduleShifts(schedule)
     // Creating again after Back replaces this list instead of saving a second one
     setSession({ ...session, createdScheduleId: schedule.id })
@@ -145,45 +76,34 @@ export default function ShortListStep2() {
     navigate(`/schedule/${schedule.id}/result`)
   }
 
-  const totalWarriors = (parseInt(numberOfWarriorsStr, 10) || 0) * session.stations.length
-  const listMinutes =
-    (parseInt(minutesPerWarriorStr, 10) || 0) * (parseInt(numberOfWarriorsStr, 10) || 0)
-  const listEnd = addMinutesToTime(startTime, listMinutes).time
+  const listEnd = addMinutesToTime(startTime, minutes * warriorCount(session)).time
 
   return (
     <Screen>
-      <StepHeader step={2} total={2} title="הגדרת רשימה קצרה" />
+      <PageHeader title="זמני השמירה" subtitle={drawnNames(session).flat().join(', ')} />
 
       <div className="flex flex-col gap-5">
         <div>
           <p className="mb-1.5 text-sm font-medium text-fg">שעת התחלה</p>
-          <TimePicker label="שעת התחלה" value={startTime} onChange={handleSetStartTime} />
+          <TimePicker
+            label="שעת התחלה"
+            value={startTime}
+            onChange={(time) => {
+              const [hour, minute] = time.split(':')
+              setStartTime(parseInt(hour, 10), parseInt(minute ?? '0', 10))
+            }}
+          />
         </div>
 
         <Field
           label="זמן שמירה לחייל (דקות)"
           type="number"
           inputMode="numeric"
-          value={minutesPerWarriorStr}
-          onChange={(e) => handleSetMinutesPerWarrior(e.target.value)}
+          value={minutesStr}
+          onChange={(e) => handleMinutes(e.target.value)}
           onFocus={(e) => e.target.select()}
           error={minutesError}
-          hint={listMinutes > 0 ? `הרשימה תסתיים ב-${listEnd}` : undefined}
-        />
-
-        <Field
-          label="מספר חיילים לעמדה"
-          type="number"
-          inputMode="numeric"
-          value={numberOfWarriorsStr}
-          onChange={(e) => handleSetNumberOfWarriors(e.target.value)}
-          onFocus={(e) => e.target.select()}
-          error={numberOfWarriorsError}
-          hint={
-            session.stations.length
-              ? `סך הכל: ${totalWarriors} חיילים מתוך ${availableCount} זמינים`
-              : undefined
-          }
+          hint={minutes > 0 ? `הרשימה תסתיים ב-${listEnd}` : undefined}
         />
       </div>
 
@@ -197,13 +117,7 @@ export default function ShortListStep2() {
         >
           חזרה
         </Button>
-        <Button
-          size="lg"
-          icon={Check}
-          loading={isLoading}
-          className="flex-[2]"
-          onClick={handleCreate}
-        >
+        <Button size="lg" icon={Check} className="flex-[2]" onClick={handleCreate}>
           צור רשימה
         </Button>
       </BottomBar>

@@ -81,23 +81,26 @@ async function review(page: Page): Promise<void> {
 
 /** Every control that opens the keyboard, reached and focused the way a user does. */
 const fields: Record<string, (page: Page) => Promise<Locator>> = {
-  'short list, minutes per warrior': async (page) => {
+  'name draw, the post': async (page) => {
     await open(page, '/short-list/step1/g1')
-    await button(page, 'הבא')
+    return page.getByLabel('עמדה / אחריות')
+  },
+  'name draw, number of warriors': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    return page.getByLabel('מספר לוחמים')
+  },
+  'name draw, minutes per warrior': async (page) => {
+    await open(page, '/short-list/step1/g1')
+    await button(page, 'רשימת שמירה')
     return page.getByLabel('זמן שמירה לחייל (דקות)')
   },
-  'short list, warriors per station': async (page) => {
-    await open(page, '/short-list/step1/g1')
-    await button(page, 'הבא')
-    return page.getByLabel('מספר חיילים לעמדה')
-  },
   'step 1, custom station count': async (page) => {
-    await open(page, '/short-list/step1/g1')
+    await open(page, '/schedule/new/step1')
     await button(page, 'אחר')
     return page.getByPlaceholder('מספר עמדות')
   },
   'step 1, last station name': async (page) => {
-    await open(page, '/short-list/step1/g1')
+    await open(page, '/schedule/new/step1')
     await button(page, '4')
     return page.getByPlaceholder('עמדה 4', { exact: true })
   },
@@ -326,18 +329,19 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     })
 
     test('follows the focus from field to field and shows an error', async ({ page, user: _ }) => {
-      const minutes = await fields['short list, minutes per warrior'](page)
-      const perStation = page.getByLabel('מספר חיילים לעמדה')
-      await perStation.fill('99')
-      await button(page, 'צור רשימה')
-      await minutes.click()
+      const post = await fields['name draw, the post'](page)
+      const count = page.getByLabel('מספר לוחמים')
+      await count.fill('99')
+      await post.click()
       await setKeyboard(page, kind, KEYBOARD)
-      await expect.poll(() => hiddenParts(minutes)).toEqual([])
+      await expect.poll(() => hiddenParts(post)).toEqual([])
+      // Past the minus button
       await page.keyboard.press('Tab')
-      await expect(perStation).toBeFocused()
-      await expect.poll(() => hiddenParts(perStation)).toEqual([])
-      const error = page.getByText('חיילים נדרשים, אבל רק 12 זמינים')
-      await expect.poll(() => hiddenParts(error)).toEqual([])
+      await page.keyboard.press('Tab')
+      await expect(count).toBeFocused()
+      await expect.poll(() => hiddenParts(count)).toEqual([])
+      const note = page.getByText('יש רק 12 זמינים')
+      await expect.poll(() => hiddenParts(note)).toEqual([])
     })
 
     test('puts the page back when it closes', async ({ page, user: _ }) => {

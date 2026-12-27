@@ -25,6 +25,7 @@ import JoinCollectionScreen from '../features/citations/screens/JoinCollectionSc
 import { useCollectionAutoSync } from '../features/citations/hooks/useSharedCollection'
 import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
+import NameDrawScreen from '../features/short-list/screens/NameDrawScreen'
 import ShortListStep2 from '../features/short-list/screens/ShortListStep2'
 import FallbackScreen from './FallbackScreen'
 import { useFieldAboveKeyboard } from '../shared/hooks/useFieldAboveKeyboard'
@@ -91,7 +92,7 @@ function AuthenticatedApp() {
                 path="/sharing-center"
                 element={<Navigate to="/citations" replace state={{ tab: 'shared' }} />}
               />
-              <Route path="/short-list/step1/:groupId" element={<Step1_Stations />} />
+              <Route path="/short-list/step1/:groupId" element={<NameDrawScreen />} />
               <Route path="/short-list/step2" element={<ShortListStep2 />} />
               <Route path="/fallback" element={<FallbackScreen />} />
               <Route path="*" element={<Navigate to="/" replace />} />
