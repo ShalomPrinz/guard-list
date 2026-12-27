@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
-import { Check, Copy, Send } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { toast } from 'react-toastify'
 import Button from '../../../shared/ui/Button'
 import { COPY_FAILED_MESSAGE } from '../../../shared/ui/ShareBar'
-import { whatsAppShareUrl } from '../logic/sharing'
+import WhatsAppButton from '../../../shared/ui/WhatsAppButton'
 
 interface Props {
   title: string
@@ -43,14 +43,7 @@ export default function LinkShare({ title, description, url, message = url }: Pr
         >
           {copied ? 'הועתק!' : 'העתק'}
         </Button>
-        <Button
-          variant="success"
-          icon={Send}
-          onClick={() => window.open(whatsAppShareUrl(message), '_blank')}
-          className="flex-1"
-        >
-          שלח בוואצאפ
-        </Button>
+        <WhatsAppButton text={message} className="flex-1" />
       </div>
     </section>
   )

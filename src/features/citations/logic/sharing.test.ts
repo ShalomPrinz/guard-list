@@ -1,9 +1,4 @@
-import {
-  guestLinkUrl,
-  whatsAppShareUrl,
-  citationFromGuestSubmission,
-  joinInvitation,
-} from './sharing'
+import { guestLinkUrl, citationFromGuestSubmission, joinInvitation } from './sharing'
 import type { GuestCitationSubmission } from '../../../shared/types'
 
 const sub = (id: string): GuestCitationSubmission => ({
@@ -21,14 +16,6 @@ describe('guestLinkUrl', () => {
   it('encodes the username', () => {
     expect(guestLinkUrl('https://x.app', 'דן כהן')).toBe(
       `https://x.app/guest/${encodeURIComponent('דן כהן')}`,
-    )
-  })
-})
-
-describe('whatsAppShareUrl', () => {
-  it('encodes the text into a wa.me link', () => {
-    expect(whatsAppShareUrl('https://x.app/guest/dan')).toBe(
-      'https://wa.me/?text=https%3A%2F%2Fx.app%2Fguest%2Fdan',
     )
   })
 })
