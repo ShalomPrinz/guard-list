@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { RoundLimit, TimeInputMode, WizardStation } from '../../../shared/types'
-import Card from '../../../shared/ui/Card'
 import Field from '../../../shared/ui/Field'
 import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import Switch from '../../../shared/ui/Switch'
@@ -35,7 +34,7 @@ export default function RoundLimitFields({
   const note = limit && describeLimit(limit, plan, baseCount, timeMode, stations, minutes)
 
   return (
-    <Card className="!py-2">
+    <div className="py-1">
       <Switch
         label="לא כולם שומרים בסבב הזה"
         checked={open}
@@ -100,6 +99,6 @@ export default function RoundLimitFields({
           </p>
         </div>
       )}
-    </Card>
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 # Scheduling
 
-Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `roundLimit.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
+Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `guardPool.ts`, `roundLimit.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
 
 ## Duration
 
@@ -14,17 +14,27 @@ Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing
 - `equal-duration`: every station uses the same per-person duration; smaller stations finish earlier.
 - `equal-endtime`: each station divides the time by its own head count and rounds separately.
 
+## Who guards
+
+Everyone at base guards but the commander ranks left out in Step 2 (`guardPool`). Each rank at base has a switch there: a platoon commander ("מפקד מחלקה") starts out, a sergeant ("סמל") starts in. A commander saved without a rank counts as a sergeant, so nobody leaves a list until they are marked.
+
+Every count, the round limit and Step 3's board are worked out from those who guard. A commander left out waits at base in "לא משובצים", where "הגרלה מחדש" never takes them but a drag by hand does. Leaving out everyone at base is an error in Step 2.
+
+The schedule keeps the choice (`commandersOut`). "חזרה לעריכה" reopens it, and "המשך סבב" starts from it: commanders left out have not guarded, so letting them back in unasked would put them first in the next round.
+
+The short list deals out everyone at base, commanders included.
+
 ## Round limit
 
-Everyone at base guards unless Step 2's option, closed by default, limits the round (`planGuards`). Each limit works out the value that isn't typed:
+Everyone [who guards](#who-guards) takes a shift unless Step 2's option, closed by default, limits the round (`planGuards`). Each limit works out the value that isn't typed:
 
 - **Fixed duration and an hour** (`stopTime`): each station gets the warriors it needs from its own start until the first such hour after the round's first start. The last shift is a whole one, so when the time doesn't divide evenly it ends after the hour; a post is never empty before it.
 - **Fixed duration and a number of warriors**: split across the stations as everyone would be, and the end follows.
 - **End time and a number of warriors**: the same split, and the shift length follows.
 
-Too few warriors at base is a note, not an error: they all guard, shared out evenly up to what each station needs. A limit that leaves a station with nobody is refused.
+Too few people for the limit is a note, not an error: they all guard, shared out evenly up to what each station needs. A limit that leaves a station with nobody is refused.
 
-Whoever the limit leaves out waits at base in "לא משובצים". In a new round "הגרלה מחדש" draws among them too, but not those taken out by hand; in a continued round it only reorders the ones placed, since the queue decides who guards. When the counts per station change in Step 2, Step 3 draws a new board; otherwise the board stays as the user left it. The schedule keeps the limit (`roundLimit`), so "חזרה לעריכה" reopens it.
+Whoever the limit leaves out waits at base in "לא משובצים". In a new round "הגרלה מחדש" draws among them too, but not those taken out by hand; in a continued round it only reorders the ones placed, since the queue decides who guards. When the counts per station or the commanders who guard change in Step 2, Step 3 draws a new board; otherwise the board stays as the user left it. The schedule keeps the limit (`roundLimit`), so "חזרה לעריכה" reopens it.
 
 ## Times and midnight
 
@@ -41,7 +51,7 @@ A new list's date is today on the device's clock, always from `localToday()`: `t
 - Start time: default `planned`, which is the latest actual end across the stations. When the stations end at different times, `actual` starts each station at its own last end.
 - A station's end is its last shift's start plus its duration (`stationEnd`), so a shift that ends at or after 00:00 ends on the day after its `date`, and the new round takes that later date.
 - A new station may get its own start time.
-- Roster: rebuilt from the group's current base members. The order looks back over all the linked rounds (`linkedRounds`, along `parentScheduleId` until a deleted round), because a round may be partial. Warriors who guarded in none go first, shuffled; the rest are ordered by their earliest start in the newest round they guarded in, longest ago first, ties kept in that round's station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
+- Roster: rebuilt from the group's current base members, without [the commander ranks](#who-guards) the previous round left out. The order looks back over all the linked rounds (`linkedRounds`, along `parentScheduleId` until a deleted round), because a round may be partial. Warriors who guarded in none go first, shuffled; the rest are ordered by their earliest start in the newest round they guarded in, longest ago first, ties kept in that round's station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
 - "חזרה לעריכה" on a continued round continues the same parent, so a new board there follows the same order.
 
 ## Short list

@@ -6,7 +6,7 @@ const squad = group(
   'מחלקה',
   [
     member('רועי', { role: 'commander' }),
-    member('שגיא', { role: 'commander', availability: 'home' }),
+    member('שגיא', { role: 'commander', commanderRank: 'platoon-commander', availability: 'home' }),
     'אבי',
     'בני',
     'גדי',

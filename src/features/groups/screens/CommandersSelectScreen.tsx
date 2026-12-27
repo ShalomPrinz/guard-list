@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { COMMANDER_RANKS, commanderRank, isCommander } from '../logic/roles'
 import { getGroupById, upsertGroup } from '../storage/groups'
-import type { Group, Member } from '../../../shared/types'
+import type { CommanderRank, Group, Member } from '../../../shared/types'
 import { Check, Users } from 'lucide-react'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
@@ -9,10 +10,10 @@ import EmptyState from '../../../shared/ui/EmptyState'
 import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
+import SegmentedControl from '../../../shared/ui/SegmentedControl'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
 
-const isCommander = (m: Member) => (m.role ?? 'warrior') === 'commander'
 const rank = (m: Member) => (isCommander(m) ? 0 : 1)
 
 export default function CommandersSelectScreen() {
@@ -38,20 +39,15 @@ export default function CommandersSelectScreen() {
     setRowIds([...found.members].sort((a, b) => rank(a) - rank(b)).map((m) => m.id))
   }, [groupId])
 
-  function toggleRole(memberId: string) {
+  // `rank` null makes the member a warrior
+  function setRank(memberId: string, rank: CommanderRank | null) {
     setGroup((prev) => {
       if (!prev) return prev
-      const updated = {
+      const updated: Group = {
         ...prev,
         members: prev.members.map((m) =>
           m.id === memberId
-            ? {
-                ...m,
-                role:
-                  (m.role ?? 'warrior') === 'commander'
-                    ? ('warrior' as const)
-                    : ('commander' as const),
-              }
+            ? { ...m, role: rank ? 'commander' : 'warrior', commanderRank: rank ?? undefined }
             : m,
         ),
       }
@@ -90,7 +86,7 @@ export default function CommandersSelectScreen() {
                 <input
                   type="checkbox"
                   checked={isCommander(member)}
-                  onChange={() => toggleRole(member.id)}
+                  onChange={() => setRank(member.id, isCommander(member) ? null : 'sergeant')}
                   className="h-5 w-5 shrink-0 rounded accent-accent"
                   aria-label={member.name}
                 />
@@ -104,6 +100,16 @@ export default function CommandersSelectScreen() {
                   {isCommander(member) ? 'מפקד' : 'לוחם'}
                 </span>
               </label>
+              {isCommander(member) && (
+                <div className="animate-fadein px-4 pb-3">
+                  <SegmentedControl<CommanderRank>
+                    label={`התפקיד של ${member.name}`}
+                    value={commanderRank(member)!}
+                    onChange={(rank) => setRank(member.id, rank)}
+                    options={COMMANDER_RANKS}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </List>

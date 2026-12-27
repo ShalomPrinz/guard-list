@@ -142,9 +142,9 @@ describe('describeLimit', () => {
     })
     expect(describeFor(only(20), 20, 'end-time').text).toBe('כולם שומרים')
     expect(describeFor(until('03:00'), 5, 'fixed-duration')).toEqual({
-      text: 'רק 5 בבסיס, אז השמירה נגמרת לפני 03:00',
+      text: 'יש רק 5 לשמירה, אז השמירה נגמרת לפני 03:00',
       short: true,
     })
-    expect(describeFor(only(30), 5, 'fixed-duration').text).toBe('רק 5 בבסיס, אז כולם שומרים')
+    expect(describeFor(only(30), 5, 'fixed-duration').text).toBe('יש רק 5 לשמירה, אז כולם שומרים')
   })
 })

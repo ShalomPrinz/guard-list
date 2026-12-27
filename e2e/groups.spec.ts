@@ -160,7 +160,11 @@ test.describe('editing a group', () => {
   })
 })
 
-test('marking a commander moves them to the מפקדים section', async ({ page, kv, user }) => {
+test('marking a commander moves them to the מפקדים section with their rank, kept by the backup', async ({
+  page,
+  kv,
+  user,
+}) => {
   await seed(page, { groups: [group('צוות', ['אורי', 'בועז', 'גיל'], 'g1')] })
   await page.goto('/group/g1/edit')
   await expect(page.getByText('לא נבחרו מפקדים')).toBeVisible()
@@ -176,14 +180,40 @@ test('marking a commander moves them to the מפקדים section', async ({ page
   // The row stays under the finger; only its role changes.
   await expect(page.getByRole('listitem').last()).toContainText('גיל')
   await expect(page.getByRole('listitem').last()).toContainText('מפקד')
+  await expect(page.getByRole('button', { name: 'סמל', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.getByRole('button', { name: 'מפקד מחלקה', exact: true }).click()
 
   await page.getByRole('button', { name: 'סיום' }).click()
   await expect(page).toHaveURL(/\/group\/g1\/edit$/)
   await expect(page.getByText('לא נבחרו מפקדים')).toBeHidden()
   await expect(page.getByRole('listitem').first()).toContainText('גיל')
+  await expect(page.getByRole('listitem').first()).toContainText('מפקד מחלקה')
   await expect(page.getByRole('listitem')).toContainText(['גיל', 'אורי', 'בועז'])
 
   await expect
-    .poll(async () => (await backedUp(kv, user, 'g1'))?.members.find((m) => m.name === 'גיל')?.role)
-    .toBe('commander')
+    .poll(async () => (await backedUp(kv, user, 'g1'))?.members.find((m) => m.name === 'גיל'))
+    .toMatchObject({ role: 'commander', commanderRank: 'platoon-commander' })
+
+  // A phone that lost the group gets it back with the rank.
+  await page.evaluate(() => {
+    localStorage.removeItem('groups')
+    localStorage.removeItem('synced')
+  })
+  await page.goto('/')
+  await page.getByText('צוות').first().waitFor()
+  await page.goto('/group/g1/edit')
+  await expect(page.getByRole('listitem').first()).toContainText('מפקד מחלקה')
+
+  // Back to a warrior, the rank goes too.
+  await page.getByRole('button', { name: /בחר מפקדים/ }).click()
+  await page.getByRole('checkbox', { name: 'גיל' }).click()
+  await expect(page.getByRole('button', { name: 'מפקד מחלקה', exact: true })).toHaveCount(0)
+  await page.getByRole('checkbox', { name: 'גיל' }).click()
+  await expect(page.getByRole('button', { name: 'סמל', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
 })

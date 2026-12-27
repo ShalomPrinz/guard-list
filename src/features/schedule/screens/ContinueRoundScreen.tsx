@@ -76,6 +76,7 @@ export default function ContinueRoundScreen() {
       timeConfig: {
         ...DEFAULT_TIME_CONFIG,
         startTime: roundStart.time,
+        commandersOut: schedule.commandersOut,
       },
       scheduleName: roundName.trim() || `המשך — ${schedule.name}`,
       date: roundStart.date,
