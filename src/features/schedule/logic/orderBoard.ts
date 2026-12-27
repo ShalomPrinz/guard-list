@@ -1,13 +1,15 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { shuffleArray } from './generateSchedule'
 import { buildContinueRoundQueue, buildContinueRoundStations } from './continueRound'
-import { distributeParticipants } from './scheduling'
+import { planGuards } from './roundLimit'
 import type { Member, Schedule, WizardSession, WizardStation } from '../../../shared/types'
 
 export interface ParticipantItem {
   id: string
   name: string
   availability: 'base' | 'home'
+  /** Left out by the round's limit alone, so a new draw may pick them. */
+  waiting?: true
 }
 
 export interface StationState {
@@ -26,9 +28,11 @@ export type ContainerRef = { inUnassigned: true } | { stationIdx: number }
 export function initOrderState(
   session: WizardSession,
   allMembers: Member[],
-  previousSchedule?: Schedule,
+  rounds: ReadonlyArray<Schedule> = [], // the rounds this one continues, newest first
 ): OrderState {
   const baseMembers = allMembers.filter((m) => m.availability === 'base').map((m) => m.name)
+
+  const { counts, limited } = planGuards(session.stations, session.timeConfig, baseMembers.length)
 
   let stations: StationState[]
   let assignedNames: Set<string>
@@ -45,10 +49,10 @@ export function initOrderState(
         availability: 'base' as const,
       })),
     }))
-  } else if (session.mode === 'continue' && previousSchedule) {
+  } else if (session.mode === 'continue' && rounds.length > 0) {
     // Continue round: smart ordering algorithm
-    const queue = buildContinueRoundQueue(previousSchedule, allMembers)
-    const wizardStations = buildContinueRoundStations(queue, session.stations, previousSchedule)
+    const queue = buildContinueRoundQueue(rounds, allMembers)
+    const wizardStations = buildContinueRoundStations(queue, session.stations, rounds, counts)
     assignedNames = new Set(wizardStations.flatMap((ws) => ws.participants.map((p) => p.name)))
     stations = wizardStations.map((ws) => ({
       stationConfigId: ws.config.id,
@@ -62,7 +66,6 @@ export function initOrderState(
   } else {
     // First visit: distribute base members across stations
     const shuffled = shuffleArray(baseMembers)
-    const counts = distributeParticipants(baseMembers.length, session.stations.length)
     assignedNames = new Set<string>()
 
     stations = session.stations.map((ws, si) => {
@@ -81,9 +84,15 @@ export function initOrderState(
     })
   }
 
-  const unassigned: ParticipantItem[] = allMembers
+  const unassigned = allMembers
     .filter((m) => !assignedNames.has(m.name))
-    .map((m) => ({ id: crypto.randomUUID(), name: m.name, availability: m.availability }))
+    .map((m): ParticipantItem => ({
+      id: crypto.randomUUID(),
+      name: m.name,
+      availability: m.availability,
+      // A continued round's order is by who guarded last, which a draw must not override
+      ...(limited && rounds.length === 0 && m.availability === 'base' ? { waiting: true } : {}),
+    }))
 
   return { stations, unassigned }
 }
@@ -219,16 +228,27 @@ export function shuffleStationParticipants(prev: OrderState, si: number): OrderS
   }
 }
 
-// Reshuffles every assigned participant across stations, keeping each station's count.
+const isWaiting = (p: ParticipantItem) => p.waiting === true && p.availability === 'base'
+
+// Reshuffles the assigned participants and those the limit left out, keeping each station's count.
 export function reLotteryStations(prev: OrderState): OrderState {
-  const all: ParticipantItem[] = prev.stations.flatMap((s) => s.participants)
-  const pool = shuffleArray(all)
+  const waiting = prev.unassigned.filter(isWaiting)
+  const pool = shuffleArray([
+    ...prev.stations.flatMap((s) => s.participants),
+    ...waiting.map(({ id, name, availability }) => ({ id, name, availability })),
+  ])
   let poolIdx = 0
   const newStations = prev.stations.map((s) => ({
     ...s,
     participants: s.participants.map(() => pool[poolIdx++]),
   }))
-  return { ...prev, stations: newStations }
+  if (waiting.length === 0) return { ...prev, stations: newStations }
+  return {
+    stations: newStations,
+    unassigned: prev.unassigned.map((p) =>
+      isWaiting(p) ? { ...pool[poolIdx++], waiting: true } : p,
+    ),
+  }
 }
 
 // Moves a station participant to unassigned with the group member's own availability.

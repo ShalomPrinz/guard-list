@@ -106,6 +106,11 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await button(page, 'זמן קבוע לכל לוחם')
     return page.getByPlaceholder('למשל: 90')
   },
+  'step 2, number of warriors': async (page) => {
+    await step2(page)
+    await page.getByRole('switch').click()
+    return page.getByLabel('כמה לוחמים שומרים')
+  },
   'review, round name': async (page) => {
     await review(page)
     return page.getByRole('textbox').first()
@@ -233,6 +238,7 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
 const openedByTap = [
   'step 1, custom station count',
   'step 2, fixed duration',
+  'step 2, number of warriors',
   'review, station duration',
   'review, rename in place',
   'review, duration in place',

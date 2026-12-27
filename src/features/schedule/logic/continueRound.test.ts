@@ -3,6 +3,8 @@ import {
   uniteSchedules,
   datetimeToSortKey,
   buildContinueRoundQueue,
+  buildContinueRoundStations,
+  linkedRounds,
   roundEndRange,
   stationEnd,
 } from './continueRound'
@@ -338,7 +340,7 @@ describe('buildContinueRoundQueue — midnight-crossing sort', () => {
       { name: 'Dave', availability: 'base' as const },
     ]
 
-    const queue = buildContinueRoundQueue(previousSchedule, groupMembers)
+    const queue = buildContinueRoundQueue([previousSchedule], groupMembers)
 
     // Henry started earliest (23:00 day1) → must be first in queue
     expect(queue[0]).toBe('Henry')
@@ -364,7 +366,84 @@ describe('buildContinueRoundQueue — ties', () => {
     })
     const members = ['C', 'B', 'A'].map((name) => ({ name, availability: 'base' as const }))
 
-    expect(buildContinueRoundQueue(previousSchedule, members)).toEqual(['A', 'B', 'C'])
+    expect(buildContinueRoundQueue([previousSchedule], members)).toEqual(['A', 'B', 'C'])
     random.mockRestore()
+  })
+})
+
+/** A one-station round in which `names` guard an hour each from 20:00 on `date`. */
+function hourlyRound(id: string, date: string, names: string[], parentScheduleId?: string) {
+  return makeSchedule({
+    id,
+    parentScheduleId,
+    stations: [
+      {
+        stationConfigId: `st-${id}`,
+        stationName: 'Alpha',
+        stationType: 'time-based',
+        participants: names.map((name, i) =>
+          makeParticipant(name, `${20 + i}:00`, `${21 + i}:00`, date),
+        ),
+      },
+    ],
+  })
+}
+
+describe('linkedRounds', () => {
+  const first = hourlyRound('r1', '2026-01-15', ['A'])
+  const second = hourlyRound('r2', '2026-01-16', ['B'], 'r1')
+  const third = hourlyRound('r3', '2026-01-17', ['C'], 'r2')
+
+  it('follows the parents, newest first', () => {
+    expect(linkedRounds([first, third, second], 'r3')).toEqual([third, second, first])
+    expect(linkedRounds([first], undefined)).toEqual([])
+  })
+
+  it('stops at a deleted round', () => {
+    expect(linkedRounds([first, third], 'r3')).toEqual([third])
+    expect(linkedRounds([first], 'r2')).toEqual([])
+  })
+
+  it('stops at a loop', () => {
+    const looped = { ...first, parentScheduleId: 'r3' }
+    expect(linkedRounds([looped, second, third], 'r2')).toEqual([second, looped, third])
+    const own = { ...first, parentScheduleId: 'r1' }
+    expect(linkedRounds([own], 'r1')).toEqual([own])
+  })
+})
+
+describe('continuing partial rounds', () => {
+  const members = ['D', 'C', 'B', 'A', 'E'].map((name) => ({ name, availability: 'base' as const }))
+  const rounds = [
+    hourlyRound('r2', '2026-01-16', ['C', 'A'], 'r1'),
+    hourlyRound('r1', '2026-01-15', ['A', 'B']),
+  ]
+
+  it('puts whoever never guarded first, then whoever guarded longest ago in any linked round', () => {
+    const queue = buildContinueRoundQueue(rounds, members)
+    expect(queue.slice(0, 2).sort()).toEqual(['D', 'E'])
+    expect(queue.slice(2)).toEqual(['B', 'C', 'A'])
+  })
+
+  it('fills each station to its own count and leaves the end of the queue out', () => {
+    const wizard = ['x', 'y'].map((id) => ({
+      config: { id, name: id, type: 'time-based' as const },
+      participants: [],
+      startTime: '20:00',
+      startDate: '2026-01-17',
+    }))
+    const filled = buildContinueRoundStations(['D', 'E', 'B', 'C', 'A'], wizard, [], [1, 3])
+    expect(filled.map((s) => s.participants.map((p) => p.name))).toEqual([['D'], ['E', 'B', 'C']])
+  })
+
+  it('moves a warrior off the station of the last round they guarded in, however far back', () => {
+    const wizard = ['st-r1', 'st-r2'].map((id) => ({
+      config: { id, name: id, type: 'time-based' as const },
+      participants: [],
+      startTime: '20:00',
+      startDate: '2026-01-17',
+    }))
+    const filled = buildContinueRoundStations(['B', 'C'], wizard, rounds)
+    expect(filled.map((s) => s.participants[0].name)).toEqual(['C', 'B'])
   })
 })

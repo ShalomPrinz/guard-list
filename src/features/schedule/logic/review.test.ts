@@ -349,5 +349,14 @@ describe('session and schedule mapping', () => {
       quote: 'q',
       quoteAuthor: undefined,
     })
+    expect(schedule).not.toHaveProperty('roundLimit')
+  })
+
+  it('saves the round limit with the schedule', () => {
+    const limit = { by: 'hour', stopTime: '03:00' } as const
+    const limited = session()
+    limited.timeConfig = { ...limited.timeConfig, limit }
+    const args = { id: 's1', name: 'רשימה', createdAt: '', stations: [] }
+    expect(buildReviewSchedule({ ...args, session: limited }).roundLimit).toEqual(limit)
   })
 })

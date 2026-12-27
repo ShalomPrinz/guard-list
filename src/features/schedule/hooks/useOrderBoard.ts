@@ -37,10 +37,10 @@ const dragCollisionDetection: CollisionDetection = (args) => {
 export function useOrderBoard(
   session: WizardSession,
   allMembers: Member[],
-  previousSchedule: Schedule | undefined,
+  rounds: ReadonlyArray<Schedule>,
 ) {
   const [orderState, setOrderState] = useState<OrderState>(() =>
-    initOrderState(session, allMembers, previousSchedule),
+    initOrderState(session, allMembers, rounds),
   )
   // Snapshot saved on drag start — restored on cancel or release-over-nothing
   const [snapshot, setSnapshot] = useState<OrderState | null>(null)

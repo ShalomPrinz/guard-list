@@ -510,6 +510,7 @@ export function buildReviewSchedule(args: {
     parentScheduleId: session.parentScheduleId,
     stations,
     unevenDistributionMode: session.timeConfig.unevenMode,
+    ...(session.timeConfig.limit ? { roundLimit: session.timeConfig.limit } : {}),
     quote,
     quoteAuthor,
   }

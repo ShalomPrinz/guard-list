@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
 import { useGroup } from '../../groups/hooks/useGroups'
-import { useSchedule } from '../hooks/useSchedules'
+import { useSchedules } from '../hooks/useSchedules'
 import { useWizard } from '../WizardContext'
 import { calcStationDurations } from '../logic/scheduling'
+import { linkedRounds } from '../logic/continueRound'
 import { toWizardStations } from '../logic/orderBoard'
 import { buildReviewStations } from '../logic/review'
 import { useOrderBoard } from '../hooks/useOrderBoard'
@@ -42,7 +43,9 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   const group = useGroup(session.groupId)
   const allMembers = group?.members ?? []
 
-  const previousSchedule = useSchedule(
+  const schedules = useSchedules()
+  const rounds = linkedRounds(
+    schedules,
     session.mode === 'continue' ? session.parentScheduleId : undefined,
   )
 
@@ -59,7 +62,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
     removeFromStation,
     toggleAvailabilityInStation,
     toggleAvailabilityInUnassigned,
-  } = useOrderBoard(session, allMembers, previousSchedule)
+  } = useOrderBoard(session, allMembers, rounds)
 
   const { stations, unassigned } = orderState
   const { rememberPlaces, settle } = useShuffleMotion(orderState)
@@ -70,7 +73,11 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   }
 
   function handleReLottery() {
-    rememberPlaces(stations.flatMap((s) => s.participants.map((p) => p.id)))
+    const drawn = [
+      ...stations.flatMap((s) => s.participants),
+      ...unassigned.filter((p) => p.waiting),
+    ]
+    rememberPlaces(drawn.map((p) => p.id))
     reLottery()
   }
 

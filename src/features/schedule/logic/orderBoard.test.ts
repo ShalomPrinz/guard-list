@@ -113,7 +113,7 @@ describe('initOrderState', () => {
   it('restores the session even in continue mode', () => {
     const session = makeSession({ mode: 'continue', stations: [wizardStation('a', ['A'])] })
     const prev = { stations: [] } as unknown as Schedule
-    const state = initOrderState(session, [member('A'), member('B')], prev)
+    const state = initOrderState(session, [member('A'), member('B')], [prev])
     expect(state.stations[0].participants.map((p) => p.name)).toEqual(['A'])
     expect(state.unassigned.map((p) => p.name)).toEqual(['B'])
   })
@@ -152,7 +152,7 @@ describe('initOrderState', () => {
     }
     const session = makeSession({ mode: 'continue', stations: [wizardStation('a')] })
     const members = [member('A'), member('B'), member('H', 'home')]
-    const state = initOrderState(session, members, prev)
+    const state = initOrderState(session, members, [prev])
 
     expect(state.stations[0].participants.map((p) => p.name).sort()).toEqual(['A', 'B'])
     expect(state.unassigned.map((p) => p.name)).toEqual(['H'])
@@ -163,6 +163,74 @@ describe('initOrderState', () => {
     const state = initOrderState(session, [member('A'), member('B')])
     expect(state.stations[0].participants.map((p) => p.name).sort()).toEqual(['A', 'B'])
     expect(state.unassigned).toEqual([])
+  })
+})
+
+describe('initOrderState with a round limit', () => {
+  const members = [...'ABCDEFGH'].map((n) => member(n)).concat(member('H1', 'home'))
+  const limited = (overrides: Partial<WizardSession> = {}) =>
+    makeSession({
+      timeConfig: {
+        startTime: '20:00',
+        fixedDurationMinutes: 30,
+        roundingAlgorithm: 'round-up-10',
+        unevenMode: 'equal-duration',
+        limit: { by: 'count', warriorCount: 3 },
+      },
+      ...overrides,
+    })
+
+  it('places only as many as the limit needs; the rest wait at base for a new draw', () => {
+    const state = initOrderState(limited(), members)
+    expect(state.stations.map((s) => s.participants.length)).toEqual([2, 1])
+    expect(state.unassigned.filter((p) => p.waiting && p.availability === 'base')).toHaveLength(5)
+    expect(state.unassigned.find((p) => p.name === 'H1')?.waiting).toBeUndefined()
+
+    const drawn = new Set<string>()
+    let board = state
+    for (let i = 0; i < 60; i++) {
+      board = reLotteryStations(board)
+      expect(board.stations.map((s) => s.participants.length)).toEqual([2, 1])
+      const everyone = [...board.stations.flatMap((s) => s.participants), ...board.unassigned]
+      expect(everyone.map((p) => p.name).sort()).toEqual(members.map((m) => m.name).sort())
+      board.stations.forEach((s) => s.participants.forEach((p) => drawn.add(p.name)))
+    }
+    expect([...drawn].sort()).toEqual([...'ABCDEFGH'])
+  })
+
+  it('never draws back a warrior taken out by hand or sent home', () => {
+    let board = initOrderState(limited({ stations: [wizardStation('a')] }), members)
+    const [first, second] = board.stations[0].participants
+    board = removeFromStation(board, 0, first.id, members)
+    board = sendStationParticipantHome(board, 0, second.id)
+    const waiting = board.unassigned.find((p) => p.waiting)!
+    board = setUnassignedAvailability(board, waiting.id, 'home')
+    for (let i = 0; i < 40; i++) {
+      board = reLotteryStations(board)
+      const placed = board.stations[0].participants.map((p) => p.name)
+      for (const out of [first, second, waiting]) expect(placed).not.toContain(out.name)
+    }
+  })
+
+  it('takes a continued round from the front of the queue, and a new draw keeps the same people', () => {
+    const prev = {
+      id: 's1',
+      stations: [
+        {
+          stationConfigId: 'a',
+          participants: [...'ABCDEF'].map((name, i) => ({
+            name,
+            startTime: `1${i}:00`,
+            date: '2024-01-01',
+          })),
+        },
+      ],
+    } as unknown as Schedule
+    const state = initOrderState(limited({ mode: 'continue' }), members, [prev])
+    const placed = (s: OrderState) => s.stations.flatMap((st) => st.participants.map((p) => p.name))
+    // G and H haven't guarded yet, and A guarded longest ago
+    expect(placed(state).sort()).toEqual(['A', 'G', 'H'])
+    expect(placed(reLotteryStations(state)).sort()).toEqual(['A', 'G', 'H'])
   })
 })
 

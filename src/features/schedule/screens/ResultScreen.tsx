@@ -28,7 +28,8 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
   const startTime = firstParticipant?.startTime ?? DEFAULT_TIME_CONFIG.startTime
   const fixedDurationMinutes = firstParticipant?.durationMinutes
   return {
-    mode: 'new',
+    mode: schedule.parentScheduleId ? 'continue' : 'new',
+    parentScheduleId: schedule.parentScheduleId,
     groupId: schedule.groupId,
     groupName: group?.name ?? schedule.name,
     stations: schedule.stations.map((st) => ({
@@ -42,6 +43,7 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
       startTime,
       fixedDurationMinutes,
       unevenMode: schedule.unevenDistributionMode,
+      limit: schedule.roundLimit,
     },
     scheduleName: schedule.name,
     date: schedule.date,
