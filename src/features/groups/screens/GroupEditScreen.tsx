@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
 import { parseNames } from '../logic/parseNames'
-import { isCommander, isWarrior } from '../logic/roles'
+import { isCommander, isWarrior, rankLabel } from '../logic/roles'
 import type { Group, Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import AvailabilityToggle from '../components/AvailabilityToggle'
@@ -201,6 +201,10 @@ export default function GroupEditScreen() {
             <span className="truncate">{member.name}</span>
             <Pencil aria-hidden className="h-4 w-4 shrink-0 text-fg-muted/70" />
           </button>
+        )}
+
+        {isCommander(member) && (
+          <span className="shrink-0 text-sm text-fg-muted">{rankLabel(member)}</span>
         )}
 
         <IconButton

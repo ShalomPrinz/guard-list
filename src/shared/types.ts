@@ -1,10 +1,13 @@
 // ─── Group ───────────────────────────────────────────────────────────────────
 
+export type CommanderRank = 'platoon-commander' | 'sergeant'
+
 export interface Member {
   id: string
   name: string
   availability: 'base' | 'home'
   role?: 'commander' | 'warrior' // optional — storage helper defaults to 'warrior' on read
+  commanderRank?: CommanderRank // only on a commander; absent means 'sergeant'
 }
 
 export interface Group {
