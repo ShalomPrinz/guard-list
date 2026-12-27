@@ -7,6 +7,10 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <link rel="icon" type="image/png" href="/app-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The dark surface; the script below and showTheme() keep it with the theme. -->
+    <meta name="theme-color" content="#0f172a" />
     <title>רשימת שמירה</title>
     <script>
       ;(function () {
@@ -20,6 +24,9 @@
           }
         }
         // t === 'dark' or system prefers dark: keep class="dark" that is already set
+        if (!document.documentElement.classList.contains('dark')) {
+          document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+        }
       })()
     </script>
   </head>

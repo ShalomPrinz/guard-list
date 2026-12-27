@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { getTheme, saveTheme } from './theme'
+import { afterEach, describe, it, expect } from 'vitest'
+import { getTheme, saveTheme, showTheme } from './theme'
 import { createLocalStorageMock } from '../shared/testing/localStorageMock'
 
 describe('getTheme', () => {
@@ -45,5 +45,25 @@ describe('saveTheme', () => {
     saveTheme('dark', store)
     saveTheme('light', store)
     expect(store.getItem('theme')).toBe('light')
+  })
+})
+
+describe('showTheme', () => {
+  afterEach(() => {
+    document.head.innerHTML = ''
+    document.documentElement.className = ''
+  })
+
+  it('turns the page and the status bar color together', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="" />'
+    const bar = document.querySelector('meta')!
+
+    showTheme('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(bar.content).toBe('#0f172a')
+
+    showTheme('light')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(bar.content).toBe('#ffffff')
   })
 })

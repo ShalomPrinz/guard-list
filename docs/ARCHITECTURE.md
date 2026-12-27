@@ -49,6 +49,16 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 `ResultScreen` serves both wizards.
 
+## Installing
+
+The browser installs the site as an app from `public/manifest.webmanifest`: it opens at `/` with no browser bars (`display: standalone`), under its own icon.
+
+- There is no service worker: browsers install from their menu without one, and with none every start loads the current release. The app therefore needs a connection to open.
+- `id` is what a phone knows an installed app by, so it never changes.
+- Icons are the white figure of `app-icon.png` on the accent blue: `icon-192`/`icon-512` with rounded corners, `icon-maskable-512` full-bleed with the figure inside the central 80% that Android may crop to, `apple-touch-icon` full-bleed for iPhone. The manifest's colors are the same blue, so Android's opening screen fits both themes.
+- `theme-color` paints the status bar in the header's color: `index.html` sets it before the first paint and `showTheme()` on a toggle.
+- On Android the installed app shares Chrome's storage. On iPhone it has its own, so it starts at the [username screen](STORAGE.md#username-screen) as a new device.
+
 ## Wizard state
 
 - Every field a user types in a wizard step lives in the session context, so Back never loses it, and every step reads its initial values from there.

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useWizard } from '../features/schedule/WizardContext'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { getUsername } from '../services/userStorage'
-import { saveTheme } from '../services/theme'
+import { saveTheme, showTheme } from '../services/theme'
 import {
   CircleAlert,
   CircleCheck,
@@ -88,10 +88,10 @@ export default function Header() {
   }
 
   function toggleTheme() {
-    const newIsDark = !isDark
-    document.documentElement.classList.toggle('dark', newIsDark)
-    saveTheme(newIsDark ? 'dark' : 'light')
-    setIsDark(newIsDark)
+    const theme = isDark ? 'light' : 'dark'
+    showTheme(theme)
+    saveTheme(theme)
+    setIsDark(!isDark)
   }
 
   function openBackup() {

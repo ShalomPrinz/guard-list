@@ -33,16 +33,22 @@ test.describe('dark mode', () => {
     user: _,
   }) => {
     const html = page.locator('html')
+    // The phone's status bar, in the header's own color.
+    const statusBar = page.locator('meta[name="theme-color"]')
     await page.goto('/')
     await expect(html).not.toHaveClass(/\bdark\b/)
+    await expect(statusBar).toHaveAttribute('content', '#ffffff')
 
     await page.getByRole('button', { name: 'עבור למצב כהה' }).click()
     await expect(html).toHaveClass(/\bdark\b/)
+    await expect(statusBar).toHaveAttribute('content', '#0f172a')
     await page.reload()
     await expect(html).toHaveClass(/\bdark\b/)
+    await expect(statusBar).toHaveAttribute('content', '#0f172a')
 
     await page.getByRole('button', { name: 'עבור למצב בהיר' }).click()
     await expect(html).not.toHaveClass(/\bdark\b/)
+    await expect(statusBar).toHaveAttribute('content', '#ffffff')
     await page.reload()
     await expect(html).not.toHaveClass(/\bdark\b/)
     await expect(page.getByRole('button', { name: 'עבור למצב כהה' })).toBeVisible()
