@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { isCommander } from '../logic/roles'
 import { getGroupById, upsertGroup } from '../storage/groups'
 import type { Group, Member } from '../../../shared/types'
 import { Check, Users } from 'lucide-react'
@@ -12,7 +13,6 @@ import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
 import Screen from '../../../shared/ui/Screen'
 
-const isCommander = (m: Member) => (m.role ?? 'warrior') === 'commander'
 const rank = (m: Member) => (isCommander(m) ? 0 : 1)
 
 export default function CommandersSelectScreen() {
@@ -47,10 +47,7 @@ export default function CommandersSelectScreen() {
           m.id === memberId
             ? {
                 ...m,
-                role:
-                  (m.role ?? 'warrior') === 'commander'
-                    ? ('warrior' as const)
-                    : ('commander' as const),
+                role: isCommander(m) ? ('warrior' as const) : ('commander' as const),
               }
             : m,
         ),

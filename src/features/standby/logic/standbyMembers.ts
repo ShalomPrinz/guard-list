@@ -1,15 +1,8 @@
 import type { Member } from '../../../shared/types'
+import { isWarrior } from '../../groups/logic/roles'
 
 export type Availability = Member['availability']
 export type AvailabilityOverrides = Record<string, Availability>
-
-export function isCommander(member: Member): boolean {
-  return (member.role ?? 'warrior') === 'commander'
-}
-
-export function isWarrior(member: Member): boolean {
-  return (member.role ?? 'warrior') === 'warrior'
-}
 
 /** A session override wins over the member's saved availability. */
 export function effectiveAvailability(
