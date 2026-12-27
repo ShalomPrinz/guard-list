@@ -107,7 +107,7 @@ export function calcStationDurations(params: {
   if (unevenMode === 'equal-duration') {
     // Use the station with the most participants to derive the common per-person duration
     const maxCount = Math.max(...stationParticipantCounts)
-    const rawDuration = totalMinutes / maxCount
+    const rawDuration = maxCount > 0 ? totalMinutes / maxCount : 0
     const rounded = applyRounding(rawDuration, roundingAlgorithm)
     return stationParticipantCounts.map((count) => ({
       participantCount: count,

@@ -1,10 +1,13 @@
 // ─── Group ───────────────────────────────────────────────────────────────────
 
+export type CommanderRank = 'platoon-commander' | 'sergeant'
+
 export interface Member {
   id: string
   name: string
   availability: 'base' | 'home'
   role?: 'commander' | 'warrior' // optional — storage helper defaults to 'warrior' on read
+  commanderRank?: CommanderRank // only on a commander; absent means 'sergeant'
 }
 
 export interface Group {
@@ -49,6 +52,7 @@ export interface Schedule {
   createdFromShortList?: boolean // true if generated via short-list wizard
   stations: ScheduleStation[]
   unevenDistributionMode: 'equal-duration' | 'equal-endtime'
+  commandersOut?: CommanderRank[] // the commander ranks that didn't guard; absent means the default ones
   roundLimit?: RoundLimit // set when not everyone at base guarded, so editing the round reopens it
   timeConfig?: TimeConfig // set when the list ends at an exact hour, so editing it keeps its shifts
   quote?: string
@@ -165,6 +169,7 @@ export interface TimeConfig {
   unevenMode: UnevenMode
   timeInputMode?: TimeInputMode
   limit?: RoundLimit // absent means everyone at base guards
+  commandersOut?: CommanderRank[] // the commander ranks that don't guard; absent means the default ones
 }
 
 export interface WizardParticipant {

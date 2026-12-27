@@ -13,7 +13,13 @@ import {
   type OrderState,
   type ParticipantItem,
 } from './orderBoard'
-import type { Member, Schedule, WizardSession, WizardStation } from '../../../shared/types'
+import type {
+  Member,
+  RoundLimit,
+  Schedule,
+  WizardSession,
+  WizardStation,
+} from '../../../shared/types'
 
 function member(name: string, availability: 'base' | 'home' = 'base'): Member {
   return { id: `m-${name}`, name, availability }
@@ -231,6 +237,83 @@ describe('initOrderState with a round limit', () => {
     // G and H haven't guarded yet, and A guarded longest ago
     expect(placed(state).sort()).toEqual(['A', 'G', 'H'])
     expect(placed(reLotteryStations(state)).sort()).toEqual(['A', 'G', 'H'])
+  })
+})
+
+describe('initOrderState with the commanders left out', () => {
+  const commanders = ['Cmd1', 'Cmd2'].map((n): Member => ({ ...member(n), role: 'commander' }))
+  const warriors = [...'ABCDEF'].map((n) => member(n))
+  const members = [commanders[0], ...warriors, commanders[1]]
+  const sessionWith = (limit?: RoundLimit, overrides: Partial<WizardSession> = {}) =>
+    makeSession({
+      timeConfig: {
+        startTime: '20:00',
+        fixedDurationMinutes: 30,
+        roundingAlgorithm: 'round-up-10',
+        unevenMode: 'equal-duration',
+        limit,
+        commandersOut: ['platoon-commander', 'sergeant'],
+      },
+      ...overrides,
+    })
+  const placed = (s: OrderState) => s.stations.flatMap((st) => st.participants.map((p) => p.name))
+  const unassignedCommanders = (s: OrderState) =>
+    s.unassigned
+      .filter((p) => p.name.startsWith('Cmd'))
+      .map(({ name, availability }) => [name, availability])
+
+  it.each<[string, RoundLimit | undefined, number]>([
+    ['no limit', undefined, 6],
+    ['a number of warriors', { by: 'count', warriorCount: 3 }, 3],
+    ['an hour', { by: 'hour', stopTime: '21:00' }, 4],
+    ['more than there are', { by: 'count', warriorCount: 20 }, 6],
+  ])('places only warriors, and no new draw takes a commander, with %s', (_, limit, count) => {
+    let board = initOrderState(sessionWith(limit), members)
+    for (let i = 0; i < 40; i++) {
+      expect(placed(board)).toHaveLength(count)
+      expect(placed(board).filter((n) => n.startsWith('Cmd'))).toEqual([])
+      expect(unassignedCommanders(board)).toEqual([
+        ['Cmd1', 'base'],
+        ['Cmd2', 'base'],
+      ])
+      board = reLotteryStations(board)
+    }
+  })
+
+  it('leaves out only the platoon commander by default', () => {
+    const ranked = members.map((m): Member =>
+      m.name === 'Cmd1' ? { ...m, commanderRank: 'platoon-commander' } : m,
+    )
+    const session = sessionWith()
+    session.timeConfig.commandersOut = undefined
+    const board = initOrderState(session, ranked)
+    expect(placed(board).sort()).toEqual([...'ABCDEF', 'Cmd2'].sort())
+  })
+
+  it('keeps a commander who was dragged in when the board is restored', () => {
+    const stations = [wizardStation('a', ['A', 'Cmd1']), wizardStation('b', ['B'])]
+    const board = initOrderState(sessionWith(undefined, { stations }), members)
+    expect(placed(board)).toEqual(['A', 'Cmd1', 'B'])
+  })
+
+  it('leaves them out of a continued round, and takes them first once they are let in', () => {
+    const prev = {
+      id: 's1',
+      stations: [
+        {
+          stationConfigId: 'a',
+          participants: [...'ABCDEF'].map((name, i) => ({
+            name,
+            startTime: `1${i}:00`,
+            date: '2024-01-01',
+          })),
+        },
+      ],
+    } as unknown as Schedule
+    const next = sessionWith({ by: 'count', warriorCount: 3 }, { mode: 'continue' })
+    expect(placed(initOrderState(next, members, [prev])).sort()).toEqual(['A', 'B', 'C'])
+    next.timeConfig.commandersOut = []
+    expect(placed(initOrderState(next, members, [prev])).sort()).toEqual(['A', 'Cmd1', 'Cmd2'])
   })
 })
 

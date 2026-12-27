@@ -165,7 +165,7 @@ test('explains a limit it cannot meet', async ({ page, user: _user }) => {
   await next(page)
   await expect(page.getByRole('alert')).toHaveText('סיור מתחילה ב-23:00. יש לבחור שעה מאוחרת יותר')
   await setTime(page, 1, '01:00')
-  await expect(page.getByText('רק 3 בבסיס, אז השמירה נגמרת לפני 01:00')).toBeVisible()
+  await expect(page.getByText('יש רק 3 לשמירה, אז השמירה נגמרת לפני 01:00')).toBeVisible()
 
   await button(page, 'מספר לוחמים').click()
   await next(page)

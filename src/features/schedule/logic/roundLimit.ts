@@ -35,7 +35,7 @@ function shareByLength(total: number, minutes: number[]): number[] {
   return counts
 }
 
-/** How many of the `baseCount` warriors at base guard at each station, by the round's times and limit. */
+/** How many of the `baseCount` at base who can guard do so at each station, by the round's times and limit. */
 export function planGuards(
   stations: ReadonlyArray<Pick<WizardStation, 'startDate' | 'startTime'>>,
   timeConfig: Omit<TimeConfig, 'startTime' | 'unevenMode'>,
@@ -110,7 +110,7 @@ export function describeLimit(
     return note(byEndTime ? 'נחשב כמה זמן כל לוחם שומר' : 'נחשב מתי השמירה נגמרת')
 
   if (sum(plan.wanted) > baseCount) {
-    const only = `רק ${baseCount} בבסיס`
+    const only = `יש רק ${baseCount} לשמירה`
     return note(
       byHour ? `${only}, אז השמירה נגמרת לפני ${endTime}` : `${only}, אז כולם שומרים`,
       true,

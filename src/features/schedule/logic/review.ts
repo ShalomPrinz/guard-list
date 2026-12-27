@@ -539,6 +539,9 @@ export function buildReviewSchedule(args: {
     parentScheduleId: session.parentScheduleId,
     stations,
     unevenDistributionMode: session.timeConfig.unevenMode,
+    ...(session.timeConfig.commandersOut
+      ? { commandersOut: session.timeConfig.commandersOut }
+      : {}),
     ...(session.timeConfig.limit ? { roundLimit: session.timeConfig.limit } : {}),
     ...(exactEndTime(session.timeConfig) ? { timeConfig: session.timeConfig } : {}),
     quote,
