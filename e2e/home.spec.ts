@@ -121,7 +121,7 @@ test('deleting a group asks first, removes its backup, and the last one returns 
 test.describe('navigation', () => {
   const routes: [RegExp, RegExp][] = [
     [/צור לוח שמירה/, /\/schedule\/new\/step1$/],
-    [/רשימה קצרה/, /\/short-list\/step1\/g1$/],
+    [/הגרלת שמות/, /\/short-list\/step1\/g1$/],
     [/כיתת כוננות/, /\/standby$/],
     [/סטטיסטיקות/, /\/statistics$/],
     [/ציטוטים/, /\/citations$/],

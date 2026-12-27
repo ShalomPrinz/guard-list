@@ -18,7 +18,8 @@ async function edges(page: Page, element: Locator): Promise<{ top: number; botto
 }
 
 for (const { name, path, button } of [
-  { name: 'step 1', path: '/short-list/step1/g1', button: 'הבא' },
+  { name: 'step 1', path: '/schedule/new/step1', button: 'הבא' },
+  { name: 'the name draw', path: '/short-list/step1/g1', button: 'רשימת שמירה' },
   { name: 'continue round', path: '/schedule/s1/continue', button: 'התחל סבב' },
   { name: 'commanders', path: '/group/g1/commanders', button: 'סיום' },
   { name: 'standby', path: '/standby', button: 'שלח בוואצאפ' },

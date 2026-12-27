@@ -9,7 +9,8 @@ interface Props {
 }
 
 export default function Step1GroupSelector({ groups, selectedGroupId, onChange }: Props) {
-  if (groups.length === 1) {
+  const known = groups.some((g) => g.id === selectedGroupId)
+  if (groups.length === 1 && known) {
     return (
       <div className="mb-6">
         <p className="mb-1.5 text-sm font-medium text-fg">קבוצה</p>
@@ -23,10 +24,16 @@ export default function Step1GroupSelector({ groups, selectedGroupId, onChange }
   return (
     <Select
       label="קבוצה"
-      value={selectedGroupId}
+      value={known ? selectedGroupId : ''}
       onChange={(e) => onChange(e.target.value)}
       className="mb-6"
     >
+      {/* A saved list outlives its group */}
+      {!known && (
+        <option value="" disabled>
+          בחר קבוצה
+        </option>
+      )}
       {groups.map((g) => (
         <option key={g.id} value={g.id}>
           {g.name} ({countBaseMembers(g)} זמינים)

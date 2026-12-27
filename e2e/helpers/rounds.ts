@@ -88,35 +88,18 @@ export async function continueToOrder(
   await expect(page).toHaveURL(/\/schedule\/new\/step3$/)
 }
 
-/**
- * Creates a short list from Home with default start time 14:00 and returns the result's
- * schedule id. Station names are left at their defaults ("עמדה 1", ...).
- */
+/** Draws `warriors` names from Home and turns them into a list from 14:00; returns its schedule id. */
 export async function createShortList(
   page: Page,
-  {
-    stations,
-    perStation,
-    minutesPerWarrior,
-  }: {
-    stations: number
-    perStation: number
-    minutesPerWarrior: number
-  },
+  { warriors, minutesPerWarrior }: { warriors: number; minutesPerWarrior: number },
 ): Promise<string> {
   await page.goto('/')
-  await page.getByRole('button', { name: 'רשימה קצרה' }).click()
+  await page.getByRole('button', { name: 'הגרלת שמות' }).click()
   await expect(page).toHaveURL(new RegExp(`/short-list/step1/${GROUP_ID}$`))
-  await page.getByRole('button', { name: String(stations), exact: true }).click()
-  await page.getByRole('button', { name: 'הבא' }).click()
+  await page.getByLabel('מספר לוחמים').fill(String(warriors))
+  await page.getByRole('button', { name: 'רשימת שמירה', exact: true }).click()
   await expect(page).toHaveURL(/\/short-list\/step2$/)
-  // The two number inputs have no label; minutes per warrior comes first (see report).
-  const [minutesInput, perStationInput] = [
-    page.getByRole('spinbutton').nth(0),
-    page.getByRole('spinbutton').nth(1),
-  ]
-  await minutesInput.fill(String(minutesPerWarrior))
-  await perStationInput.fill(String(perStation))
+  await page.getByLabel('זמן שמירה לחייל (דקות)').fill(String(minutesPerWarrior))
   await page.getByRole('button', { name: 'צור רשימה' }).click()
   await expect(page).toHaveURL(/\/schedule\/[^/]+\/result$/)
   return scheduleIdFromUrl(page)

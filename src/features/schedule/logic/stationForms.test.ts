@@ -1,7 +1,5 @@
 import {
   ALL_HOME_ERROR,
-  buildShortListSession,
-  buildStationConfigs,
   buildWizardSession,
   buildWizardStations,
   countBaseMembers,
@@ -20,7 +18,6 @@ import {
 import type {
   Group,
   Schedule,
-  ShortListWizardSession,
   StationConfig,
   TimeConfig,
   WizardSession,
@@ -64,19 +61,6 @@ function makeSession(overrides: Partial<WizardSession> = {}): WizardSession {
     timeConfig: { ...DEFAULT_TC, startTime: '21:00' },
     scheduleName: 'My round',
     date: '2024-03-01',
-    ...overrides,
-  }
-}
-
-function makeShortList(overrides: Partial<ShortListWizardSession> = {}): ShortListWizardSession {
-  return {
-    groupId: 'g1',
-    stations: [],
-    startHour: 9,
-    startMinute: 30,
-    minutesPerWarrior: 45,
-    numberOfWarriors: 3,
-    name: 'Short',
     ...overrides,
   }
 }
@@ -160,27 +144,19 @@ describe('initialStationCount', () => {
 })
 
 describe('initialStationForms', () => {
-  it('takes the short-list session stations on the short-list path', () => {
-    const sl = makeShortList({ stations: [{ id: 'q', name: 'Q', type: 'time-based' }] })
+  it("takes the session's stations", () => {
     const session = makeSession({ stations: [makeWizardStation('w', 'W')] })
-    expect(initialStationForms(true, sl, session, 1, saved)).toEqual([{ id: 'q', name: 'Q' }])
+    expect(initialStationForms(session, 1, saved)).toEqual([{ id: 'w', name: 'W' }])
   })
 
-  it('takes the wizard session stations on the wizard path', () => {
-    const sl = makeShortList({ stations: [{ id: 'q', name: 'Q', type: 'time-based' }] })
-    const session = makeSession({ stations: [makeWizardStation('w', 'W')] })
-    expect(initialStationForms(false, sl, session, 1, saved)).toEqual([{ id: 'w', name: 'W' }])
-  })
-
-  it('builds defaults from saved configs when the active session has no stations', () => {
-    const session = makeSession({ stations: [makeWizardStation('w', 'W')] })
-    const forms = initialStationForms(true, null, session, 3, saved)
+  it('builds defaults from saved configs when the session has no stations', () => {
+    const forms = initialStationForms(makeSession(), 3, saved)
     expect(forms.slice(0, 2)).toEqual([
       { id: 's0', name: 'Gate' },
       { id: 's1', name: 'Roof' },
     ])
     expect(forms[2].name).toBe('עמדה 3')
-    expect(initialStationForms(false, null, null, 1, [])).toHaveLength(1)
+    expect(initialStationForms(null, 1, [])).toHaveLength(1)
   })
 })
 
@@ -229,17 +205,14 @@ describe('customStartTime', () => {
   })
 })
 
-describe('stationFormName and buildStationConfigs', () => {
+describe('stationFormName', () => {
   it('trims names and numbers blank ones by position', () => {
     const forms: StationForm[] = [
       { id: '1', name: '  Gate ' },
       { id: '2', name: '   ' },
     ]
+    expect(stationFormName(forms, forms[0])).toBe('Gate')
     expect(stationFormName(forms, forms[1])).toBe('עמדה 2')
-    expect(buildStationConfigs(forms)).toEqual([
-      { id: '1', name: 'Gate', type: 'time-based' },
-      { id: '2', name: 'עמדה 2', type: 'time-based' },
-    ])
   })
 })
 
@@ -301,40 +274,6 @@ describe('validateStep1', () => {
     expect(validate('g1', { new: { type: 'custom', time: '10:00' } }, true).ok).toBe(true)
     expect(validate('g1', { new: { type: 'inherit', stationConfigId: 'a' } }, true).ok).toBe(true)
     expect(validate('g1', { old: { type: 'custom', time: '' } }, true).ok).toBe(true)
-  })
-})
-
-describe('buildShortListSession', () => {
-  const stations: StationConfig[] = [{ id: 'q', name: 'Q', type: 'time-based' }]
-
-  it('seeds defaults with no previous session', () => {
-    expect(buildShortListSession('g1', [], null)).toEqual({
-      groupId: 'g1',
-      stations: [],
-      startHour: 14,
-      startMinute: 0,
-      minutesPerWarrior: 60,
-      numberOfWarriors: 1,
-      name: 'רשימת שמירה',
-    })
-  })
-
-  it('keeps the saved list being edited, but not into another group', () => {
-    const prev = { ...makeShortList(), groupId: 'g1', createdScheduleId: 's1' }
-    expect(buildShortListSession('g1', stations, prev).createdScheduleId).toBe('s1')
-    expect(buildShortListSession('g2', stations, prev)).not.toHaveProperty('createdScheduleId')
-  })
-
-  it('keeps the previous session settings', () => {
-    expect(buildShortListSession('g2', stations, makeShortList())).toEqual({
-      groupId: 'g2',
-      stations,
-      startHour: 9,
-      startMinute: 30,
-      minutesPerWarrior: 45,
-      numberOfWarriors: 3,
-      name: 'Short',
-    })
   })
 })
 

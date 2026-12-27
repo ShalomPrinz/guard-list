@@ -7,7 +7,6 @@ interface ShortListWizardContextValue {
   clearSession: () => void
   setStartTime: (hour: number, minute: number) => void
   setMinutesPerWarrior: (minutes: number) => void
-  setNumberOfWarriors: (count: number) => void
 }
 
 const ShortListWizardContext = createContext<ShortListWizardContextValue | null>(null)
@@ -28,12 +27,6 @@ export function ShortListWizardProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const setNumberOfWarriors = (count: number) => {
-    if (session) {
-      setSession({ ...session, numberOfWarriors: count })
-    }
-  }
-
   return (
     <ShortListWizardContext.Provider
       value={{
@@ -42,7 +35,6 @@ export function ShortListWizardProvider({ children }: { children: ReactNode }) {
         clearSession,
         setStartTime,
         setMinutesPerWarrior,
-        setNumberOfWarriors,
       }}
     >
       {children}
@@ -60,7 +52,6 @@ export function useShortListWizard(): ShortListWizardContextValue {
       clearSession: () => {},
       setStartTime: () => {},
       setMinutesPerWarrior: () => {},
-      setNumberOfWarriors: () => {},
     }
   }
   return ctx

@@ -7,6 +7,7 @@ import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
+import { sessionFromSchedule } from '../../short-list/logic/nameDraw'
 import { ChevronRight, Link2, Pencil, Repeat } from 'lucide-react'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
@@ -15,12 +16,7 @@ import ShareBar from '../../../shared/ui/ShareBar'
 import WhatsAppPreview from '../../../shared/ui/WhatsAppPreview'
 import { inputClass } from '../../../shared/ui/Field'
 import Screen from '../../../shared/ui/Screen'
-import type {
-  WizardSession,
-  Schedule,
-  ShortListWizardSession,
-  StationConfig,
-} from '../../../shared/types'
+import type { WizardSession, Schedule } from '../../../shared/types'
 
 function buildSessionFromSchedule(schedule: Schedule): WizardSession {
   const group = getGroupById(schedule.groupId)
@@ -53,43 +49,6 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
     createdScheduleId: schedule.id,
     quote: schedule.quote,
     quoteAuthor: schedule.quoteAuthor,
-  }
-}
-
-function buildShortListSessionFromSchedule(schedule: Schedule): ShortListWizardSession | null {
-  if (!schedule.createdFromShortList) return null
-
-  // The schedule carries each station's id and name; the short list never saves stations_config.
-  const stations: StationConfig[] = schedule.stations.map((st) => ({
-    id: st.stationConfigId,
-    name: st.stationName,
-    type: 'time-based',
-  }))
-
-  if (stations.length === 0) return null
-
-  // Reconstruct startHour and startMinute from first participant
-  const firstParticipant = schedule.stations[0]?.participants[0]
-  const startTimeParts = firstParticipant?.startTime.split(':') ?? ['14', '0']
-  const startHour = parseInt(startTimeParts[0] ?? '14', 10)
-  const startMinute = parseInt(startTimeParts[1] ?? '0', 10)
-
-  // Reconstruct minutesPerWarrior from first participant's duration
-  const minutesPerWarrior = firstParticipant?.durationMinutes ?? 60
-
-  // Reconstruct numberOfWarriors (per station)
-  const numberOfWarriors =
-    schedule.stations.length > 0 ? Math.ceil(schedule.stations[0].participants.length) : 1
-
-  return {
-    groupId: schedule.groupId,
-    stations,
-    startHour,
-    startMinute,
-    minutesPerWarrior,
-    numberOfWarriors,
-    name: schedule.name,
-    createdScheduleId: schedule.id,
   }
 }
 
@@ -156,7 +115,7 @@ export default function ResultScreen() {
     // A session left over from another list would open, and overwrite, that list instead
     if (schedule.createdFromShortList) {
       if (shortListSession?.createdScheduleId !== schedule.id) {
-        const shortListSess = buildShortListSessionFromSchedule(schedule)
+        const shortListSess = sessionFromSchedule(schedule, getGroupById(schedule.groupId))
         if (shortListSess) {
           setShortListSession(shortListSess)
         }

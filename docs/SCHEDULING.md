@@ -1,6 +1,6 @@
 # Scheduling
 
-Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `guardPool.ts`, `roundLimit.ts`, `exactEnd.ts`, `continueRound.ts`), `src/features/short-list/logic/shortListGeneration.ts`, `src/shared/logic/formatting.ts`.
+Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `guardPool.ts`, `roundLimit.ts`, `exactEnd.ts`, `continueRound.ts`), `src/features/short-list/logic/` (`nameDraw.ts`, `shortListGeneration.ts`), `src/shared/logic/formatting.ts`.
 
 ## Duration
 
@@ -22,7 +22,7 @@ Every count, the round limit and Step 3's board are worked out from those who gu
 
 The schedule keeps the choice: the ranks left out (`commandersOut`) and, over them, each commander chosen by name (`commanderGuards`, by member id, so a new name keeps it). A named choice is only theirs: another commander of the rank who is back from home follows the rank. "חזרה לעריכה" reopens it, and "המשך סבב" starts from it: commanders left out have not guarded, so letting them back in unasked would put them first in the next round.
 
-The short list deals out everyone at base, commanders included.
+A name draw takes in everyone at base, commanders included.
 
 ## Round limit
 
@@ -57,9 +57,13 @@ A new list's date is today on the device's clock, always from `localToday()`: `t
 - Roster: rebuilt from the group's current base members, without [the commander ranks](#who-guards) the previous round left out. The order looks back over all the linked rounds (`linkedRounds`, along `parentScheduleId` until a deleted round), because a round may be partial. Warriors who guarded in none go first, shuffled; the rest are ordered by their earliest start in the newest round they guarded in, longest ago first, ties kept in that round's station order so reopening gives the same order (`buildContinueRoundQueue`). Assignment tries to move each warrior to a different station.
 - "חזרה לעריכה" on a continued round continues the same parent, so a new board there follows the same order.
 
-## Short list
+## Name draw and short list
 
-`HomeScreen`'s "רשימה קצרה" opens `/short-list/step1/:groupId` (the first group), then `ShortListStep2` collects start time, minutes per warrior (default 60) and warriors **per station**. `generateShortListSchedule()` shuffles the base members, deals them round-robin across stations, and returns `null` when there aren't enough. The session is never persisted; the schedule is saved with `createdFromShortList: true` so Back from `ResultScreen` can rebuild the session. Creating again after Back overwrites the same list: the session's `createdScheduleId` names it, and the new list keeps its id, name and date. Home's button, or picking another group in Step 1, starts a new list.
+Home's "הגרלת שמות" always starts a new draw in `/short-list/step1/:groupId` (the first group), with one post to name. `src/features/short-list/logic/nameDraw.ts` shuffles everyone at base once, commanders included, into `drawOrder`, and the names shown are its first ones: another number adds or drops at the end and keeps the rest. "הגרלה מחדש" and picking another group shuffle again. The count is per station and never above what the group has at base.
+
+From there the names either go to WhatsApp at once, with no list name and no hours, and nothing is saved; or `ShortListStep2` asks for a start time and minutes per warrior (default 60) and `generateShortListSchedule()` gives the same names their hours, in the same order. A post left unnamed has no title line in the message, and is "עמדה" in a list.
+
+The session is never persisted; the schedule is saved with `createdFromShortList: true`, so Back from `ResultScreen` rebuilds the session with the list's own people first, even one who is home by now, and the rest of the group after them. A list saved with several stations keeps them all: a name for each, one count per station, names dealt round-robin. Creating again after Back overwrites the same list: the session's `createdScheduleId` names it, and the new list keeps its id, name and date. Home's button, or picking another group, starts a new list.
 
 ## WhatsApp text
 
@@ -79,4 +83,4 @@ The quote line comes last and only when set. A schedule's `customWhatsAppText` r
 
 ## Determinism
 
-Schedule timing is deterministic. Shuffles (`shuffleArray`, the short list, warriors who haven't guarded yet in a continue round) are random by design.
+Schedule timing is deterministic. Shuffles (`shuffleArray`, the name draw, warriors who haven't guarded yet in a continue round) are random by design.

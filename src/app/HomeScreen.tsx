@@ -11,12 +11,12 @@ import type { Schedule } from '../shared/types'
 import {
   ChartColumn,
   ClipboardList,
+  Dices,
   Plus,
   Quote,
   Shield,
   Trash2,
   Users,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
@@ -32,7 +32,7 @@ const LOAD_MORE_COUNT = 10
 
 export default function HomeScreen() {
   const navigate = useNavigate()
-  const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
+  const { clearSession: clearNameDraw } = useShortListWizard()
   const groups = useGroups()
   const groupRows = useLeavingItems(groups)
   const schedulesReversed = [...useSchedules()].reverse()
@@ -141,15 +141,11 @@ export default function HomeScreen() {
 
   const shortcuts: { label: string; icon: LucideIcon; onClick: () => void }[] = [
     {
-      label: 'רשימה קצרה',
-      icon: Zap,
-      // TODO: show group selector modal for multiple groups
+      label: 'הגרלת שמות',
+      icon: Dices,
       onClick: () => {
         if (groups.length === 0) return // the last one is on its way out
-        // A session left from an earlier list keeps its settings, never the list it would overwrite
-        if (shortListSession) {
-          setShortListSession({ ...shortListSession, createdScheduleId: undefined })
-        }
+        clearNameDraw() // a draw left from an earlier list would overwrite it
         navigate(`/short-list/step1/${groups[0].id}`)
       },
     },

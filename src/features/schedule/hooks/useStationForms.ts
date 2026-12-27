@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import type { ShortListWizardSession, StationConfig, WizardSession } from '../../../shared/types'
+import type { StationConfig, WizardSession } from '../../../shared/types'
 import {
   initialStationCount,
   initialStationForms,
@@ -11,20 +11,17 @@ import {
 
 /** Step 1's station count selector, per-station names and new-station start times. */
 export default function useStationForms(
-  isShortList: boolean,
   session: WizardSession | null,
-  shortListSession: ShortListWizardSession | null,
   savedConfigs: StationConfig[],
 ) {
-  const activeSession = isShortList ? shortListSession : session
-  const initCount = initialStationCount(activeSession?.stations.length, savedConfigs.length)
+  const initCount = initialStationCount(session?.stations.length, savedConfigs.length)
 
   const [stationCount, setStationCount] = useState(initCount)
   const [useCustom, setUseCustom] = useState(initCount > 4)
   const [customStr, setCustomStr] = useState(initCount > 4 ? String(initCount) : '')
 
   const [stationForms, setStationForms] = useState<StationForm[]>(() =>
-    initialStationForms(isShortList, shortListSession, session, stationCount, savedConfigs),
+    initialStationForms(session, stationCount, savedConfigs),
   )
 
   // Per new-station (in continue mode) start time selection
