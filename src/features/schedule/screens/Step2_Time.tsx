@@ -12,6 +12,7 @@ import type {
 } from '../../../shared/types'
 import { addMinutesToTime, calcStationDurations } from '../logic/scheduling'
 import { exactEndTime, exactShifts } from '../logic/exactEnd'
+import { dropStationTimes } from '../logic/review'
 import { guardPool } from '../logic/guardPool'
 import { describeLimit, planGuards, roundLimitError } from '../logic/roundLimit'
 import useRoundLimit from '../hooks/useRoundLimit'
@@ -221,7 +222,8 @@ function Step2TimeForm({ session }: { session: WizardSession }) {
     const sameBoard =
       String(pool.map((m) => m.id)) === String(guardPool(members, tc).map((m) => m.id)) &&
       String(plan.counts) === String(planGuards(session.stations, tc, pool.length).counts)
-    updateStations(sameBoard ? stations : stations.map((s) => ({ ...s, participants: [] })))
+    const timed = dropStationTimes(stations, tc, timeConfig, startChanged)
+    updateStations(sameBoard ? timed : timed.map((s) => ({ ...s, participants: [] })))
     updateSession({ date: startDate })
     updateTimeConfig(timeConfig)
     navigate(path)

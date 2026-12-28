@@ -4,12 +4,16 @@ Code: `src/features/schedule/logic/` (`scheduling.ts`, `generateSchedule.ts`, `g
 
 ## Duration
 
-Per station, `Step2_Time` sets a global mode and `Step4_Review`'s station timing modal can override each station:
+Per station, `Step2_Time` sets a global mode and Step 3's timing modal can override each station:
 
 - **End time** (`endingHour`): `raw = (end − start) / participants`, then rounded by the station's algorithm: `round-up-10` (default), `round-up-5` or `round-nearest`. Rounding can push the real end past the stated one, unless the round has an [exact end](#round-limit).
-- **Fixed duration**: Step2's `fixed-duration` input is rounded too; Step4's `constantDuration` uses the minutes exactly as typed.
+- **Fixed duration**: Step2's `fixed-duration` input is rounded too; the modal's `constantDuration` uses the minutes exactly as typed.
 
-`recalculateStationWithMode()` applies a station's mode; `calcStationDurations()` handles uneven splits:
+`buildReviewStations()` times every station from the session alone, so Step 3's rows and the created list agree. A station's own end hour (`endTime` on the `WizardStation`) is split again when its head count changes. New times in Step 2 replace it, while its constant duration stays.
+
+A saved list holds hours, not the settings behind them. Where the round's times alone would give a reopened station other shifts, it carries its saved ones (`savedShifts`), so creating it again changes no hour the user didn't touch. Another head count, the timing modal or new times in Step 2 end that; a station whose shifts were all alike keeps their length for another warrior.
+
+`calcStationDurations()` handles uneven splits:
 
 - `equal-duration`: every station uses the same per-person duration; smaller stations finish earlier.
 - `equal-endtime`: each station divides the time by its own head count and rounds separately.
@@ -33,7 +37,7 @@ Everyone [who guards](#who-guards) takes a shift, and rounding may run the list 
 - **End time and a number of warriors**: that number splits the time, and the list ends exactly at the hour.
 - **Fixed duration and a number of warriors**: split across the stations as everyone would be, and the end follows.
 
-An exact end (`exactEnd.ts`) means the first such hour after the round's first start, at every station, so there is no uneven split to choose; with an end time, a station that is open longer gets more warriors. Only the last shift differs from the others, and never by much: what is left before the hour is a shift of its own from a third of a shift up, and otherwise goes to the last warrior. The shift is in the chosen rounding, and in 5 minutes or 1 only when the number of warriors can't fit it. Changing a station's warriors by hand in Step 3 or 4 splits an end time again, so it stays exact; fixed shifts stay whole, so the list ends earlier or later. A station's own end time in the timing modal is exact too.
+An exact end (`exactEnd.ts`) means the first such hour after the round's first start, at every station, so there is no uneven split to choose; with an end time, a station that is open longer gets more warriors. Only the last shift differs from the others, and never by much: what is left before the hour is a shift of its own from a third of a shift up, and otherwise goes to the last warrior. The shift is in the chosen rounding, and in 5 minutes or 1 only when the number of warriors can't fit it. Changing a station's warriors by hand in Step 3 splits an end time again, so it stays exact; fixed shifts stay whole, so the list ends earlier or later. A station's own end time in the timing modal is exact too.
 
 Too few people for the limit is a note, not an error: they all guard whole shifts, shared out evenly up to what each station needs. A limit that leaves a station with nobody is refused.
 
@@ -43,7 +47,7 @@ Whoever the limit leaves out waits at base in "לא משובצים". In a new ro
 
 Participant _i_ starts at participant _i−1_'s start plus the duration. `crossesMidnight()` treats `end <= start` as crossing, and a participant's `date` advances by one day once their start passes 00:00. Sort anything by date and time together (`datetimeToSortKey`), never by the `HH:MM` string alone.
 
-A start hour typed for one station (a new station in a continue round, or the review page's timing modal) takes its date from the round's start: an hour earlier than the round's start time is the next day (`typedStartDate`). The timing modal keeps the station's date while its hour is unchanged.
+A start hour typed for one station (a new station in a continue round, or Step 3's timing modal) takes its date from the round's start: an hour earlier than the round's start time is the next day (`typedStartDate`). The timing modal keeps the station's date while its hour is unchanged.
 
 A new list's date is today on the device's clock, always from `localToday()`: `toISOString()` gives the UTC day, which in Israel is still yesterday until 02:00 (03:00 in summer). Date arithmetic on a `Date.UTC` value (`addDaysToDate`, `computeEndDate`) is the one correct use of `toISOString()` for a date.
 

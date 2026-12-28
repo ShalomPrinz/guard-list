@@ -13,8 +13,8 @@ Home Screen
   → Select / Create Group
     → [Step 1] Stations Setup (number, names)
     → [Step 2] Time Selection (start, end, duration, rounding)
-    → [Step 3] Participant Ordering (drag & drop / random)
-    → [Step 4] Review & Edit (reassign, rename, add/remove)
+    → [Step 3] Participant Ordering & Timing (drag & drop / random)
+    → [Step 4] Name & Citation
     → Result (copy or share via WhatsApp)
 ```
 

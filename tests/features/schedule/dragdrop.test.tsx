@@ -8,8 +8,8 @@
  * - Dragged item is visible during drag (not opacity-0)
  * - Dropping between items produces correct final order
  * - Cancelling drag restores original order
- * - Step4 multi-station DnD: drag handles present for all participants across stations
- * - Step4 multi-station DnD: keyboard cancel restores participant order
+ * - Multi-station DnD: drag handles present for all participants across stations
+ * - Multi-station DnD: keyboard cancel restores participant order
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -19,7 +19,6 @@ import { WizardProvider } from '@/features/schedule/WizardContext'
 import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
-import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -58,8 +57,6 @@ function renderApp() {
           <Route path="/schedule/new/step1" element={<Step1_Stations />} />
           <Route path="/schedule/new/step2" element={<Step2_Time />} />
           <Route path="/schedule/new/step3" element={<Step3_Order />} />
-          <Route path="/schedule/new/step4" element={<Step4_Review />} />
-          <Route path="/schedule/:scheduleId/result" element={<div>תוצאה</div>} />
         </Routes>
       </MemoryRouter>
     </WizardProvider>,
@@ -73,12 +70,6 @@ async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
   await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
-}
-
-async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
-  await navigateToStep3(user)
-  await user.click(screen.getByText('הבא'))
-  expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 }
 
 afterEach(() => {
@@ -118,22 +109,6 @@ describe('DragHandle — Step3_Order', () => {
   })
 })
 
-describe('DragHandle — Step4_Review', () => {
-  it('drag handle in Step4_Review has select-none and touch-none classes', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const handles = screen.getAllByLabelText('גרור לסידור מחדש')
-    expect(handles.length).toBeGreaterThan(0)
-    for (const handle of handles) {
-      expect(handle.className).toContain('select-none')
-      expect(handle.className).toContain('touch-none')
-    }
-  })
-})
-
 describe('No DragOverlay (position-jump regression guard)', () => {
   /**
    * REGRESSION GUARD: DragOverlay is not used because it has a two-render
@@ -166,18 +141,6 @@ describe('No DragOverlay (position-jump regression guard)', () => {
       expect(div.style.opacity).not.toBe('0')
     }
   })
-
-  it('Step4_Review sortable rows have no opacity:0 inline style at rest', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const allDivs = Array.from(document.querySelectorAll('div[style]')) as HTMLElement[]
-    for (const div of allDivs) {
-      expect(div.style.opacity).not.toBe('0')
-    }
-  })
 })
 
 describe('Drag item visibility (dragged item must not be invisible)', () => {
@@ -200,21 +163,6 @@ describe('Drag item visibility (dragged item must not be invisible)', () => {
       const row = handle.closest('div[style]') as HTMLElement | null
       if (row) {
         // opacity should not be '0'
-        expect(row.style.opacity).not.toBe('0')
-      }
-    }
-  })
-
-  it('drag handle rows in Step4_Review do not have opacity:0 at rest', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const handles = screen.getAllByLabelText('גרור לסידור מחדש')
-    for (const handle of handles) {
-      const row = handle.closest('div[style]') as HTMLElement | null
-      if (row) {
         expect(row.style.opacity).not.toBe('0')
       }
     }
@@ -342,59 +290,34 @@ describe('"לא משובצים" section — always rendered', () => {
   })
 })
 
-describe('Step4_Review — multi-station DnD', () => {
-  /**
-   * REGRESSION GUARD: Cross-station drag-and-drop was added to Step4_Review to allow
-   * moving participants between stations. These tests ensure the DnD infrastructure
-   * (drag handles, keyboard cancel) works correctly in a multi-station setup.
-   * Cross-station move logic (time recalculation, empty-station guard) is exercised
-   * via keyboard cancel and structural checks — full pointer-based cross-station
-   * simulation is not reliable in jsdom.
-   */
-
-  async function navigateToStep4TwoStations(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('button', { name: '2' })) // select 2 stations
-    await user.click(screen.getByText('הבא')) // step1 → step2
-    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
-    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    await user.click(screen.getByText('הבא')) // step2 → step3
-    await user.click(screen.getByText('הבא')) // step3 → step4
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+describe('Step3_Order — multi-station DnD', () => {
+  async function navigateToTwoStations(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: '2' }))
+    await navigateToStep3(user)
   }
 
   it('drag handles are present for all 4 participants across 2 stations', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup4())
     renderApp()
-    await navigateToStep4TwoStations(user)
+    await navigateToTwoStations(user)
 
-    // 4 participants distributed across 2 stations → 4 drag handles
-    const handles = screen.getAllByLabelText('גרור לסידור מחדש')
-    expect(handles.length).toBe(4)
-    for (const handle of handles) {
-      expect(handle.className).toContain('select-none')
-      expect(handle.className).toContain('touch-none')
-    }
+    expect(screen.getAllByLabelText('גרור')).toHaveLength(4)
   })
 
-  it('keyboard cancel drag in Step4 restores participant order across stations', async () => {
+  it('keyboard cancel restores participant order across stations', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup4())
     renderApp()
-    await navigateToStep4TwoStations(user)
+    await navigateToTwoStations(user)
+    const rows = () =>
+      screen.getAllByLabelText('גרור').map((h) => h.closest('div')?.textContent ?? '')
+    const before = rows()
 
-    // Record the initial text content of all drag handle rows
-    const handlesBefore = screen.getAllByLabelText('גרור לסידור מחדש')
-    const orderBefore = handlesBefore.map((h) => h.closest('div')?.textContent ?? '')
-
-    // Start a keyboard drag on the first handle and immediately cancel
-    handlesBefore[0].focus()
+    screen.getAllByLabelText('גרור')[0].focus()
     await user.keyboard(' ') // Space: pick up
     await user.keyboard('{Escape}') // Escape: cancel
 
-    // Order must be identical after cancel
-    const handlesAfter = screen.getAllByLabelText('גרור לסידור מחדש')
-    const orderAfter = handlesAfter.map((h) => h.closest('div')?.textContent ?? '')
-    expect(orderAfter).toEqual(orderBefore)
+    expect(rows()).toEqual(before)
   })
 })

@@ -18,6 +18,7 @@ import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import { upsertGroup } from '@/features/groups/storage/groups'
+import { getSchedules } from '@/features/schedule/storage/schedules'
 import type { Group } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -73,12 +74,6 @@ async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
   await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
-}
-
-async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
-  await navigateToStep3(user)
-  await user.click(screen.getByText('הבא'))
-  expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
@@ -186,40 +181,18 @@ describe('remove from station to "לא משובצים"', () => {
   })
 })
 
-describe('member in "לא משובצים" shown in Step4_Review after re-assignment', () => {
-  it('base members assigned to station show correct shift times in Step4_Review', async () => {
-    const user = userEvent.setup()
-    // All base members distributed to station — verify times are shown correctly
-    upsertGroup(makeGroupAllBase())
-    renderApp()
-    await navigateToStep4(user)
-
-    // The first participant should have start time 20:00 (default)
-    expect(screen.getByText(/20:00/)).toBeTruthy()
-  })
-
-  it('after removing a member in Step3 and proceeding, Step4 shows only the remaining members', async () => {
+describe('a member left out in Step 3', () => {
+  it('is not in the created list', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroupAllBase())
     renderApp()
     await navigateToStep3(user)
 
-    // Remove Alice (first participant) via Step3's remove button
-    const removeButtons = screen.getAllByLabelText('הסר')
-    await user.click(removeButtons[0])
-
-    await waitFor(() => {
-      // Only 2 remain in station
-      expect(screen.getAllByLabelText('הסר').length).toBe(2)
-    })
-
-    // Navigate to step 4
+    await user.click(screen.getAllByLabelText('הסר')[0])
     await user.click(screen.getByText('הבא'))
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+    await user.click(screen.getByText('צור לוח שמירה'))
 
-    // Only 2 participants remain — each has one drag handle in Step4_Review
-    await waitFor(() => {
-      expect(screen.getAllByLabelText('גרור לסידור מחדש').length).toBe(2)
-    })
+    await waitFor(() => expect(getSchedules()).toHaveLength(1))
+    expect(getSchedules()[0].stations[0].participants).toHaveLength(2)
   })
 })

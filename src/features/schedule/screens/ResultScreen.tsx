@@ -4,6 +4,7 @@ import { updateScheduleName, updateScheduleCustomText } from '../storage/schedul
 import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
+import { keepSavedShifts } from '../logic/review'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
@@ -23,7 +24,7 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
   const firstParticipant = schedule.stations[0]?.participants[0]
   const startTime = firstParticipant?.startTime ?? DEFAULT_TIME_CONFIG.startTime
   const fixedDurationMinutes = firstParticipant?.durationMinutes
-  return {
+  const session: WizardSession = {
     mode: schedule.parentScheduleId ? 'continue' : 'new',
     parentScheduleId: schedule.parentScheduleId,
     groupId: schedule.groupId,
@@ -50,6 +51,7 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
     quote: schedule.quote,
     quoteAuthor: schedule.quoteAuthor,
   }
+  return keepSavedShifts(session, schedule.stations)
 }
 
 export default function ResultScreen() {

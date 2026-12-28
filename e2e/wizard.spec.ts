@@ -2,15 +2,16 @@ import { test, expect, seed, group, member } from './fixtures'
 import {
   drag,
   expectStep,
-  nameButtons,
   namesText,
   next,
   readOrder,
+  resultScheduleId,
   setStations,
   setTime,
+  startHours,
   startWizard,
   timeInputs,
-  timeRanges,
+  whatsAppText,
 } from './helpers/wizard'
 
 const TRIO = ['אבי', 'בני', 'גדי']
@@ -138,9 +139,7 @@ test.describe('step 2 — time', () => {
     await next(page)
     await expectStep(page, 3)
     await expect(page.getByText('זמן שמירה לכל לוחם: 50 דקות', { exact: true })).toBeVisible()
-    await next(page)
-    await expectStep(page, 4)
-    await expect(timeRanges(page)).toHaveText(['20:00–20:50', '20:50–21:40', '21:40–22:30'])
+    await expect(startHours(page)).toHaveText(['20:00', '20:50', '21:40'])
   })
 })
 
@@ -159,14 +158,24 @@ test.describe('step 3 — order', () => {
     const handles = page.getByRole('button', { name: 'גרור', exact: true })
     await drag(page, handles.nth(2), handles.nth(0))
     await expect(names).toHaveText([third, first, second])
-    // Each row shows the hour its place means, the same ones Step 4 opens with.
-    const hours = page.getByText(/^\d{2}:\d{2}$/)
-    await expect(hours).toHaveText(['20:00', '21:00', '22:00'])
+    await expect(startHours(page)).toHaveText(['20:00', '21:00', '22:00'])
 
+    // Step 4 doesn't repeat the list; the one it creates holds the order and the hours.
     await next(page)
     await expectStep(page, 4)
-    await expect(nameButtons(page, TRIO)).toHaveText([third, first, second])
-    await expect(timeRanges(page)).toHaveText(['20:00–21:00', '21:00–22:00', '22:00–23:00'])
+    await expect(names).toHaveCount(0)
+    await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
+    await resultScheduleId(page)
+    expect(await whatsAppText(page)).toBe(
+      [
+        '🔒 רשימת שמירה',
+        '',
+        '📍 עמדה 1',
+        `20:00 ${third}`,
+        `21:00 ${first}`,
+        `22:00 ${second}`,
+      ].join('\n'),
+    )
   })
 
   test('shuffles keep the roster; home and removed warriors leave the station', async ({
@@ -208,10 +217,5 @@ test.describe('step 3 — order', () => {
     await expect(all).toHaveText([order[2], 'דני', order[0], order[1]])
     await expect(baseToggles).toHaveCount(1)
     await expect(page.getByText('זמן שמירה לכל לוחם: 180 דקות', { exact: true })).toBeVisible()
-
-    await next(page)
-    await expectStep(page, 4)
-    await expect(nameButtons(page, [...TRIO, 'דני'])).toHaveText([order[2]])
-    await expect(timeRanges(page)).toHaveText(['20:00–23:00'])
   })
 })

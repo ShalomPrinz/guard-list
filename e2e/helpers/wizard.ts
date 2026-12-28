@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import type { ScheduledParticipant, Schedule } from '../../src/shared/types'
 
-export const STEP_HEADINGS = ['הגדרת עמדות', 'הגדרת זמנים', 'סדר שומרים', 'סקירה ועריכה'] as const
+export const STEP_HEADINGS = ['הגדרת עמדות', 'הגדרת זמנים', 'סדר שומרים', 'שם וציטוט'] as const
 
 /** Asserts the wizard is on `step` (1-4) by its heading and URL. */
 export async function expectStep(page: Page, step: 1 | 2 | 3 | 4): Promise<void> {
@@ -60,19 +60,14 @@ export async function toStep4(
   await expectStep(page, 4)
 }
 
-/** The "HH:MM–HH:MM" range of every Step 4 row, stations in order. */
-export function timeRanges(page: Page): Locator {
-  return page.getByText(/^\d{2}:\d{2}–\d{2}:\d{2}$/)
+/** The start hour on every Step 3 row, stations in order. */
+export function startHours(page: Page): Locator {
+  return page.getByText(/^\d{2}:\d{2}$/)
 }
 
 /** Elements whose whole text is one of `names`, in DOM order (Step 3 rows). */
 export function namesText(page: Page, names: string[]): Locator {
   return page.getByText(new RegExp(`^(${names.join('|')})$`))
-}
-
-/** Step 4's participant name buttons for `names`, in DOM order. */
-export function nameButtons(page: Page, names: string[]): Locator {
-  return page.getByRole('button', { name: new RegExp(`^(${names.join('|')})$`) })
 }
 
 /** Reads the current order once all `count` names are rendered. */

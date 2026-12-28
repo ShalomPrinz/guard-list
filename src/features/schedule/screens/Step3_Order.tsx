@@ -7,7 +7,7 @@ import { useWizard } from '../WizardContext'
 import { calcStationDurations } from '../logic/scheduling'
 import { linkedRounds } from '../logic/continueRound'
 import { toWizardStations } from '../logic/orderBoard'
-import { buildReviewStations } from '../logic/review'
+import { buildReviewStations, timingSessionUpdate } from '../logic/review'
 import { useOrderBoard } from '../hooks/useOrderBoard'
 import { useShuffleMotion } from '../hooks/useShuffleMotion'
 import type { WizardSession } from '../../../shared/types'
@@ -38,7 +38,7 @@ export default function Step3_Order() {
 // The board lives in its own component so its hooks never run after the guard's early return.
 function Step3OrderBoard({ session }: { session: WizardSession }) {
   const navigate = useNavigate()
-  const { updateStations } = useWizard()
+  const { updateSession, updateStations } = useWizard()
 
   const group = useGroup(session.groupId)
   const allMembers = group?.members ?? []
@@ -82,7 +82,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   }
 
   const orderedStations = toWizardStations(session.stations, stations)
-  // The shifts Step 4 would open with for this order, so a row shows the hour it means
+  // The shifts the list would be created with, so a row shows the hour it means
   const timed = buildReviewStations({ ...session, stations: orderedStations })
 
   // Both directions save the board, so Step 3 reopens with the order the user set.
@@ -92,11 +92,7 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
   }
 
   const stationDurations = calcStationDurations({
-    startTime: session.timeConfig.startTime,
-    endTime: session.timeConfig.endTime,
-    fixedDurationMinutes: session.timeConfig.fixedDurationMinutes,
-    roundingAlgorithm: session.timeConfig.roundingAlgorithm,
-    unevenMode: session.timeConfig.unevenMode,
+    ...session.timeConfig,
     stationParticipantCounts: stations.map((s) => s.participants.length),
   })
 
@@ -131,12 +127,13 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
             <StationCard
               key={station.stationConfigId}
               station={station}
-              durationMinutes={
-                timed[si]?.items[0]?.durationMinutes ?? stationDurations[si]?.roundedDurationMinutes
-              }
-              lastMinutes={timed[si]?.items[station.participants.length - 1]?.durationMinutes}
-              startTimes={timed[si]?.items.map((item) => item.startTime) ?? []}
+              timed={timed[si]}
+              round={{ date: session.date, startTime: session.timeConfig.startTime }}
+              emptyMinutes={stationDurations[si].roundedDurationMinutes}
               onShuffle={() => handleShuffle(si)}
+              onTimingChange={(config) =>
+                updateSession(timingSessionUpdate(session, station.stationConfigId, config))
+              }
               onSendHome={(id) => toggleAvailabilityInStation(si, id)}
               onRemove={(id) => removeFromStation(si, id)}
             />
