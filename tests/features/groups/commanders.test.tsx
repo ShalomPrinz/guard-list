@@ -1,15 +1,14 @@
 /**
  * E2E tests for the Commanders feature.
- * Covers GroupEditScreen commander management and StandbyScreen commander section.
+ * Covers GroupEditScreen commander management.
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
 import CommandersSelectScreen from '@/features/groups/screens/CommandersSelectScreen'
-import StandbyScreen, { formatStandbyText } from '@/features/standby/screens/StandbyScreen'
 import { upsertGroup, getGroupById } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -51,42 +50,6 @@ function renderCommandersSelect(groupId = 'g1') {
     </MemoryRouter>,
   )
 }
-
-function renderStandby() {
-  return render(
-    <MemoryRouter initialEntries={['/standby']}>
-      <Routes>
-        <Route path="/" element={<div>בית</div>} />
-        <Route path="/standby" element={<StandbyScreen />} />
-      </Routes>
-    </MemoryRouter>,
-  )
-}
-
-// ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
-// ─── formatStandbyText with commander ─────────────────────────────────────────
-
-describe('formatStandbyText — commander line', () => {
-  it('includes commander line when commanderName is provided', () => {
-    const text = formatStandbyText('כיתת כוננות', ['Alice', 'Bob'], 'Commander Name')
-    expect(text).toBe('*כיתת כוננות*\n\nמפקד: Commander Name\n\n1. Alice\n2. Bob')
-  })
-
-  it('omits commander line when no commanderName provided', () => {
-    const text = formatStandbyText('כיתת כוננות', ['Alice', 'Bob'])
-    expect(text).toBe('*כיתת כוננות*\n\n1. Alice\n2. Bob')
-  })
-
-  it('includes only commander line with no warriors', () => {
-    const text = formatStandbyText('כיתת כוננות', [], 'Commander')
-    expect(text).toBe('*כיתת כוננות*\n\nמפקד: Commander\n')
-  })
-})
 
 // ─── GroupEditScreen — commander promotion ─────────────────────────────────────
 
@@ -208,186 +171,5 @@ describe('GroupEditScreen — commanders/warriors sections', () => {
     expect(screen.getByText('לוחמים')).toBeTruthy()
     // No commanders — placeholder shown
     expect(screen.getByText('לא נבחרו מפקדים')).toBeTruthy()
-  })
-})
-
-// ─── StandbyScreen — commander section ────────────────────────────────────────
-
-describe('StandbyScreen — commander section visibility', () => {
-  it('hides commander section when group has no commanders defined', () => {
-    upsertGroup(makeGroup()) // all warriors, no commanders
-    renderStandby()
-
-    expect(screen.queryByText('מפקד')).toBeNull()
-  })
-
-  it('shows commander section when group has commanders with base status', () => {
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-    renderStandby()
-
-    expect(screen.getByText('מפקד')).toBeTruthy()
-  })
-
-  it('shows commander section even when commander is home (section header visible)', () => {
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'home', role: 'commander' },
-          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-    renderStandby()
-
-    // Section header should still show since there is a commander
-    expect(screen.getByText('מפקד')).toBeTruthy()
-  })
-})
-
-describe('StandbyScreen — commander selection', () => {
-  it('allows selecting a commander by tapping them', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-
-    let clipboardText = ''
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: {
-        writeText: async (t: string) => {
-          clipboardText = t
-        },
-      },
-    })
-
-    renderStandby()
-
-    // Select Alice as commander
-    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
-    await user.click(aliceCheckbox)
-    expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
-
-    // Copy to clipboard
-    await user.click(screen.getByText('העתק'))
-
-    expect(clipboardText).toContain('מפקד: Alice')
-    expect(clipboardText).toContain('Bob')
-  })
-
-  it('omits commander line in WhatsApp output when no commander selected', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-
-    let clipboardText = ''
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: {
-        writeText: async (t: string) => {
-          clipboardText = t
-        },
-      },
-    })
-
-    renderStandby()
-
-    // Do not select any commander — just copy
-    await user.click(screen.getByText('העתק'))
-
-    expect(clipboardText).not.toContain('מפקד:')
-    expect(clipboardText).toContain('Bob')
-  })
-
-  it('produces correct WhatsApp output with commander above warriors list', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Commander Alice', availability: 'base', role: 'commander' },
-          { id: 'm2', name: 'Warrior Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-
-    let clipboardText = ''
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: {
-        writeText: async (t: string) => {
-          clipboardText = t
-        },
-      },
-    })
-
-    renderStandby()
-
-    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Commander Alice' })
-    await user.click(aliceCheckbox)
-
-    await user.click(screen.getByText('העתק'))
-
-    expect(clipboardText).toBe(
-      '*כיתת כוננות* - החל מהשעה 22:00\n\nמפקד: Commander Alice\n\n1. Warrior Bob',
-    )
-  })
-})
-
-describe('StandbyScreen — commander deselection when toggled home', () => {
-  it('deselects commander when their availability is toggled to home', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'base', role: 'commander' },
-          { id: 'm2', name: 'Bob', availability: 'base', role: 'warrior' },
-        ],
-      }),
-    )
-
-    let clipboardText = ''
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: {
-        writeText: async (t: string) => {
-          clipboardText = t
-        },
-      },
-    })
-
-    renderStandby()
-
-    // Select Alice as commander
-    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
-    await user.click(aliceCheckbox)
-    expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
-
-    // Toggle Alice to home — she becomes unavailable
-    const aliceBaseButton = screen.getAllByText('בסיס')[0]
-    await user.click(aliceBaseButton)
-
-    // Copy — should not include commander line
-    await waitFor(async () => {
-      await user.click(screen.getByText('העתק'))
-      expect(clipboardText).not.toContain('מפקד:')
-    })
   })
 })

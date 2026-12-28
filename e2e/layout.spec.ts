@@ -22,7 +22,7 @@ for (const { name, path, button } of [
   { name: 'the name draw', path: '/short-list/step1/g1', button: 'רשימת שמירה' },
   { name: 'continue round', path: '/schedule/s1/continue', button: 'התחל סבב' },
   { name: 'commanders', path: '/group/g1/commanders', button: 'סיום' },
-  { name: 'standby', path: '/standby', button: 'שלח בוואצאפ' },
+  { name: 'the result', path: '/schedule/s1/result', button: 'שלח בוואצאפ' },
   { name: 'citations', path: '/citations', button: 'הוסף ציטוט' },
 ]) {
   test(`the action bar of ${name} sits at the bottom of the screen`, async ({ page, user: _ }) => {

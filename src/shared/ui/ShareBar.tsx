@@ -7,8 +7,8 @@ import WhatsAppButton from './WhatsAppButton'
 
 export const COPY_FAILED_MESSAGE = 'ההעתקה נכשלה — אפשר לשלוח בוואצאפ'
 
-/** Sticky Copy / Share-to-WhatsApp bar for a finished text; render it last in the screen. `disabled` while there is nothing to share. */
-export default function ShareBar({ text, disabled }: { text: string; disabled?: boolean }) {
+/** Sticky Copy / Share-to-WhatsApp bar for a finished text; render it last in the screen. */
+export default function ShareBar({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -28,12 +28,11 @@ export default function ShareBar({ text, disabled }: { text: string; disabled?: 
         size="lg"
         icon={copied ? Check : Copy}
         className="flex-1"
-        disabled={disabled}
         onClick={handleCopy}
       >
         {copied ? 'הועתק!' : 'העתק'}
       </Button>
-      <WhatsAppButton text={text} size="lg" className="flex-[2]" disabled={disabled} />
+      <WhatsAppButton text={text} size="lg" className="flex-[2]" />
     </BottomBar>
   )
 }

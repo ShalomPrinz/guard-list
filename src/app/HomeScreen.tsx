@@ -14,7 +14,6 @@ import {
   Dices,
   Plus,
   Quote,
-  Shield,
   Trash2,
   Users,
   type LucideIcon,
@@ -149,7 +148,6 @@ export default function HomeScreen() {
         navigate(`/short-list/step1/${groups[0].id}`)
       },
     },
-    { label: 'כיתת כוננות', icon: Shield, onClick: () => navigate('/standby') },
     { label: 'סטטיסטיקות', icon: ChartColumn, onClick: () => navigate('/statistics') },
     { label: 'ציטוטים', icon: Quote, onClick: () => navigate('/citations') },
   ]
@@ -223,7 +221,7 @@ export default function HomeScreen() {
         >
           צור לוח שמירה
         </Button>
-        <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2">
           {shortcuts.map(({ label, icon: Icon, onClick }) => (
             <button
               key={label}
