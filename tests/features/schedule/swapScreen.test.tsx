@@ -119,6 +119,36 @@ describe('SwapScreen', () => {
     expect(names()).toEqual([['Alice', 'Bob'], ['Dana']])
   })
 
+  const button = (name: string | RegExp) => screen.getByRole('button', { name })
+  const UNDO = 'בטל את השינוי האחרון'
+
+  it('takes changes back one by one, with the hours, the statistics, a custom text and the draw', async () => {
+    const user = userEvent.setup()
+    seed('Ron')
+    const original = { ...schedule, customWhatsAppText: 'טקסט' }
+    upsertSchedule(original)
+    renderSwap()
+    expect(button(UNDO)).toHaveProperty('disabled', true)
+
+    await user.click(button('החלף את Bob'))
+    await user.click(button('החלף את Alice'))
+    await user.click(button('הורדה מהרשימה'))
+    expect(names()).toEqual([['Ron'], ['Dana']])
+
+    await user.click(button(UNDO))
+    expect(names()).toEqual([['Alice', 'Ron'], ['Dana']])
+    expect(getScheduleById('sched1')!.customWhatsAppText).toBeUndefined()
+    await user.click(button(UNDO))
+    expect(getScheduleById('sched1')).toEqual(original)
+    expect(getStatistics().participants['Ron']).toBeUndefined()
+    expect(getStatistics().participants['Alice'].totalShifts).toBe(1)
+    expect(button(UNDO)).toHaveProperty('disabled', true)
+
+    // Bob is back on the list, so the draw is as it was: only Ron
+    await user.click(button('החלף את Alice'))
+    expect(names()).toEqual([['Ron', 'Bob'], ['Dana']])
+  })
+
   it('goes back to the result with סיום', async () => {
     const user = userEvent.setup()
     seed()

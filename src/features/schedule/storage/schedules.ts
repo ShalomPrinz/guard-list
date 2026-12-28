@@ -1,4 +1,4 @@
-import type { Schedule, ScheduleStation } from '../../../shared/types'
+import type { Schedule } from '../../../shared/types'
 import { backupSchedule, removeScheduleBackup } from '../../../services/backup'
 import {
   recordScheduleShifts,
@@ -85,16 +85,16 @@ export function updateScheduleCustomText(
   if (updated) void backupSchedule(updated)
 }
 
-/** Saves a list's new guards; a hand-edited text would keep the old names, so it goes. */
+/** Saves a list's new guards; a hand-edited text would keep the old names, so it goes unless given too. */
 export function updateScheduleStations(
   id: string,
-  stations: ScheduleStation[],
+  { stations, customWhatsAppText }: Pick<Schedule, 'stations' | 'customWhatsAppText'>,
   storage: Storage = window.localStorage,
 ): void {
   const schedule = getScheduleById(id, storage)
   if (!schedule) return
-  const updated: Schedule = { ...schedule, stations }
-  delete updated.customWhatsAppText
+  const updated: Schedule = { ...schedule, stations, customWhatsAppText }
+  if (customWhatsAppText === undefined) delete updated.customWhatsAppText
   upsertSchedule(updated, storage)
   recordScheduleShifts(updated, storage)
 }

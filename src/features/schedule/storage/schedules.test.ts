@@ -147,7 +147,7 @@ describe('updateScheduleStations', () => {
       ...st,
       participants: st.participants.map((p) => ({ ...p, name: 'Bob' })),
     }))
-    updateScheduleStations('s1', stations, storage)
+    updateScheduleStations('s1', { stations }, storage)
     const saved = getScheduleById('s1', storage)
     expect(saved?.stations[0].participants[0].name).toBe('Bob')
     expect(saved && 'customWhatsAppText' in saved).toBe(false)
@@ -156,9 +156,21 @@ describe('updateScheduleStations', () => {
     expect(participants['Alice']?.history ?? []).toHaveLength(0)
   })
 
+  it('puts back an earlier version with its hand-edited text, counting each shift once', () => {
+    const storage = createLocalStorageMock()
+    const before = { ...makeGuardedSchedule(), customWhatsAppText: 'edited' }
+    addSchedule(before, storage)
+    recordScheduleShifts(before, storage)
+    const statistics = getStatistics(storage)
+    updateScheduleStations('s1', { stations: [] }, storage)
+    updateScheduleStations('s1', before, storage)
+    expect(getScheduleById('s1', storage)).toEqual(before)
+    expect(getStatistics(storage)).toEqual(statistics)
+  })
+
   it('is a no-op for an unknown id', () => {
     const storage = createLocalStorageMock()
-    updateScheduleStations('ghost', [], storage)
+    updateScheduleStations('ghost', { stations: [] }, storage)
     expect(getSchedules(storage)).toEqual([])
   })
 })

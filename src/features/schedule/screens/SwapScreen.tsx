@@ -1,20 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Shuffle } from 'lucide-react'
+import { Redo2, Shuffle } from 'lucide-react'
 import { useSchedule } from '../hooks/useSchedules'
+import { useSwaps } from '../hooks/useSwaps'
 import { useGroup } from '../../groups/hooks/useGroups'
-import { updateScheduleStations } from '../storage/schedules'
 import { removeWarrior, swapCandidates, swapWarrior } from '../logic/swap'
-import { useWizard } from '../WizardContext'
 import { formatTime } from '../../../shared/logic/formatting'
-import { flash } from '../../../shared/ui/motion'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import Screen from '../../../shared/ui/Screen'
-import type { ScheduleStation } from '../../../shared/types'
 
 type Slot = { si: number; pi: number }
 
@@ -23,21 +20,12 @@ export default function SwapScreen() {
   const navigate = useNavigate()
   const schedule = useSchedule(scheduleId)
   const group = useGroup(schedule?.groupId)
-  const { session, resetSession } = useWizard()
-  // Whoever left the list here stays out of the draw, or the next swap could bring him back.
-  const [out, setOut] = useState<ReadonlySet<string>>(new Set())
+  const { out, canUndo, change, undo, placeRef } = useSwaps(schedule)
   const [noOne, setNoOne] = useState<Slot | null>(null)
-  const [changed, setChanged] = useState<{ key: string; n: number } | null>(null)
-  const refs = useRef(new Map<string, HTMLElement>())
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
-
-  useEffect(() => {
-    const el = changed && refs.current.get(changed.key)
-    if (el) flash(el)
-  }, [changed])
 
   if (!schedule) {
     return <NotFound message="לוח שמירה לא נמצא." onHome={() => navigate('/')} />
@@ -46,14 +34,6 @@ export default function SwapScreen() {
   const candidates = swapCandidates(schedule.stations, group?.members ?? [], schedule, out)
   const toResult = () => navigate(`/schedule/${schedule.id}/result`)
 
-  function save(stations: ScheduleStation[], gone: string, key: string) {
-    updateScheduleStations(schedule!.id, stations)
-    setOut((prev) => new Set(prev).add(gone))
-    setChanged((prev) => ({ key, n: (prev?.n ?? 0) + 1 }))
-    // A session still holding this list would reopen it with the old names
-    if (session?.createdScheduleId === schedule!.id) resetSession()
-  }
-
   function handleSwap(si: number, pi: number) {
     if (candidates.length === 0) {
       setNoOne({ si, pi })
@@ -61,12 +41,12 @@ export default function SwapScreen() {
     }
     const name = candidates[Math.floor(Math.random() * candidates.length)]
     const gone = schedule!.stations[si].participants[pi].name
-    save(swapWarrior(schedule!.stations, si, pi, name), gone, `${si}:${pi}`)
+    change(swapWarrior(schedule!.stations, si, pi, name), gone, `${si}:${pi}`)
   }
 
   function handleRemove({ si, pi }: Slot) {
     const gone = schedule!.stations[si].participants[pi].name
-    save(removeWarrior(schedule!.stations, si, pi), gone, `${si}`)
+    change(removeWarrior(schedule!.stations, si, pi), gone, `${si}`)
     setNoOne(null)
   }
 
@@ -79,16 +59,32 @@ export default function SwapScreen() {
 
   return (
     <Screen>
-      <PageHeader title="החלפת לוחם" subtitle={subtitle} onBack={toResult} />
+      <PageHeader
+        title="החלפת לוחם"
+        subtitle={subtitle}
+        onBack={toResult}
+        sticky
+        action={
+          // Undo points back, which is right in RTL
+          <Button
+            variant="secondary"
+            icon={Redo2}
+            aria-label="בטל את השינוי האחרון"
+            disabled={!canUndo}
+            onClick={undo}
+            className="!px-3"
+          >
+            בטל
+          </Button>
+        }
+      />
 
       <div className="flex flex-col gap-4">
         {schedule.stations.map((st, si) => (
           <section
             key={st.stationConfigId + si}
-            ref={(el) => {
-              if (el) refs.current.set(`${si}`, el)
-            }}
-            className="rounded-2xl border border-line bg-surface shadow-sm"
+            ref={placeRef(`${si}`)}
+            className="scroll-mt-20 rounded-2xl border border-line bg-surface shadow-sm"
           >
             <h2 className="border-b border-line px-4 py-3 text-base font-semibold text-fg">
               {st.stationName}
@@ -97,10 +93,8 @@ export default function SwapScreen() {
               {st.participants.map((p, pi) => (
                 <li
                   key={pi}
-                  ref={(el) => {
-                    if (el) refs.current.set(`${si}:${pi}`, el)
-                  }}
-                  className="flex items-center gap-3 border-b border-line px-4 py-2 last:border-b-0"
+                  ref={placeRef(`${si}:${pi}`)}
+                  className="flex scroll-mt-20 items-center gap-3 border-b border-line px-4 py-2 last:border-b-0"
                 >
                   <span dir="ltr" className="shrink-0 text-sm tabular-nums text-fg-muted">
                     {formatTime(p.startTime)}–{formatTime(p.endTime)}

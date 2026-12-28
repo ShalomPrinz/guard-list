@@ -26,6 +26,7 @@ beforeEach(() => {
 })
 
 window.scrollTo = vi.fn()
+Element.prototype.scrollIntoView = vi.fn()
 
 // Mock IntersectionObserver
 globalThis.IntersectionObserver = vi.fn().mockImplementation(() => ({

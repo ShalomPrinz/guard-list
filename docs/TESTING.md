@@ -18,7 +18,7 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 ## Setup and mocks
 
 - `src/test-setup.ts` stubs a fresh `src/shared/testing/localStorageMock.ts` (an in-memory `Storage`) as `localStorage` before every test, so every test starts clean with no per-file setup. A test that needs a separate handle passes its own `createLocalStorageMock()` to the storage helpers, which take an optional `Storage`.
-- `src/test-setup.ts` mocks globally — never per file — `window.scrollTo`, `IntersectionObserver`, `matchMedia`, and `cloudStorage` (so no test hits the network).
+- `src/test-setup.ts` mocks globally — never per file — `window.scrollTo`, `scrollIntoView`, `IntersectionObserver`, `matchMedia`, and `cloudStorage` (so no test hits the network).
 - Mock `react-toastify` and assert on `toast.success` / `toast.error`; the `ToastContainer` isn't rendered in tests.
 - Text inside the WhatsApp `<pre>` isn't a separate node: read `document.querySelector('pre')?.textContent`, and use `getByRole('heading', …)` for a title that also appears there. Query modals with `findByRole('dialog')`.
 - API tests mock `kvMock.keys` (not `scan`) for `list` and `crossRead`, and `kvMock.get` for the `crossSet` device check.
