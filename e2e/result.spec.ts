@@ -231,7 +231,7 @@ test('back to editing asks before dropping a custom text, then re-saves over the
   await expect(page.getByRole('listitem').filter({ hasText: 'סבב לילה' })).toHaveCount(1)
 })
 
-test('the line above the text swaps a warrior who was left out into the same round', async ({
+test('a warrior who was left out is counted above the text, and is swapped in from step 3', async ({
   page,
   user: _user,
 }) => {
@@ -241,7 +241,9 @@ test('the line above the text swaps a warrior who was left out into the same rou
     schedules: [nightSchedule('g1')],
   })
   await page.goto('/schedule/s-night/result')
-  await page.getByRole('button', { name: 'להחליף מישהו? · יש 2 לא משובצים', exact: true }).click()
+  await expect(page.getByText('להחליף מישהו? · יש 2 לא משובצים', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'חזרה לעריכה', exact: true }).click()
+  await back(page)
   await expectStep(page, 3)
 
   // Out goes the first one, and in his place, dragged from the waiting ones, comes הדס.
