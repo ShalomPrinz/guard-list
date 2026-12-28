@@ -38,6 +38,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 | `/group/:groupId/edit`, `/group/:groupId/commanders`              | GroupEdit, CommandersSelect                          |
 | `/schedule/new/step1` … `step4`                                   | Step1_Stations … Step4_Review                        |
 | `/schedule/:scheduleId/result`                                    | ResultScreen                                         |
+| `/schedule/:scheduleId/swap`                                      | SwapScreen                                           |
 | `/schedule/:scheduleId/continue`                                  | ContinueRoundScreen                                  |
 | `/schedule/:scheduleId/unite-picker`, `…/unite/:targetScheduleId` | UniteListPicker, Unite                               |
 | `/statistics`, `/statistics/:participantName`                     | Statistics, ParticipantHistory                       |

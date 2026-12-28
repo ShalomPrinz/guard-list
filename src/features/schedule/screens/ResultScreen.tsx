@@ -69,7 +69,8 @@ export default function ResultScreen() {
   const [showUniteModal, setShowUniteModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
-  const [showBackGuardModal, setShowBackGuardModal] = useState(false)
+  // Asks first when a hand-edited text would be lost: before editing the list or swapping a warrior
+  const [guardFor, setGuardFor] = useState<'edit' | 'swap' | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -84,10 +85,7 @@ export default function ResultScreen() {
   const displaySchedule = { ...schedule, name }
   const whatsappText = formatScheduleForWhatsApp(displaySchedule)
   const displayedText = schedule.customWhatsAppText ?? whatsappText
-  // A short list has no step that places warriors
-  const unassigned = schedule.createdFromShortList
-    ? 0
-    : countUnassigned(schedule.stations, group?.members ?? [])
+  const unassigned = countUnassigned(schedule.stations, group?.members ?? [], schedule)
 
   function commitName() {
     if (!schedule) return
@@ -113,10 +111,19 @@ export default function ResultScreen() {
   function handleBack() {
     if (!schedule) return
     if (schedule.customWhatsAppText) {
-      setShowBackGuardModal(true)
+      setGuardFor('edit')
       return
     }
     doBack()
+  }
+
+  function handleSwap() {
+    if (!schedule) return
+    if (schedule.customWhatsAppText) {
+      setGuardFor('swap')
+      return
+    }
+    navigate(`/schedule/${schedule.id}/swap`)
   }
 
   function doBack() {
@@ -186,14 +193,17 @@ export default function ResultScreen() {
         </div>
       </div>
 
-      {/* Opens nothing: the page for swapping a warrior doesn't exist yet */}
-      {unassigned > 0 && (
+      {/* A short list has no step that places warriors, so it has no swap either */}
+      {!schedule.createdFromShortList && (
         <Button
           variant="ghost"
           iconEnd={ChevronLeft}
+          onClick={handleSwap}
           className="-ms-2 mb-1 self-start !px-2 !text-accent-text"
         >
-          להחליף מישהו? · {unassigned === 1 ? 'יש אחד לא משובץ' : `יש ${unassigned} לא משובצים`}
+          {unassigned === 0
+            ? 'להחליף מישהו?'
+            : `להחליף מישהו? · ${unassigned === 1 ? 'יש אחד לא משובץ' : `יש ${unassigned} לא משובצים`}`}
         </Button>
       )}
 
@@ -267,18 +277,23 @@ export default function ResultScreen() {
         </Modal>
       )}
 
-      {/* Back guard modal — shown when custom text exists */}
-      {showBackGuardModal && (
-        <Modal onClose={() => setShowBackGuardModal(false)} title="עריכת רשימה שנערכה ידנית">
+      {/* Guard modal — shown when custom text exists */}
+      {guardFor && (
+        <Modal
+          onClose={() => setGuardFor(null)}
+          title={guardFor === 'edit' ? 'עריכת רשימה שנערכה ידנית' : 'החלפה ברשימה שנערכה ידנית'}
+        >
           <p className="mb-5 text-base text-fg-muted">
-            ערכת את הרשימה ידנית ולא ניתן להשתמש בגרסה זו לעריכת הרשימה. מה אתה מעדיף?
+            {guardFor === 'edit'
+              ? 'ערכת את הרשימה ידנית ולא ניתן להשתמש בגרסה זו לעריכת הרשימה. מה אתה מעדיף?'
+              : 'ערכת את הרשימה ידנית, והחלפה תבנה את הטקסט מחדש בלי השינויים שלך. מה אתה מעדיף?'}
           </p>
           <div className="flex flex-col gap-3">
             <Button
               variant="secondary"
               fullWidth
               className="py-2"
-              onClick={() => setShowBackGuardModal(false)}
+              onClick={() => setGuardFor(null)}
             >
               אני רוצה להישאר עם הטקסט שערכתי
             </Button>
@@ -288,11 +303,14 @@ export default function ResultScreen() {
               className="py-2"
               onClick={() => {
                 updateScheduleCustomText(schedule.id, undefined)
-                setShowBackGuardModal(false)
-                doBack()
+                setGuardFor(null)
+                if (guardFor === 'edit') doBack()
+                else navigate(`/schedule/${schedule.id}/swap`)
               }}
             >
-              מעדיף למחוק את השינויים שלי ולערוך את הרשימה
+              {guardFor === 'edit'
+                ? 'מעדיף למחוק את השינויים שלי ולערוך את הרשימה'
+                : 'מעדיף למחוק את השינויים שלי ולהחליף'}
             </Button>
           </div>
         </Modal>

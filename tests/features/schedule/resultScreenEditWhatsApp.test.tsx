@@ -21,7 +21,7 @@ import { ShortListWizardProvider } from '@/features/short-list/ShortListWizardCo
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import UniteScreen from '@/features/schedule/screens/UniteScreen'
 import { upsertSchedule, getScheduleById } from '@/features/schedule/storage/schedules'
-import { upsertGroup } from '@/features/groups/storage/groups'
+import { getGroupById, upsertGroup } from '@/features/groups/storage/groups'
 import type { Schedule } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -80,6 +80,7 @@ function renderResultScreen(scheduleId: string) {
         <MemoryRouter initialEntries={[`/schedule/${scheduleId}/result`]}>
           <Routes>
             <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
+            <Route path="/schedule/:scheduleId/swap" element={<div>SwapScreen</div>} />
             <Route path="/schedule/:scheduleId/unite-picker" element={<div>UniteListPicker</div>} />
             <Route path="/schedule/:scheduleId/continue" element={<div>ContinueScreen</div>} />
             <Route path="/schedule/new/step4" element={<div data-testid="step4">Step4</div>} />
@@ -292,30 +293,58 @@ describe('ResultScreen — the swap line', () => {
     upsertGroup({ id: 'g1', name: 'מחלקה', members, createdAt: '2024-01-01T00:00:00Z' })
   }
   const link = () => screen.queryByRole('button', { name: /להחליף מישהו/ })
+  const getGroup = () => getGroupById('g1')!
 
-  it('counts who is at base and unplaced, and a tap leads nowhere, a custom text or not', async () => {
+  it('counts who is at base and unplaced, and a tap opens the swap page', async () => {
     const user = userEvent.setup()
     seedGroup('Charlie', 'Dana', 'Home 1')
-    upsertSchedule({ ...baseSchedule, customWhatsAppText: 'טקסט מותאם' })
+    upsertSchedule(baseSchedule)
     renderResultScreen('sched1')
     expect(link()?.textContent).toBe('להחליף מישהו? · יש 2 לא משובצים')
     await user.click(link()!)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(link()).toBeTruthy()
+    expect(screen.getByText('SwapScreen')).toBeTruthy()
   })
 
-  it('counts one warrior in the singular', () => {
+  it('asks first when the text was edited by hand, and keeps it on a no', async () => {
+    const user = userEvent.setup()
     seedGroup('Charlie')
+    upsertSchedule({ ...baseSchedule, customWhatsAppText: 'טקסט מותאם' })
+    renderResultScreen('sched1')
+    await user.click(link()!)
+    await user.click(screen.getByRole('button', { name: 'אני רוצה להישאר עם הטקסט שערכתי' }))
+    expect(getScheduleById('sched1')?.customWhatsAppText).toBe('טקסט מותאם')
+    await user.click(link()!)
+    await user.click(screen.getByRole('button', { name: 'מעדיף למחוק את השינויים שלי ולהחליף' }))
+    expect(screen.getByText('SwapScreen')).toBeTruthy()
+    expect(getScheduleById('sched1')?.customWhatsAppText).toBeUndefined()
+  })
+
+  it('counts one warrior in the singular, and leaves out a commander the round left out', () => {
+    seedGroup('Charlie')
+    const members = getGroup().members
+    upsertGroup({
+      ...getGroup(),
+      members: [
+        ...members,
+        {
+          id: 'Boss',
+          name: 'Boss',
+          availability: 'base',
+          role: 'commander',
+          commanderRank: 'platoon-commander',
+        },
+      ],
+    })
     upsertSchedule(baseSchedule)
     renderResultScreen('sched1')
     expect(link()?.textContent).toBe('להחליף מישהו? · יש אחד לא משובץ')
   })
 
-  it('is not there when everyone is placed, nor on a short list', () => {
+  it('has no count when everyone is placed, and is not there on a short list', () => {
     seedGroup('Home 1')
     upsertSchedule(baseSchedule)
     const { unmount } = renderResultScreen('sched1')
-    expect(link()).toBeNull()
+    expect(link()?.textContent).toBe('להחליף מישהו?')
     unmount()
 
     seedGroup('Charlie')

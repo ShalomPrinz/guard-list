@@ -1,6 +1,10 @@
-import type { Schedule } from '../../../shared/types'
+import type { Schedule, ScheduleStation } from '../../../shared/types'
 import { backupSchedule, removeScheduleBackup } from '../../../services/backup'
-import { removeScheduleShifts, renameScheduleShifts } from '../../statistics/storage/statistics'
+import {
+  recordScheduleShifts,
+  removeScheduleShifts,
+  renameScheduleShifts,
+} from '../../statistics/storage/statistics'
 import { notifyStorageChange } from '../../../shared/store/store'
 
 export const SCHEDULES_KEY = 'schedules'
@@ -79,6 +83,20 @@ export function updateScheduleCustomText(
   saveSchedules(schedules, storage)
   const updated = getScheduleById(id, storage)
   if (updated) void backupSchedule(updated)
+}
+
+/** Saves a list's new guards; a hand-edited text would keep the old names, so it goes. */
+export function updateScheduleStations(
+  id: string,
+  stations: ScheduleStation[],
+  storage: Storage = window.localStorage,
+): void {
+  const schedule = getScheduleById(id, storage)
+  if (!schedule) return
+  const updated: Schedule = { ...schedule, stations }
+  delete updated.customWhatsAppText
+  upsertSchedule(updated, storage)
+  recordScheduleShifts(updated, storage)
 }
 
 export function upsertSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {

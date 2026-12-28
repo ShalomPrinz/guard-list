@@ -3,7 +3,14 @@ import { shuffleArray } from './generateSchedule'
 import { buildContinueRoundQueue, buildContinueRoundStations } from './continueRound'
 import { guardPool } from './guardPool'
 import { planGuards } from './roundLimit'
-import type { Member, Schedule, WizardSession, WizardStation } from '../../../shared/types'
+import { swapCandidates } from './swap'
+import type {
+  CommanderChoice,
+  Member,
+  Schedule,
+  WizardSession,
+  WizardStation,
+} from '../../../shared/types'
 
 export interface ParticipantItem {
   id: string
@@ -98,13 +105,13 @@ export function initOrderState(
   return { stations, unassigned }
 }
 
-/** How many at base a saved list left out: those Step 3 would show waiting under "לא משובצים". */
+/** How many at base could still guard in this list: the round's pool, less who is placed. */
 export function countUnassigned(
   stations: ReadonlyArray<{ participants: ReadonlyArray<{ name: string }> }>,
   members: Member[],
+  choice: CommanderChoice = {},
 ): number {
-  const assigned = new Set(stations.flatMap((st) => st.participants.map((p) => p.name)))
-  return members.filter((m) => m.availability === 'base' && !assigned.has(m.name)).length
+  return swapCandidates(stations, members, choice).length
 }
 
 // Locate which container an item id belongs to, or null if not found.
