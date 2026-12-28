@@ -83,7 +83,7 @@ The session is never persisted; the schedule is saved with `createdFromShortList
 "<quote>" (<author>)
 ```
 
-The quote line comes last and only when set. A schedule's `customWhatsAppText` replaces the generated text in `ResultScreen` until the user restores it. `UniteScreen` merges two schedules per station by date and time (`uniteSchedules`), uses the earlier one's name and quote, and keeps its edited text in component state only. Standby text is built in `StandbyScreen` and adds a "מפקד: <name>" line when a commander is picked.
+The quote line comes last and only when set. A schedule's `customWhatsAppText` replaces the generated text in `ResultScreen` until the user restores it. `UniteScreen` merges two schedules per station by date and time (`uniteSchedules`), uses the earlier one's name and quote, and keeps its edited text in component state only.
 
 ## Determinism
 

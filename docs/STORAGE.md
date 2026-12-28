@@ -13,7 +13,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 
 `username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
-Wizard sessions, the short-list session, unite text and standby selections are memory only.
+Wizard sessions, the short-list session and unite text are memory only.
 
 ## KV keys
 
@@ -46,6 +46,18 @@ A participant left with no records disappears, along with their `statistics:{nam
 A username belongs to one device id, and `UsernameGate` asks the server for it with [`deviceClaim`](API.md#device-claim). A name active on another device that can still move asks "זה שם המשתמש שלך?" first, so a taken name typed by chance moves nothing; one that can't is blocked. No answer from the server is never read as a free name: the screen says there is no connection and stays.
 
 For a name that already existed, or a device with data of its own, `restoreAtLogin()` then runs before the app opens (for 20 seconds at most, then behind it): the [startup sync](#startup-sync), even if a `synced` flag was left on the device, and an upload of only the items the cloud lacks, so a backup fuller than the device is never overwritten.
+
+### App added from Safari
+
+An app added to an iPhone's Home Screen has storage of its own, apart from Safari's, but iOS (17.2 and later) [copies Safari's cookies into it](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) once, when it is added. `installHandoff.ts` uses that so both count as one device:
+
+- Every start in a Safari tab with a username writes the cookie `installHandoff` (`{ username, deviceId }`). Safari drops it after 7 days without a visit.
+- A new installed app with no username takes the device id from it, and `UsernameGate` claims the name by itself. The server knows the device, so it answers `connected`, the backup is restored and the cookie is deleted there. A name that has since moved to another phone is still blocked.
+- The identity is in a cookie and never in an address, so no link copied or shared from Safari carries it. The server reads no cookie.
+- `navigator.standalone`, which only Apple's browsers define, tells a tab (`false`) from an installed app (`true`); Android, and Chrome on a computer, neither write nor read the cookie. An app added to the Dock from Safari on a Mac works like the iPhone's.
+- An app added with no cookie to copy can't get one later: the blocked screen there says to add it again from Safari.
+
+From then on the two are separate copies over one backup. Each backs up item by item under the item's id, so neither removes the other's lists, but what one saves later reaches the other only through a sync from the backup menu, and an item both changed keeps the last save (a participant's statistics are one item).
 
 ## Startup sync
 

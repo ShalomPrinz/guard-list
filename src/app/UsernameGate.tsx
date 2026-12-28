@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Lock, Smartphone, type LucideIcon } from 'lucide-react'
 import Button from '../shared/ui/Button'
 import { inputClass } from '../shared/ui/Field'
@@ -6,6 +6,11 @@ import Spinner from '../shared/ui/Spinner'
 import { cn } from '../shared/ui/cn'
 import { setUsername, getOrCreateDeviceId, isValidUsername } from '../services/userStorage'
 import { claimUsername } from '../services/device'
+import {
+  forgetHandedIdentity,
+  isInstalledFromSafari,
+  takeIdentity,
+} from '../services/installHandoff'
 import { restoreAtLogin } from '../services/syncFromCloud'
 import { getGroups } from '../features/groups/storage/groups'
 import { getSchedules } from '../features/schedule/storage/schedules'
@@ -21,6 +26,7 @@ type GateState = 'idle' | 'movable' | 'blocked'
 /** Past this the app opens anyway, and the restore goes on behind it. */
 const RESTORE_WAIT_MS = 20_000
 
+const CHECKING = 'בודק את שם המשתמש...'
 const UNREACHABLE = 'אין כרגע חיבור לשרת. בדוק את האינטרנט ונסה שוב.'
 
 function GateCard({
@@ -56,10 +62,14 @@ export default function UsernameGate({
   intro = 'הזן שם משתמש כדי לגשת לאפליקציה',
   onConfirmed,
 }: Props) {
-  const [input, setInput] = useState('')
+  // The name an app just added from Safari was handed; it goes in by itself.
+  const [handedName] = useState(takeIdentity)
+  const [input, setInput] = useState(handedName ?? '')
   const [validationError, setValidationError] = useState(false)
   const [gateState, setGateState] = useState<GateState>('idle')
-  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [statusMessage, setStatusMessage] = useState<string | null>(
+    handedName === null ? null : CHECKING,
+  )
   const [unreachable, setUnreachable] = useState(false)
 
   const isLoading = statusMessage !== null
@@ -73,7 +83,7 @@ export default function UsernameGate({
     }
 
     setUnreachable(false)
-    setStatusMessage(move ? 'מעביר את שם המשתמש למכשיר הזה...' : 'בודק את שם המשתמש...')
+    setStatusMessage(move ? 'מעביר את שם המשתמש למכשיר הזה...' : CHECKING)
 
     let claim
     try {
@@ -92,6 +102,7 @@ export default function UsernameGate({
     }
 
     setUsername(trimmed)
+    forgetHandedIdentity()
 
     const hasLocalData = getGroups().length > 0 || getSchedules().length > 0
     if (claim === 'connected' || hasLocalData) {
@@ -105,6 +116,14 @@ export default function UsernameGate({
     setStatusMessage(null)
     onConfirmed()
   }
+
+  const handedClaimStarted = useRef(false)
+  useEffect(() => {
+    if (handedName === null || handedClaimStarted.current) return
+    handedClaimStarted.current = true
+    void handleConfirm()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount, with the handed name
+  }, [])
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter') void handleConfirm()
@@ -158,6 +177,12 @@ export default function UsernameGate({
         <p className="text-sm text-fg-muted">
           השם {shownName} כבר פעיל במכשיר אחר. אפשר להיכנס עם שם משתמש אחר.
         </p>
+        {isInstalledFromSafari() && handedName === null && (
+          <p className="mt-3 text-sm text-fg-muted">
+            זה השם שלך ב-Safari? פתח שם את האתר, מחק את הסמל הזה ממסך הבית והוסף אותו שוב, והשם
+            יעבור איתו.
+          </p>
+        )}
         <Button variant="secondary" fullWidth onClick={backToName} className="mt-6">
           חזרה
         </Button>

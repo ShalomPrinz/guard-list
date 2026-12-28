@@ -5,6 +5,7 @@ import { WizardProvider } from '../features/schedule/WizardContext'
 import { ShortListWizardProvider } from '../features/short-list/ShortListWizardContext'
 import { syncFromCloud } from '../services/syncFromCloud'
 import { getUsername } from '../services/userStorage'
+import { offerIdentity } from '../services/installHandoff'
 import UsernameGate from './UsernameGate'
 import Layout from './Layout'
 import HomeScreen from './HomeScreen'
@@ -17,7 +18,6 @@ import ResultScreen from '../features/schedule/screens/ResultScreen'
 import ContinueRoundScreen from '../features/schedule/screens/ContinueRoundScreen'
 import StatisticsScreen from '../features/statistics/screens/StatisticsScreen'
 import ParticipantHistoryScreen from '../features/statistics/screens/ParticipantHistoryScreen'
-import StandbyScreen from '../features/standby/screens/StandbyScreen'
 import UniteScreen from '../features/schedule/screens/UniteScreen'
 import UniteListPickerScreen from '../features/schedule/screens/UniteListPickerScreen'
 import CitationsScreen from '../features/citations/screens/CitationsScreen'
@@ -43,6 +43,7 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     if (hasUsername) {
+      offerIdentity()
       removeOldSharingKeys()
       void syncFromCloud()
     }
@@ -84,7 +85,6 @@ function AuthenticatedApp() {
               />
               <Route path="/statistics" element={<StatisticsScreen />} />
               <Route path="/statistics/:participantName" element={<ParticipantHistoryScreen />} />
-              <Route path="/standby" element={<StandbyScreen />} />
               <Route path="/citations" element={<CitationsScreen />} />
               <Route path="/join" element={<JoinCollectionScreen />} />
               {/* The page that shared citations before; its links are still around */}

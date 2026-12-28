@@ -1,8 +1,8 @@
 /**
- * E2E tests for availability toggle in Step3_Order and StandbyScreen.
+ * E2E tests for availability toggle in Step3_Order.
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -10,7 +10,6 @@ import { WizardProvider } from '@/features/schedule/WizardContext'
 import Step1_Stations from '@/features/schedule/screens/Step1_Stations'
 import Step2_Time from '@/features/schedule/screens/Step2_Time'
 import Step3_Order from '@/features/schedule/screens/Step3_Order'
-import StandbyScreen from '@/features/standby/screens/StandbyScreen'
 import { upsertGroup, getGroups } from '@/features/groups/storage/groups'
 import type { Group } from '@/shared/types'
 
@@ -45,17 +44,6 @@ function renderWizard() {
   )
 }
 
-function renderStandby() {
-  return render(
-    <MemoryRouter initialEntries={['/standby']}>
-      <Routes>
-        <Route path="/" element={<div>בית</div>} />
-        <Route path="/standby" element={<StandbyScreen />} />
-      </Routes>
-    </MemoryRouter>,
-  )
-}
-
 async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('הבא'))
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
@@ -63,12 +51,6 @@ async function navigateToStep3(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('הבא'))
   expect(screen.getByText('סדר שומרים')).toBeTruthy()
 }
-
-// ─── Setup / Teardown ─────────────────────────────────────────────────────────
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 // ─── Step3_Order availability toggle ──────────────────────────────────────────
 
@@ -178,81 +160,5 @@ describe('Step3_Order — availability toggle (Base → Home in לא משובצ�
       expect(screen.getByText('בית')).toBeTruthy()
     })
     expect(screen.getByText('Alice')).toBeTruthy()
-  })
-})
-
-// ─── StandbyScreen availability toggle ────────────────────────────────────────
-
-describe('StandbyScreen — availability toggle (Base → Home)', () => {
-  it('toggling Base → Home deselects and disables the warrior checkbox', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'base' },
-          { id: 'm2', name: 'Bob', availability: 'base' },
-        ],
-      }),
-    )
-    renderStandby()
-
-    // Alice checkbox should be checked initially
-    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
-    expect((aliceCheckbox as HTMLInputElement).checked).toBe(true)
-
-    // Find Alice's 'בסיס' toggle — click it
-    const baseButtons = screen.getAllByText('בסיס')
-    await user.click(baseButtons[0])
-
-    // Alice should no longer have a checkbox (or it should be disabled/unchecked)
-    await waitFor(() => {
-      // After toggling to home, the checkbox is removed (home members have no checkbox)
-      const aliceCheckboxAfter = screen.queryByRole('checkbox', { name: 'Alice' })
-      expect(aliceCheckboxAfter).toBeNull()
-    })
-  })
-
-  it('toggling Home → Base in StandbyScreen re-enables the checkbox unchecked', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [
-          { id: 'm1', name: 'Alice', availability: 'home' },
-          { id: 'm2', name: 'Bob', availability: 'base' },
-        ],
-      }),
-    )
-    renderStandby()
-
-    // Alice starts as home — no checkbox
-    expect(screen.queryByRole('checkbox', { name: 'Alice' })).toBeNull()
-
-    // Find Alice's 'בית' toggle
-    const homeButton = screen.getByText('בית')
-    await user.click(homeButton)
-
-    // Alice should now have an unchecked checkbox
-    await waitFor(() => {
-      const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' })
-      expect((aliceCheckbox as HTMLInputElement).checked).toBe(false)
-    })
-  })
-
-  it('does not modify the saved group in localStorage when toggling in StandbyScreen', async () => {
-    const user = userEvent.setup()
-    upsertGroup(
-      makeGroup({
-        members: [{ id: 'm1', name: 'Alice', availability: 'base' }],
-      }),
-    )
-    renderStandby()
-
-    const baseButton = screen.getByText('בסיס')
-    await user.click(baseButton)
-
-    // localStorage group should be unchanged
-    const savedGroup = getGroups()[0]
-    const alice = savedGroup.members.find((m) => m.name === 'Alice')
-    expect(alice?.availability).toBe('base')
   })
 })

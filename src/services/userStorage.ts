@@ -46,3 +46,8 @@ export function getOrCreateDeviceId(): string {
   }
   return id
 }
+
+/** Makes this browser the given device: an installed iPhone app is the same device as its Safari. */
+export function setDeviceId(id: string): void {
+  localStorage.setItem(DEVICE_ID_KEY, id)
+}
