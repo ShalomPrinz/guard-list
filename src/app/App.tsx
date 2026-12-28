@@ -15,6 +15,7 @@ import Step2_Time from '../features/schedule/screens/Step2_Time'
 import Step3_Order from '../features/schedule/screens/Step3_Order'
 import Step4_Review from '../features/schedule/screens/Step4_Review'
 import ResultScreen from '../features/schedule/screens/ResultScreen'
+import SwapScreen from '../features/schedule/screens/SwapScreen'
 import ContinueRoundScreen from '../features/schedule/screens/ContinueRoundScreen'
 import StatisticsScreen from '../features/statistics/screens/StatisticsScreen'
 import ParticipantHistoryScreen from '../features/statistics/screens/ParticipantHistoryScreen'
@@ -74,6 +75,7 @@ function AuthenticatedApp() {
               <Route path="/schedule/new/step3" element={<Step3_Order />} />
               <Route path="/schedule/new/step4" element={<Step4_Review />} />
               <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
+              <Route path="/schedule/:scheduleId/swap" element={<SwapScreen />} />
               <Route path="/schedule/:scheduleId/continue" element={<ContinueRoundScreen />} />
               <Route
                 path="/schedule/:scheduleId/unite-picker"
