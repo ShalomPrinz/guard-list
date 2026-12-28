@@ -13,7 +13,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 
 `username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
-Wizard sessions, the short-list session, unite text and standby selections are memory only.
+Wizard sessions, the short-list session and unite text are memory only.
 
 ## KV keys
 

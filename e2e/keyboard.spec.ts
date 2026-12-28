@@ -170,22 +170,6 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await open(page, '/schedule/s1/unite-picker')
     return page.getByLabel('חיפוש')
   },
-  'standby, title': async (page) => {
-    await open(page, '/standby')
-    await page.getByRole('button', { name: /^כותרת והערה/ }).click()
-    return page.getByLabel('כותרת')
-  },
-  'standby, WhatsApp text': async (page) => {
-    await open(page, '/standby')
-    await button(page, 'ערוך טקסט')
-    return page.getByRole('textbox')
-  },
-  'standby, note': async (page) => {
-    await open(page, '/standby')
-    await page.getByRole('button', { name: /^כותרת והערה/ }).click()
-    await button(page, 'טקסט חופשי')
-    return page.getByLabel('טקסט ההערה')
-  },
   'new group, name': async (page) => {
     await open(page, '/')
     await button(page, 'קבוצה חדשה')
@@ -248,8 +232,6 @@ const openedByTap = [
   'review, duration in place',
   'result, round name in place',
   'result, WhatsApp text',
-  'standby, WhatsApp text',
-  'standby, note',
   'new group, name',
   'group, last member in place',
   'group, many members',
@@ -267,7 +249,6 @@ test.describe('a tap that opens a field puts the cursor in it', () => {
   test('after the last character, where there is text already', async ({ page, user: _ }) => {
     const filled = [
       'result, WhatsApp text',
-      'standby, WhatsApp text',
       'group, last member in place',
       'citation form, text of an existing one',
       'review, station duration',
@@ -307,8 +288,12 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     }
 
     test('shows the end of a long text, where the cursor is', async ({ page, user: _ }) => {
-      await seed(page, { groups: [group('צוות', [...names, ...names.map((n) => `${n} ב`)], 'g1')] })
-      await page.goto('/standby')
+      const stations = names.flatMap((n) => [n, `${n} ב`])
+      await seed(page, {
+        groups: [group('צוות', names, 'g1')],
+        schedules: [schedule('s1', 'ערב', 'g1', 10, stations)],
+      })
+      await page.goto('/schedule/s1/result')
       await button(page, 'ערוך טקסט')
       const field = page.getByRole('textbox')
       const belowEdge = () =>

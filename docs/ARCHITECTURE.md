@@ -4,17 +4,17 @@
 
 Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code and its screen and flow tests in the matching `tests/` folder ([TESTING](TESTING.md)). A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
 
-| Path                                                 | Holds                                                                                                                                                                       |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                                           | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                                               |
-| `src/features/groups/`                               | Group edit, commanders, the create-group modal, member parsing                                                                                                              |
-| `src/features/schedule/`                             | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
-| `src/features/short-list/`                           | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
-| `src/features/standby/`, `statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
-| `src/shared/`                                        | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
-| `src/services/`                                      | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`), startup sync, username, theme                                            |
-| `api/kv.ts`                                          | The Edge Function ([API](API.md))                                                                                                                                           |
-| `scripts/`                                           | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
+| Path                                     | Holds                                                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                               | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                                               |
+| `src/features/groups/`                   | Group edit, commanders, the create-group modal, member parsing                                                                                                              |
+| `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
+| `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
+| `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
+| `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
+| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`), startup sync, username, theme                                            |
+| `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                           |
+| `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
 
 `logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests.
 
@@ -41,7 +41,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 | `/schedule/:scheduleId/continue`                                  | ContinueRoundScreen                                  |
 | `/schedule/:scheduleId/unite-picker`, `…/unite/:targetScheduleId` | UniteListPicker, Unite                               |
 | `/statistics`, `/statistics/:participantName`                     | Statistics, ParticipantHistory                       |
-| `/standby`, `/citations`, `/join`                                 | Standby, Citations, JoinCollection                   |
+| `/citations`, `/join`                                             | Citations, JoinCollection                            |
 | `/sharing-center`                                                 | redirect to `/citations`, on its shared tab          |
 | `/short-list/step1/:groupId`, `/short-list/step2`                 | NameDrawScreen, ShortListStep2                       |
 | `/fallback`                                                       | FallbackScreen (wizard guard target only, not a 404) |
