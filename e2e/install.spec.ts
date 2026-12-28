@@ -16,6 +16,8 @@ test('the browser can install the app, with its name and icons', async ({ baseUR
   expect(errors).toEqual([])
   const manifest = JSON.parse(data!) as { icons: { src: string; sizes: string }[] }
   expect(manifest).toMatchObject({ name: 'רשימת שמירה', start_url: '/', display: 'standalone' })
+  // The first thing a phone paints, before the page: any other color flashes around it.
+  expect(manifest).toMatchObject({ theme_color: '#ffffff', background_color: '#ffffff' })
 
   // The id shows the browser did look into installing; without it an empty error list means nothing.
   expect((await cdp.send('Page.getAppId')).appId).toBe(`${baseURL}/`)

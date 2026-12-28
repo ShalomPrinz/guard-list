@@ -55,7 +55,8 @@ The browser installs the site as an app from `public/manifest.webmanifest`: it o
 
 - There is no service worker: browsers install from their menu without one, and with none every start loads the current release. The app therefore needs a connection to open.
 - `id` is what a phone knows an installed app by, so it never changes.
-- Icons are the white figure of `app-icon.png` on the accent blue: `icon-192`/`icon-512` with rounded corners, `icon-maskable-512` full-bleed with the figure inside the central 80% that Android may crop to, `apple-touch-icon` full-bleed for iPhone. The manifest's colors are the same blue, so Android's opening screen fits both themes.
+- Icons are the black figure of `app-icon.png` on white: `guard-192`/`guard-512` with rounded corners and a thin grey edge, so they show on a white page, `guard-maskable-512` full-bleed with the figure inside the central 80% that Android may crop to, `apple-touch-icon` full-bleed for iPhone. A changed picture gets a new file name in the manifest: Chrome compares the `icons` field, not the files, to offer installed apps the update. An iPhone keeps the icon it was added with.
+- The manifest's colors are white. Android paints its opening screen and the strip behind the phone's own bottom bar with them until the page shows.
 - `theme-color` paints the status bar in the header's color: `index.html` sets it before the first paint and `showTheme()` on a toggle.
 - On Android the installed app shares Chrome's storage. On iPhone it has its own, so it starts at the [username screen](STORAGE.md#username-screen) as a new device.
 
