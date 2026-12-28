@@ -5,6 +5,7 @@ import { WizardProvider } from '../features/schedule/WizardContext'
 import { ShortListWizardProvider } from '../features/short-list/ShortListWizardContext'
 import { syncFromCloud } from '../services/syncFromCloud'
 import { getUsername } from '../services/userStorage'
+import { offerIdentity } from '../services/installHandoff'
 import UsernameGate from './UsernameGate'
 import Layout from './Layout'
 import HomeScreen from './HomeScreen'
@@ -43,6 +44,7 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     if (hasUsername) {
+      offerIdentity()
       removeOldSharingKeys()
       void syncFromCloud()
     }

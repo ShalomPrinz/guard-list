@@ -5,6 +5,11 @@ import userEvent from '@testing-library/user-event'
 import UsernameGate from '@/app/UsernameGate'
 import { kvDeviceClaim } from '@/services/cloudStorage'
 import { restoreAtLogin } from '@/services/syncFromCloud'
+import {
+  forgetHandedIdentity,
+  isInstalledFromSafari,
+  takeIdentity,
+} from '@/services/installHandoff'
 
 vi.mock('@/services/cloudStorage', () => ({
   kvDeviceClaim: vi.fn(),
@@ -12,6 +17,12 @@ vi.mock('@/services/cloudStorage', () => ({
 
 vi.mock('@/services/syncFromCloud', () => ({
   restoreAtLogin: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@/services/installHandoff', () => ({
+  takeIdentity: vi.fn(),
+  isInstalledFromSafari: vi.fn(),
+  forgetHandedIdentity: vi.fn(),
 }))
 
 vi.mock('@/features/groups/storage/groups', () => ({
@@ -27,6 +38,9 @@ beforeEach(() => {
   localStorage.clear()
   vi.mocked(kvDeviceClaim).mockReset().mockResolvedValue('registered')
   vi.mocked(restoreAtLogin).mockClear()
+  vi.mocked(takeIdentity).mockReset().mockReturnValue(null)
+  vi.mocked(isInstalledFromSafari).mockReset().mockReturnValue(false)
+  vi.mocked(forgetHandedIdentity).mockReset()
 })
 
 const ERROR_MSG = 'שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^'
@@ -181,5 +195,67 @@ describe('UsernameGate — claiming a name', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('אין כרגע חיבור לשרת')
     await user.click(screen.getByRole('button', { name: 'כן, זה השם שלי' }))
     await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+  })
+})
+
+describe('UsernameGate — an app added from Safari', () => {
+  const HOW_TO_BRING_THE_NAME = /הוסף אותו שוב, והשם יעבור איתו/
+
+  beforeEach(() => {
+    vi.mocked(isInstalledFromSafari).mockReturnValue(true)
+    vi.mocked(takeIdentity).mockReturnValue('dana')
+  })
+
+  it('goes in by itself with the name Safari handed over, and restores the backup', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValue('connected')
+    const onConfirmed = vi.fn()
+    render(<UsernameGate onConfirmed={onConfirmed} />)
+    expect(screen.queryByPlaceholderText('שם משתמש')).toBeNull()
+
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+    expect(vi.mocked(kvDeviceClaim).mock.calls).toEqual([['dana', 'test-device-id', false]])
+    expect(localStorage.getItem('username')).toBe('dana')
+    expect(restoreAtLogin).toHaveBeenCalledOnce()
+    expect(forgetHandedIdentity).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the name filled in when the server gives no answer', async () => {
+    vi.mocked(kvDeviceClaim)
+      .mockRejectedValueOnce(new Error('no answer'))
+      .mockResolvedValue('connected')
+    const user = userEvent.setup()
+    const onConfirmed = vi.fn()
+    render(<UsernameGate onConfirmed={onConfirmed} />)
+    expect((await screen.findByRole('alert')).textContent).toContain('אין כרגע חיבור לשרת')
+    expect(screen.getByPlaceholderText<HTMLInputElement>('שם משתמש').value).toBe('dana')
+    expect(forgetHandedIdentity).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'כניסה' }))
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+  })
+
+  it('stays blocked when the name has moved to another phone', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValue('blocked')
+    const onConfirmed = vi.fn()
+    render(<UsernameGate onConfirmed={onConfirmed} />)
+    expect(await screen.findByRole('heading', { name: 'גישה נחסמה' })).toBeTruthy()
+    expect(screen.queryByText(HOW_TO_BRING_THE_NAME)).toBeNull()
+    expect(onConfirmed).not.toHaveBeenCalled()
+  })
+
+  it('tells an app that was handed no name how to bring it, and no other device', async () => {
+    vi.mocked(takeIdentity).mockReturnValue(null)
+    vi.mocked(kvDeviceClaim).mockResolvedValue('blocked')
+    const user = userEvent.setup()
+    const { unmount } = render(<UsernameGate onConfirmed={vi.fn()} />)
+    await user.type(screen.getByPlaceholderText('שם משתמש'), 'dana{Enter}')
+    expect(await screen.findByText(HOW_TO_BRING_THE_NAME)).toBeTruthy()
+    unmount()
+
+    vi.mocked(isInstalledFromSafari).mockReturnValue(false)
+    render(<UsernameGate onConfirmed={vi.fn()} />)
+    await user.type(screen.getByPlaceholderText('שם משתמש'), 'dana{Enter}')
+    await screen.findByRole('heading', { name: 'גישה נחסמה' })
+    expect(screen.queryByText(HOW_TO_BRING_THE_NAME)).toBeNull()
   })
 })

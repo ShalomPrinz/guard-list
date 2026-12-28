@@ -52,6 +52,49 @@ test.describe('username gate', () => {
     await third.close()
   })
 
+  test('an app added from Safari opens with its username and lists, and no other phone does', async ({
+    browser,
+    kv,
+  }) => {
+    /** What tells Safari's tab from an app on the iPhone's Home Screen. */
+    const iPhone = async (standalone: boolean) => {
+      const context = await browser.newContext()
+      await context.addInitScript(
+        (value) => Object.defineProperty(navigator, 'standalone', { value }),
+        standalone,
+      )
+      return context
+    }
+    const name = `דנה ${uniqueName()}`
+    const safari = await iPhone(false)
+    const tab = await safari.newPage()
+    await tab.goto('/')
+    await tab.getByPlaceholder('שם משתמש').fill(name)
+    await tab.getByRole('button', { name: 'כניסה' }).click()
+    await expect(tab.getByText('ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה')).toBeVisible()
+    await kv.put(`${name}:groups:g1`, group('מחלקה 1', ['אורי'], 'g1'))
+
+    // As iOS does: the app gets a copy of the cookies and nothing else.
+    const installed = await iPhone(true)
+    await installed.addCookies(await safari.cookies())
+    const app = await installed.newPage()
+    await app.goto('/')
+    await expect(app.getByText('מחלקה 1')).toBeVisible()
+    expect(await installed.cookies()).toEqual([])
+    await app.reload()
+    await expect(app.getByText('מחלקה 1')).toBeVisible()
+
+    const stranger = await iPhone(true)
+    const other = await stranger.newPage()
+    await other.goto('/')
+    await other.getByPlaceholder('שם משתמש').fill(name)
+    await other.getByRole('button', { name: 'כניסה' }).click()
+    await expect(other.getByRole('heading', { name: 'גישה נחסמה' })).toBeVisible()
+    await expect(other.getByText(/הוסף אותו שוב, והשם יעבור איתו/)).toBeVisible()
+
+    for (const context of [safari, installed, stranger]) await context.close()
+  })
+
   test('with no answer from the server the gate says so and lets them try again', async ({
     page,
   }) => {
