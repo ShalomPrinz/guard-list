@@ -255,7 +255,8 @@ describe('Reopening a saved list', () => {
     })
     renderApp('/schedule/old/result')
 
-    await user.click(screen.getByRole('button', { name: /להחליף מישהו\? · יש אחד לא משובץ/ }))
+    await user.click(screen.getByText('חזרה לעריכה'))
+    await user.click(screen.getByText('חזרה'))
     expect(rowHours()).toEqual(['20:00', '20:45', '22:15', '20:00'])
     expect(screen.getByText('זמן שמירה לכל לוחם: 45 עד 90 דקות')).toBeTruthy()
     await user.click(screen.getByText('הבא'))

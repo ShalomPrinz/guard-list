@@ -56,9 +56,6 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
   return keepSavedShifts(session, schedule.stations)
 }
 
-const EDIT = '/schedule/new/step4'
-const SWAP = '/schedule/new/step3'
-
 export default function ResultScreen() {
   const { scheduleId } = useParams<{ scheduleId: string }>()
   const navigate = useNavigate()
@@ -72,8 +69,7 @@ export default function ResultScreen() {
   const [showUniteModal, setShowUniteModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
-  // The step waiting for the user to give up a hand-edited text
-  const [guardedPath, setGuardedPath] = useState<string | null>(null)
+  const [showBackGuardModal, setShowBackGuardModal] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -114,12 +110,16 @@ export default function ResultScreen() {
     updateScheduleCustomText(schedule.id, undefined)
   }
 
-  function openWizard(path: string) {
-    if (schedule?.customWhatsAppText) setGuardedPath(path)
-    else enterWizard(path)
+  function handleBack() {
+    if (!schedule) return
+    if (schedule.customWhatsAppText) {
+      setShowBackGuardModal(true)
+      return
+    }
+    doBack()
   }
 
-  function enterWizard(path: string) {
+  function doBack() {
     if (!schedule) return
     // A session left over from another list would open, and overwrite, that list instead
     if (schedule.createdFromShortList) {
@@ -134,7 +134,7 @@ export default function ResultScreen() {
       if (session?.createdScheduleId !== schedule.id) {
         initSession(buildSessionFromSchedule(schedule))
       }
-      navigate(path)
+      navigate('/schedule/new/step4')
     }
   }
 
@@ -178,7 +178,7 @@ export default function ResultScreen() {
           <Button
             variant="ghost"
             icon={ChevronRight}
-            onClick={() => openWizard(EDIT)}
+            onClick={handleBack}
             className="-me-2 !text-accent-text"
           >
             חזרה לעריכה
@@ -186,11 +186,11 @@ export default function ResultScreen() {
         </div>
       </div>
 
+      {/* Opens nothing: the page for swapping a warrior doesn't exist yet */}
       {unassigned > 0 && (
         <Button
           variant="ghost"
           iconEnd={ChevronLeft}
-          onClick={() => openWizard(SWAP)}
           className="-ms-2 mb-1 self-start !px-2 !text-accent-text"
         >
           להחליף מישהו? · {unassigned === 1 ? 'יש אחד לא משובץ' : `יש ${unassigned} לא משובצים`}
@@ -268,8 +268,8 @@ export default function ResultScreen() {
       )}
 
       {/* Back guard modal — shown when custom text exists */}
-      {guardedPath && (
-        <Modal onClose={() => setGuardedPath(null)} title="עריכת רשימה שנערכה ידנית">
+      {showBackGuardModal && (
+        <Modal onClose={() => setShowBackGuardModal(false)} title="עריכת רשימה שנערכה ידנית">
           <p className="mb-5 text-base text-fg-muted">
             ערכת את הרשימה ידנית ולא ניתן להשתמש בגרסה זו לעריכת הרשימה. מה אתה מעדיף?
           </p>
@@ -278,7 +278,7 @@ export default function ResultScreen() {
               variant="secondary"
               fullWidth
               className="py-2"
-              onClick={() => setGuardedPath(null)}
+              onClick={() => setShowBackGuardModal(false)}
             >
               אני רוצה להישאר עם הטקסט שערכתי
             </Button>
@@ -288,8 +288,8 @@ export default function ResultScreen() {
               className="py-2"
               onClick={() => {
                 updateScheduleCustomText(schedule.id, undefined)
-                setGuardedPath(null)
-                enterWizard(guardedPath)
+                setShowBackGuardModal(false)
+                doBack()
               }}
             >
               מעדיף למחוק את השינויים שלי ולערוך את הרשימה
