@@ -84,12 +84,13 @@ Heights use `dvh`, and the viewport's `interactive-widget=resizes-content` shrin
 
 ## Motion
 
-Motion shows that something happened: quick, not instant, and never on a screen that is only being read. The rest stays subtle: color and a 0.98 press scale on buttons, the 0.18s `animate-fadein` (opacity only) on screens and modals, the progress bar's width.
+Motion shows that something happened: quick, not instant, and never on a screen that is only being read. The rest stays subtle: color and a 0.98 press scale on buttons (hover styles are for a mouse only, `hoverOnlyWhenSupported`, as a phone keeps them on the last button tapped), the 0.18s `animate-fadein` (opacity only) on screens and modals, the progress bar's width.
 
 - **A deleted row** (`exit` on `ListRow`, timed in `useRowMotion`) turns red and holds still for a moment, slides out to the left and closes up, about half a second in all. The item is deleted at once; `useLeavingItems` only keeps its row in place, untappable, until it has left. Where another row takes the same spot, as in "לוח השמירה האחרון", the spot keeps its height and the next row rises into it with a blue tint, so two lists with the same name still read as two.
 - **A shuffle** (`useShuffleMotion` in Step 3) moves each row from its old place to the new one in 0.45s. Every row also sways sideways on the way, so a shuffle that lands on the same order still shows. Starting a drag ends it.
 - **A name draw** (`useDrawMotion`) drops the names into their rows one after another, half a second in all; a larger number drops in only the added ones.
 - **A created list** (`playGlow` in `src/shared/ui/glow.ts`, called by Step 4's create button) opens with a glow: light turns round the screen's edges while a soft wave falls from top to bottom, 1.5s in all. It is white in dark mode and a faint light blue in light mode, where white wouldn't show. It is an overlay outside React that takes no taps and removes itself, and only the tap starts it, so opening an old list, a reload or coming back never plays it.
+- **A tapped bar button** (`showPress` in `src/shared/ui/press.ts`) turns a shade darker, or lighter in dark mode, and fades back over 0.3s. When the tap also changes the screen, a copy of the button fades where it was. Only that button moves: the bar lives in the body, outside the screen's fade-in, which would blink every button on each step.
 
 - **A tap whose result may look the same** (another random quote that lands on the same one) gives what it acted on a short blue glow, `flash()`.
 
