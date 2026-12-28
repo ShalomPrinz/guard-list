@@ -68,6 +68,7 @@ Height follows the content, never a blanket rule:
 - **A page** fills the screen: a page with a main action keeps it in the `BottomBar`, a list or form starts at the top, an empty page centres its `EmptyState`. Cards and fields keep their natural size, except a text box for a whole message, which grows up to a limit.
 - **`Modal` `full`**: long writing, or a list that grows (the citation form, the guest inbox). Covers a phone; a tall card from `sm` up.
 - **`Modal` `sheet`**: a few controls or choices (station timing, the backup menu, the unite choice, sharing citations). Rises from the bottom, in thumb reach, only as tall as its content; a centred card from `sm` up.
+- **A held panel** (`SwapChooser`): choices paired with something on the page, so the page has to stay usable. `sticky` at the bottom in place of the bar, capped at 30% of the screen and scrolling inside.
 - **`Modal` `dialog`** (default): one question or one field (`ConfirmDialog`, a new group). Small, in the upper part of the screen so the keyboard never covers it.
 
 Heights use `dvh`, and the viewport's `interactive-widget=resizes-content` shrinks them with the on-screen keyboard on Android, so bars and footers stay above it.

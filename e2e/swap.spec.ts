@@ -78,3 +78,46 @@ test('with no one left out, a warrior is taken off and his station moves up a sl
   await page.getByRole('button', { name: 'סיום', exact: true }).click()
   expect(await whatsAppText(page)).toBe(NIGHT_TEXT.replace('22:00 אבי\n00:00 בני', '22:00 בני'))
 })
+
+test('a chosen pair swaps, and undo puts the list and its backup back', async ({
+  page,
+  user,
+  kv,
+}) => {
+  const night = nightSchedule('g1')
+  const many = [0, 1, 2].map((i) => ({ ...night.stations[0], stationName: `עמדה ${i + 1}` }))
+  const long = many.map((st, i) => ({
+    ...st,
+    participants: [0, 1, 2, 3].map((j) => ({
+      ...st.participants[0],
+      name: `לוחם ${i * 4 + j + 1}`,
+    })),
+  }))
+  const placed = long.flatMap((st) => st.participants.map((p) => p.name))
+  await seed(page, {
+    groups: [group('מחלקה א', [...placed, 'הדס', 'נועם'], 'g1')],
+    schedules: [{ ...night, stations: long }],
+  })
+  const savedLast = async () => {
+    const saved = await kv.get<Schedule>(`${user}:schedules:g1:s-night`)
+    return saved?.stations[2].participants[3].name
+  }
+  const undo = page.getByRole('button', { name: 'בטל את השינוי האחרון' })
+  await page.goto('/schedule/s-night/swap')
+  await expect(undo).toBeDisabled()
+
+  // The available names stay in reach while the list scrolls to its last warrior.
+  await page.getByRole('button', { name: 'בחירת חילוף', exact: true }).click()
+  const chooser = page.getByRole('region', { name: 'בחירת חילוף' })
+  await chooser.getByRole('button', { name: 'נועם', exact: true }).click()
+  await page.getByRole('button', { name: /לוחם 12$/ }).click()
+  await expect(chooser).toBeHidden()
+  await expect(page.getByRole('button', { name: 'החלף את נועם', exact: true })).toBeInViewport()
+  await expect.poll(savedLast).toBe('נועם')
+
+  await expect(undo).toBeInViewport()
+  await undo.click()
+  await expect(page.getByRole('button', { name: 'החלף את לוחם 12', exact: true })).toBeInViewport()
+  await expect(undo).toBeDisabled()
+  await expect.poll(savedLast).toBe('לוחם 12')
+})

@@ -149,6 +149,53 @@ describe('SwapScreen', () => {
     expect(names()).toEqual([['Ron', 'Bob'], ['Dana']])
   })
 
+  it('swaps a chosen pair, picked in either order', async () => {
+    const user = userEvent.setup()
+    seed('Ron', 'Tal')
+    renderSwap()
+    await user.click(button('בחירת חילוף'))
+    await user.click(button(/Bob/))
+    expect(button(/Bob/).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('מי נכנס במקום Bob?')).toBeTruthy()
+    await user.click(button('Tal'))
+    expect(getScheduleById('sched1')!.stations[0].participants[1]).toEqual(
+      slot('Tal', '21:00', '22:00'),
+    )
+
+    // Bob was swapped out here, so only a choice can bring him back
+    await user.click(button('בחירת חילוף'))
+    await user.click(button('Bob'))
+    expect(screen.getByText('במקום מי נכנס Bob?')).toBeTruthy()
+    await user.click(button(/Dana/))
+    expect(names()).toEqual([['Alice', 'Tal'], ['Bob']])
+  })
+
+  it('clears a pick on a second tap, and closes without swapping', async () => {
+    const user = userEvent.setup()
+    seed('Ron')
+    renderSwap()
+    await user.click(button('בחירת חילוף'))
+    await user.click(button(/Bob/))
+    await user.click(button(/Bob/))
+    await user.click(button('Ron'))
+    await user.click(button('Ron'))
+    await user.click(button(/Alice/))
+    expect(names()).toEqual([['Alice', 'Bob'], ['Dana']])
+    await user.click(button('סגור'))
+    expect(button('החלף את Alice')).toBeTruthy()
+    expect(names()).toEqual([['Alice', 'Bob'], ['Dana']])
+  })
+
+  it('says so when there is no one to choose', async () => {
+    const user = userEvent.setup()
+    seed()
+    renderSwap()
+    await user.click(button('בחירת חילוף'))
+    const dialog = screen.getByRole('dialog', { name: 'אין מי שיחליף' })
+    await user.click(within(dialog).getByRole('button', { name: 'סגירה' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('goes back to the result with סיום', async () => {
     const user = userEvent.setup()
     seed()
