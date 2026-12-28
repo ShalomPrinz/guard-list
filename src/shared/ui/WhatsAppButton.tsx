@@ -12,9 +12,6 @@ import Button, { type ButtonSize } from './Button'
 import Modal from './Modal'
 import { cn } from './cn'
 
-// The sheet rises under the finger, whose leftover hover would make one choice look picked already.
-const choiceClass = '[@media(hover:none)]:[&:not(:active)]:bg-surface'
-
 interface Props {
   text: string
   size?: ButtonSize
@@ -58,7 +55,6 @@ export default function WhatsAppButton({ text, size, disabled, className }: Prop
                 size="lg"
                 icon={User}
                 fullWidth
-                className={choiceClass}
                 autoFocus
                 onClick={() => sendFrom('personal')}
               >
@@ -69,7 +65,6 @@ export default function WhatsAppButton({ text, size, disabled, className }: Prop
                 size="lg"
                 icon={Briefcase}
                 fullWidth
-                className={choiceClass}
                 onClick={() => sendFrom('business')}
               >
                 וואצאפ עסקי

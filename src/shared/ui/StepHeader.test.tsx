@@ -22,16 +22,17 @@ describe('StepHeader', () => {
 })
 
 describe('BottomBar', () => {
-  it('renders its actions in a fixed bar after a spacer', () => {
+  it('renders its actions in a fixed bar outside the screen, which keeps a spacer', () => {
     const { container } = render(
       <BottomBar>
         <button>הבא</button>
       </BottomBar>,
     )
-    const [spacer, bar] = Array.from(container.children) as HTMLElement[]
-    expect(spacer.getAttribute('aria-hidden')).toBe('true')
-    expect(bar.className).toContain('fixed')
-    expect(screen.getByRole('button', { name: 'הבא' })).toBeTruthy()
+    expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+    // In the body, so the fade-in of the screen around it leaves its buttons still.
+    const bar = screen.getByRole('button', { name: 'הבא' }).closest('[data-bottom-bar]')
+    expect(bar?.className).toContain('fixed')
+    expect(bar?.parentElement).toBe(document.body)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
