@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, seed, group } from './fixtures'
 import { schedule } from './helpers/home'
-import { nameButtons, toStep4 } from './helpers/wizard'
+import { back, toStep4 } from './helpers/wizard'
 
 // A headless browser has no on-screen keyboard, so a spec shrinks what a keyboard would: the whole
 // page (Chrome and Firefox on Android) or only `visualViewport` (iOS Safari, some in-app browsers).
@@ -119,8 +119,9 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await review(page)
     return page.getByRole('textbox').first()
   },
-  'review, station duration': async (page) => {
+  'order, station duration': async (page) => {
     await review(page)
+    await back(page)
     await page
       .getByRole('button', { name: /הגדרות תזמון/ })
       .last()
@@ -128,20 +129,6 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('button', { name: 'זמן קבוע לכל לוחם' }).click()
     return sheet.getByLabel('משך קבוע לכל לוחם (דקות)')
-  },
-  'review, rename in place': async (page) => {
-    await review(page)
-    await nameButtons(page, names).last().click()
-    return page.locator('input:focus')
-  },
-  'review, duration in place': async (page) => {
-    await review(page)
-    await page.getByTitle('ערוך משך').last().click()
-    return page.locator('input:focus')
-  },
-  'review, add participant': async (page) => {
-    await review(page)
-    return page.getByLabel('הוסף משתתף').last()
   },
   'review, quote': async (page) => {
     await review(page)
@@ -227,9 +214,7 @@ const openedByTap = [
   'step 1, custom station count',
   'step 2, fixed duration',
   'step 2, number of warriors',
-  'review, station duration',
-  'review, rename in place',
-  'review, duration in place',
+  'order, station duration',
   'result, round name in place',
   'result, WhatsApp text',
   'new group, name',
@@ -251,7 +236,7 @@ test.describe('a tap that opens a field puts the cursor in it', () => {
       'result, WhatsApp text',
       'group, last member in place',
       'citation form, text of an existing one',
-      'review, station duration',
+      'order, station duration',
     ]
     for (const name of filled) {
       const field = await fields[name](page)

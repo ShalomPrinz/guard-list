@@ -5,12 +5,11 @@ import {
   back,
   drag,
   expectStep,
-  nameButtons,
   namesText,
   next,
   setTime,
+  startHours,
   startWizard,
-  timeRanges,
   whatsAppText,
 } from './helpers/wizard'
 
@@ -220,28 +219,22 @@ test('a list cut at its hour keeps its short last shift when reordered and reope
   await setTime(page, 1, '23:30')
   await expect(page.getByText("האחרון שומר 30 דק'")).toBeVisible()
   await next(page)
-  await placed(page, 4)
-  await expect(page.getByText('זמן שמירה לכל לוחם: 60 דקות (האחרון 30)')).toBeVisible()
-  await next(page)
-  await expectStep(page, 4)
-  const rows = nameButtons(page, five)
-  const order = await rows.allTextContents()
-  await drag(
-    page,
-    page.getByRole('button', { name: 'גרור לסידור מחדש' }).last(),
-    page.getByRole('button', { name: 'גרור לסידור מחדש' }).first(),
-  )
-  const expected = ['20:00–21:00', '21:00–22:00', '22:00–23:00', '23:00–23:30']
-  await expect(timeRanges(page)).toHaveText(expected)
-  await expect(rows).toHaveText([order[3], ...order.slice(0, 3)])
-  await button(page, 'צור לוח שמירה').click()
-  await expect(page).toHaveURL(/\/result$/)
+  const order = await placed(page, 4)
+  const handles = button(page, 'גרור')
+  await drag(page, handles.last(), handles.first())
+  const expected = ['20:00', '21:00', '22:00', '23:00']
+  const minutes = page.getByText('זמן שמירה לכל לוחם: 60 דקות (האחרון 30)', { exact: true })
+  await expect(startHours(page)).toHaveText(expected)
+  await expect(minutes).toBeVisible()
+  expect(await placed(page, 4)).toEqual([order[3], ...order.slice(0, 3)])
+  await create(page)
 
   // A reload drops the session, so the list itself must hold its times.
   await page.reload()
   await button(page, 'חזרה לעריכה').click()
-  await expect(timeRanges(page)).toHaveText(expected)
   await back(page)
+  await expect(startHours(page)).toHaveText(expected)
+  await expect(minutes).toBeVisible()
   await back(page)
   await expect(limitSwitch(page)).toBeChecked()
   await expect(page.getByPlaceholder('למשל: 90')).toHaveValue('60')
@@ -324,8 +317,8 @@ test('a round saved with an hour but no times keeps its shifts and board', async
   })
   await page.goto('/schedule/old/result')
   await button(page, 'חזרה לעריכה').click()
-  await expect(timeRanges(page)).toHaveText(['22:00–22:30', '22:30–23:00'])
   await back(page)
+  await expect(startHours(page)).toHaveText(['22:00', '22:30'])
   await back(page)
   await expect(limitSwitch(page)).not.toBeChecked()
   await next(page)

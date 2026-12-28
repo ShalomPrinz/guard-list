@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
 import { useWizard } from '../WizardContext'
 import {
   buildReviewSchedule,
-  durationSettings,
+  buildReviewStations,
   resolveCitation,
   toScheduleStations,
-  toWizardStations,
 } from '../logic/review'
 import { groupAvailabilityError } from '../logic/stationForms'
-import { useReviewStations, reviewCollisionDetection } from '../hooks/useReviewStations'
 import { useReviewCitation } from '../hooks/useReviewCitation'
 import { upsertSchedule } from '../storage/schedules'
 import { recordScheduleShifts } from '../../statistics/storage/statistics'
@@ -25,18 +22,15 @@ import Button from '../../../shared/ui/Button'
 import Field from '../../../shared/ui/Field'
 import { playGlow } from '../../../shared/ui/glow'
 import Screen from '../../../shared/ui/Screen'
-import ReviewStationCard from '../components/ReviewStationCard'
 import ReviewCitationSection from '../components/ReviewCitationSection'
 
 const defaultName = 'רשימת שמירה'
 
 export default function Step4_Review() {
   const navigate = useNavigate()
-  const { session, updateSession, updateStations } = useWizard()
+  const { session, updateSession } = useWizard()
 
   const [error, setError] = useState('')
-  const review = useReviewStations(session, updateSession, updateStations, setError)
-  const { stations } = review
   const group = useGroup(session?.groupId)
   const groupMembers = group?.members ?? []
   const citation = useReviewCitation(session, groupMembers)
@@ -53,9 +47,7 @@ export default function Step4_Review() {
 
   // Step 4 unmounts on Back and while the quote collection is open, so its edits go to the session first.
   function saveDraft() {
-    if (!session) return
-    updateSession({ scheduleName, ...citation.sessionDraft(), ...durationSettings(stations) })
-    updateStations(toWizardStations(session.stations, stations))
+    updateSession({ scheduleName, ...citation.sessionDraft() })
   }
 
   function handleBack() {
@@ -73,8 +65,7 @@ export default function Step4_Review() {
       return
     }
 
-    const hasParticipants = stations.some((st) => st.items.length > 0)
-    if (!hasParticipants) {
+    if (session.stations.every((st) => st.participants.length === 0)) {
       setError('יש להוסיף לפחות משתתף אחד')
       return
     }
@@ -92,7 +83,7 @@ export default function Step4_Review() {
       name,
       createdAt: new Date().toISOString(),
       session,
-      stations: toScheduleStations(stations),
+      stations: toScheduleStations(buildReviewStations(session)),
       quote: resolved.quote,
       quoteAuthor: resolved.quoteAuthor,
     })
@@ -123,13 +114,11 @@ export default function Step4_Review() {
     updateSession({
       scheduleName: name,
       createdScheduleId: scheduleId,
-      stations: toWizardStations(session.stations, stations),
       quote: resolved.quote,
       quoteAuthor: resolved.quoteAuthor,
       quoteMemberId: citationMode === 'manual' ? citation.manualLinkedMemberId : undefined,
       citationMode,
       citationId: resolved.citationId,
-      ...durationSettings(stations),
     })
 
     navigate(`/schedule/${scheduleId}/result`)
@@ -137,13 +126,8 @@ export default function Step4_Review() {
   }
 
   return (
-    <Screen className="touch-pan-y">
-      <StepHeader
-        step={4}
-        total={4}
-        title="סקירה ועריכה"
-        subtitle="הקש על שם או על מספר הדקות כדי לשנות"
-      />
+    <Screen>
+      <StepHeader step={4} total={4} title="שם וציטוט" />
 
       <Field
         label="שם לוח השמירה"
@@ -152,31 +136,6 @@ export default function Step4_Review() {
         placeholder={defaultName}
         className="mb-5"
       />
-
-      {/* Stations */}
-      <DndContext
-        sensors={review.sensors}
-        collisionDetection={reviewCollisionDetection}
-        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-        onDragStart={review.handleDragStart}
-        onDragOver={review.handleDragOver}
-        onDragEnd={review.handleDragEnd}
-        onDragCancel={review.handleDragCancel}
-      >
-        <div className="mb-6 flex flex-col gap-4">
-          {stations.map((st) => (
-            <ReviewStationCard
-              key={st.stationConfigId}
-              station={st}
-              round={{ date: session.date, startTime: session.timeConfig.startTime }}
-              onRename={review.handleRename}
-              onDurationChange={review.handleDurationChange}
-              onAdd={review.handleAdd}
-              onTimingConfigChange={review.handleTimingConfigChange}
-            />
-          ))}
-        </div>
-      </DndContext>
 
       <ReviewCitationSection
         citation={citation}

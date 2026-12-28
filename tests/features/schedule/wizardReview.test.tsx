@@ -1,9 +1,9 @@
 /**
- * E2E tests for Step4_Review — schedule preview, editing, and creation.
- * Navigates through Steps 1–3 first to establish wizard session state.
+ * Flow tests for Step4_Review — the list's name and creating it — and for a station's timing modal in
+ * Step3_Order, whose hours the created list must hold.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { WizardProvider } from '@/features/schedule/WizardContext'
@@ -13,7 +13,7 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
-import { getSchedules } from '@/features/schedule/storage/schedules'
+import { getSchedules, upsertSchedule } from '@/features/schedule/storage/schedules'
 import { formatDate, localToday } from '@/shared/logic/formatting'
 import { addDaysToDate } from '@/features/schedule/logic/generateSchedule'
 import type { Group } from '@/shared/types'
@@ -34,10 +34,10 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
   }
 }
 
-function renderApp() {
+function renderApp(path = '/schedule/new/step1') {
   return render(
     <WizardProvider>
-      <MemoryRouter initialEntries={['/schedule/new/step1']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/schedule/new/step1" element={<Step1_Stations />} />
           <Route path="/schedule/new/step2" element={<Step2_Time />} />
@@ -50,17 +50,39 @@ function renderApp() {
   )
 }
 
-async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
-  // Step 1 → 2
+async function navigateToStep3(user: ReturnType<typeof userEvent.setup>, startHour?: string) {
   await user.click(screen.getByText('הבא'))
-  // Step 2 → 3: select fixed-duration mode, enter duration
   await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
   await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
+  if (startHour) await typeHour(user, 0, startHour)
   await user.click(screen.getByText('הבא'))
-  // Step 3 → 4
-  await user.click(screen.getByText('הבא'))
-  expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+  expect(screen.getByText('סדר שומרים')).toBeTruthy()
 }
+
+async function navigateToStep4(user: ReturnType<typeof userEvent.setup>) {
+  await navigateToStep3(user)
+  await user.click(screen.getByText('הבא'))
+  expect(screen.getByText('שם וציטוט')).toBeTruthy()
+}
+
+/** Types an hour into the `index`-th desktop time picker. */
+async function typeHour(user: ReturnType<typeof userEvent.setup>, index: number, hour: string) {
+  const input = screen.getAllByRole('textbox', { name: 'שעות' })[index]
+  await user.clear(input)
+  await user.type(input, hour)
+}
+
+async function openTiming(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /הגדרות תזמון עמדה/ }))
+  return screen.findByRole('dialog')
+}
+
+async function saveTiming(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'שמור' }))
+}
+
+/** Every start hour on Step 3's rows, in order. */
+const rowHours = () => screen.getAllByText(/^\d{2}:\d{2}$/).map((el) => el.textContent)
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
@@ -70,52 +92,18 @@ afterEach(() => {
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
-describe('Step4_Review — schedule preview', () => {
-  it('shows computed start time for first participant (20:00)', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    // First participant starts at 20:00 (default start time)
-    expect(screen.getByText(/20:00/)).toBeTruthy()
-  })
-
-  it('shows all participant names in the review', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    expect(screen.getByText('Alice')).toBeTruthy()
-    expect(screen.getByText('Bob')).toBeTruthy()
-    expect(screen.getByText('Charlie')).toBeTruthy()
-  })
-
-  it('shows step 4 of 4 indicator', async () => {
+describe('Step4_Review', () => {
+  it('asks for the name and the quote, without the guards again', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     renderApp()
     await navigateToStep4(user)
 
     expect(screen.getByText('שלב 4 מתוך 4')).toBeTruthy()
-  })
-})
-
-describe('Step4_Review — add participant', () => {
-  it('adds a new participant to the station', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const addInput = screen.getByPlaceholderText('הוסף משתתף...')
-    await user.type(addInput, 'Dana')
-    await user.click(screen.getByRole('button', { name: 'הוסף' }))
-
-    await waitFor(() => {
-      expect(screen.getByText('Dana')).toBeTruthy()
-    })
+    expect(screen.getByLabelText('שם לוח השמירה')).toBeTruthy()
+    expect(screen.getByText('ציטוט')).toBeTruthy()
+    expect(screen.queryByText('Alice')).toBeNull()
+    expect(screen.queryByRole('button', { name: /תזמון/ })).toBeNull()
   })
 })
 
@@ -149,198 +137,131 @@ describe('Step4_Review — schedule creation', () => {
   })
 })
 
-describe('Step4_Review — back button ordering persistence', () => {
-  it('saves current participant ordering to session when clicking back', async () => {
+describe('Step3_Order — station timing', () => {
+  it('opens with the station hours, and ביטול drops the draft', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
     renderApp()
-    await navigateToStep4(user)
+    await navigateToStep3(user)
 
-    // Confirm Step4 is shown with all participants
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
-    expect(screen.getByText('Alice')).toBeTruthy()
-    expect(screen.getByText('Bob')).toBeTruthy()
-    expect(screen.getByText('Charlie')).toBeTruthy()
+    const dialog = await openTiming(user)
+    expect(within(dialog).getByText('שעת התחלה')).toBeTruthy()
+    expect(within(dialog).getByText('שעת סיום')).toBeTruthy()
+    expect(within(dialog).getByText('עיגול משמרת')).toBeTruthy()
+    // 20:00 to 23:00 is one day, so no dates
+    expect(within(dialog).queryByText(formatDate(localToday()))).toBeNull()
 
-    // Click back button — should navigate to Step3 and persist ordering
-    await user.click(screen.getByText('חזרה'))
+    await typeHour(user, 0, '22')
+    await user.click(screen.getByRole('button', { name: 'ביטול' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(rowHours()).toEqual(['20:00', '21:00', '22:00'])
+  })
 
-    // Step3 should now be shown
-    await waitFor(() => {
-      expect(screen.getByText('סדר שומרים')).toBeTruthy()
-    })
+  it('shows both dates when the station crosses midnight', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep3(user, '23')
 
-    // Navigate forward again to Step4 — participants should still be present
+    const dialog = await openTiming(user)
+    const today = localToday()
+    expect(within(dialog).getByText(formatDate(today))).toBeTruthy()
+    expect(within(dialog).getByText(formatDate(addDaysToDate(today, 1)))).toBeTruthy()
+  })
+
+  it('a new end hour re-times the rows, stays through Back and Next, and is in the list', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep3(user)
+
+    await openTiming(user)
+    await typeHour(user, 1, '21')
+    await saveTiming(user)
+    expect(rowHours()).toEqual(['20:00', '20:20', '20:40'])
+    expect(screen.getByText('זמן שמירה לכל לוחם: 20 דקות')).toBeTruthy()
+
     await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('חזרה'))
+    expect(rowHours()).toEqual(['20:00', '20:20', '20:40'])
+    await user.click(screen.getByText('חזרה'))
+    await user.click(screen.getByText('הבא'))
+    expect(rowHours()).toEqual(['20:00', '20:20', '20:40'])
 
-    await waitFor(() => {
-      expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
-      expect(screen.getByText('Alice')).toBeTruthy()
-      expect(screen.getByText('Bob')).toBeTruthy()
-      expect(screen.getByText('Charlie')).toBeTruthy()
-    })
+    // One less in the station splits the same hour again
+    await user.click(screen.getAllByLabelText('הסר')[0])
+    expect(rowHours()).toEqual(['20:00', '20:30'])
+    await user.click(screen.getByText('הבא'))
+    await user.click(screen.getByText('צור לוח שמירה'))
+    await waitFor(() => expect(getSchedules()).toHaveLength(1))
+    const { participants } = getSchedules()[0].stations[0]
+    expect(participants.map((p) => p.startTime)).toEqual(['20:00', '20:30'])
+    expect(participants[1].endTime).toBe('21:00')
+  })
+
+  it("gives way to new times from Step 2, which replace the station's own end", async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp()
+    await navigateToStep3(user)
+    await openTiming(user)
+    await typeHour(user, 1, '21')
+    await saveTiming(user)
+
+    await user.click(screen.getByText('חזרה'))
+    await typeHour(user, 0, '14')
+    await user.click(screen.getByText('הבא'))
+    expect(rowHours()).toEqual(['14:00', '15:00', '16:00'])
   })
 })
 
-describe('Step4_Review — timing config modal', () => {
-  it('shows a gear button for each station', async () => {
+describe('Reopening a saved list', () => {
+  it('keeps shifts of different lengths and names no longer in the group', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    // Each station should have a gear button for timing config
-    const gearButtons = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })
-    expect(gearButtons.length).toBeGreaterThanOrEqual(1)
-  })
-
-  it('opens timing modal when gear button is clicked', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-
-    expect(screen.getByText(/הגדרות תזמון —/)).toBeTruthy()
-    expect(screen.getByText('שעת התחלה')).toBeTruthy()
-    expect(screen.getByText('שעת סיום')).toBeTruthy()
-    expect(screen.getByText('עיגול משמרת')).toBeTruthy()
-  })
-
-  it('closes timing modal on ביטול', async () => {
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-
-    const cancelButton = screen.getByRole('button', { name: 'ביטול' })
-    await user.click(cancelButton)
-
-    expect(screen.queryByText(/הגדרות תזמון —/)).toBeNull()
-  })
-
-  it('does not show date labels when schedule stays on the same day', async () => {
-    // Default start 20:00, 3 participants × 60 min → ends at 23:00 (same day)
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-
-    const today = localToday()
-    expect(screen.queryByText(formatDate(today))).toBeNull()
-  })
-
-  it('shows date labels next to both time pickers when schedule crosses midnight', async () => {
-    // Start 23:00, 3 participants × 60 min → participants at 23:00, 00:00, 01:00 (crosses midnight)
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-
-    // Step 1 → 2
-    await user.click(screen.getByText('הבא'))
-    // Step 2: fixed duration 60 min, change start time to 23:00
-    await user.click(screen.getByRole('button', { name: 'זמן קבוע לכל לוחם' }))
-    await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
-    const hoursInput = screen.getAllByLabelText('שעות')[0]
-    await user.clear(hoursInput)
-    await user.type(hoursInput, '23')
-    await user.click(screen.getByText('הבא'))
-    // Step 3 → 4
-    await user.click(screen.getByText('הבא'))
-
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-
-    const today = localToday()
-    const tomorrow = addDaysToDate(today, 1)
-    expect(screen.getByText(formatDate(today))).toBeTruthy()
-    expect(screen.getByText(formatDate(tomorrow))).toBeTruthy()
-  })
-
-  it('persists per-station start time after editing in constant duration mode', async () => {
-    // Test: set constant duration mode (60 min), change start time, verify it persists through back/forward
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    // Confirm initial state: participants start at 20:00
-    expect(screen.getByText(/20:00/)).toBeTruthy()
-
-    // Open timing modal and change start time to 22:00
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-    await waitFor(() => expect(screen.getByText(/הגדרות תזמון —/)).toBeTruthy())
-
-    // Change start time from 20:00 to 22:00
-    const timeInputs = screen.getAllByRole('textbox', { name: 'שעות' })
-    const startHourInput = timeInputs[0]
-    await user.clear(startHourInput)
-    await user.type(startHourInput, '22')
-
-    // Save the timing config
-    await user.click(screen.getByRole('button', { name: 'שמור' }))
-
-    // Verify the start time changed to 22:00
-    await waitFor(() => {
-      expect(screen.getByText(/22:00/)).toBeTruthy()
+    const shift = (name: string, startTime: string, endTime: string, durationMinutes: number) => ({
+      name,
+      startTime,
+      endTime,
+      date: '2026-01-15',
+      durationMinutes,
     })
-
-    // Navigate back to Step3
-    await user.click(screen.getByText('חזרה'))
-    await waitFor(() => expect(screen.getByText('סדר שומרים')).toBeTruthy())
-
-    // Navigate forward to Step4 again
-    await user.click(screen.getByText('הבא'))
-    await waitFor(() => expect(screen.getByText('סקירה ועריכה')).toBeTruthy())
-
-    // Verify the start time is still 22:00 (persisted through navigation)
-    expect(screen.getByText(/22:00/)).toBeTruthy()
-  })
-
-  it('persists per-station start time to wizard context when creating schedule', async () => {
-    // Test: verify that the start time set in the modal is included in the created schedule
-    const user = userEvent.setup()
-    upsertGroup(makeGroup())
-    renderApp()
-    await navigateToStep4(user)
-
-    // Open timing modal and change start time to 21:00
-    const gearButton = screen.getAllByRole('button', { name: /הגדרות תזמון עמדה/i })[0]
-    await user.click(gearButton)
-    await waitFor(() => expect(screen.getByText(/הגדרות תזמון —/)).toBeTruthy())
-
-    const timeInputs = screen.getAllByRole('textbox', { name: 'שעות' })
-    const startHourInput = timeInputs[0]
-    await user.clear(startHourInput)
-    await user.type(startHourInput, '21')
-
-    await user.click(screen.getByRole('button', { name: 'שמור' }))
-
-    // Verify the UI shows 21:00
-    await waitFor(() => {
-      expect(screen.getByText(/21:00/)).toBeTruthy()
+    const stations = [
+      {
+        stationConfigId: 'a',
+        stationName: 'שער',
+        stationType: 'time-based' as const,
+        participants: [
+          shift('Alice', '20:00', '20:45', 45),
+          shift('אורח', '20:45', '22:15', 90),
+          shift('Bob', '22:15', '23:00', 45),
+        ],
+      },
+      {
+        stationConfigId: 'b',
+        stationName: 'סיור',
+        stationType: 'time-based' as const,
+        participants: [shift('Dana', '20:00', '23:00', 180)],
+      },
+    ]
+    upsertSchedule({
+      id: 'old',
+      name: 'ישנה',
+      groupId: 'g1',
+      createdAt: '2026-01-15T18:00:00.000Z',
+      date: '2026-01-15',
+      stations,
+      unevenDistributionMode: 'equal-duration',
     })
+    renderApp('/schedule/old/result')
 
-    // Create the schedule
+    await user.click(screen.getByRole('button', { name: /להחליף מישהו\? · יש אחד לא משובץ/ }))
+    expect(rowHours()).toEqual(['20:00', '20:45', '22:15', '20:00'])
+    expect(screen.getByText('זמן שמירה לכל לוחם: 45 עד 90 דקות')).toBeTruthy()
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByText('צור לוח שמירה'))
-
-    // Verify the schedule was created and saved with the custom start time
-    await waitFor(() => {
-      const schedules = getSchedules()
-      expect(schedules).toHaveLength(1)
-      const schedule = schedules[0]
-      // First participant in the station should start at 21:00
-      const firstParticipant = schedule?.stations[0]?.participants[0]
-      expect(firstParticipant?.startTime).toBe('21:00')
-    })
+    await screen.findByTitle('לחץ לשינוי שם')
+    expect(getSchedules()).toHaveLength(1)
+    expect(getSchedules()[0].stations).toEqual(stations)
   })
 })

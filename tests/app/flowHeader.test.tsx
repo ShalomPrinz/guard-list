@@ -179,7 +179,7 @@ describe('Header home navigation', () => {
     await user.type(screen.getByPlaceholderText('למשל: 90'), '60')
     await user.click(screen.getByText('הבא'))
     await user.click(screen.getByText('הבא'))
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+    expect(screen.getByText('שם וציטוט')).toBeTruthy()
 
     // Click header → HomeScreen
     await user.click(screen.getByLabelText('חזרה לדף הבית'))

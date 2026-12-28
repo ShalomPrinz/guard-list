@@ -31,7 +31,7 @@ export default function StationTimingModal({
   station: ReviewStation
   round: { date: string; startTime: string }
   onClose: () => void
-  onSave: (stationId: string, config: TimingConfig) => void
+  onSave: (config: TimingConfig) => void
 }) {
   const [draftStartTime, setDraftStartTime] = useState(station.startTime)
   const [draftEndTime, setDraftEndTime] = useState(
@@ -49,7 +49,7 @@ export default function StationTimingModal({
   const crossesMidnight = startDate !== endDate
 
   function handleSaveTiming() {
-    onSave(station.stationConfigId, {
+    onSave({
       startTime: draftStartTime,
       startDate,
       endTime: draftDurationMode === 'endingHour' ? draftEndTime : undefined,

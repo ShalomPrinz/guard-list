@@ -130,7 +130,7 @@ describe('Back navigation — new schedule result screen', () => {
 
     await user.click(screen.getByText('חזרה לעריכה'))
 
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+    expect(screen.getByText('שם וציטוט')).toBeTruthy()
   })
 })
 
@@ -176,7 +176,7 @@ describe('Back navigation — continuation result screen', () => {
     await user.click(screen.getByText('חזרה לעריכה'))
 
     // Should be at step4 (session is still alive)
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+    expect(screen.getByText('שם וציטוט')).toBeTruthy()
   })
 })
 

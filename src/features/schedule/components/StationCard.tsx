@@ -1,54 +1,74 @@
+import { useState } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Clock, Shuffle } from 'lucide-react'
 import Card from '../../../shared/ui/Card'
 import Button from '../../../shared/ui/Button'
 import DroppableZone from './DroppableZone'
 import SortableRow from './SortableRow'
+import StationTimingModal from './StationTimingModal'
+import { describeShifts, type ReviewStation, type TimingConfig } from '../logic/review'
 import type { StationState } from '../logic/orderBoard'
 
 export default function StationCard({
   station,
-  durationMinutes,
-  lastMinutes,
-  startTimes,
+  timed,
+  round,
+  emptyMinutes,
   onShuffle,
+  onTimingChange,
   onSendHome,
   onRemove,
 }: {
   station: StationState
-  durationMinutes: number
-  /** The last shift, which an exact end hour may make shorter or longer than the others. */
-  lastMinutes: number | undefined
-  /** When each participant's shift starts, in the station's order. */
-  startTimes: string[]
+  /** The station's shifts, in its participants' order. */
+  timed: ReviewStation
+  round: { date: string; startTime: string }
+  /** The shift to show while nobody is placed here. */
+  emptyMinutes: number
   onShuffle: () => void
+  onTimingChange: (config: TimingConfig) => void
   onSendHome: (id: string) => void
   onRemove: (id: string) => void
 }) {
+  const [timingOpen, setTimingOpen] = useState(false)
+  const minutes = timed.items.length
+    ? timed.items.map((item) => item.durationMinutes)
+    : [emptyMinutes]
+
   return (
     <Card className="overflow-visible">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-fg">{station.stationName}</p>
-          {durationMinutes > 0 && (
-            <p className="flex items-center gap-1 text-sm text-fg-muted">
-              <Clock aria-hidden className="h-4 w-4" />
-              זמן שמירה לכל לוחם: {durationMinutes} דקות
-              {lastMinutes !== undefined &&
-                lastMinutes !== durationMinutes &&
-                ` (האחרון ${lastMinutes})`}
-            </p>
-          )}
-        </div>
+      <p className="truncate text-lg font-semibold text-fg">{station.stationName}</p>
+      <div className="mb-3 mt-2 grid grid-cols-2 gap-2">
         <Button
-          variant="ghost"
+          variant="secondary"
           icon={Shuffle}
           onClick={onShuffle}
-          className="shrink-0 !text-accent-text"
+          className="!text-accent-text"
         >
           ערבב סדר
         </Button>
+        <Button
+          variant="secondary"
+          icon={Clock}
+          aria-label={`הגדרות תזמון עמדה ${station.stationName}`}
+          onClick={() => setTimingOpen(true)}
+          className="!text-accent-text"
+        >
+          תזמון
+        </Button>
       </div>
+      {minutes[0] > 0 && (
+        <p className="mb-2 text-sm text-fg-muted">זמן שמירה לכל לוחם: {describeShifts(minutes)}</p>
+      )}
+
+      {timingOpen && (
+        <StationTimingModal
+          station={timed}
+          round={round}
+          onClose={() => setTimingOpen(false)}
+          onSave={onTimingChange}
+        />
+      )}
 
       <SortableContext
         items={station.participants.map((p) => p.id)}
@@ -63,7 +83,7 @@ export default function StationCard({
               <SortableRow
                 key={item.id}
                 item={item}
-                startTime={startTimes[i]}
+                startTime={timed.items[i]?.startTime}
                 onSendHome={() => onSendHome(item.id)}
                 onRemove={() => onRemove(item.id)}
               />

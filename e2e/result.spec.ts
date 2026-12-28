@@ -2,16 +2,18 @@ import { test, expect, seed, group, member } from './fixtures'
 import type { Schedule } from '../src/shared/types'
 import {
   NIGHT_TEXT,
+  back,
+  drag,
   expectStep,
-  nameButtons,
+  namesText,
   next,
   nightSchedule,
   readOrder,
   resultScheduleId,
   setStations,
   setTime,
+  startHours,
   startWizard,
-  timeRanges,
   whatsAppText,
 } from './helpers/wizard'
 
@@ -29,6 +31,9 @@ test('a created round shows its WhatsApp text, is listed on home and is backed u
   await setTime(page, 0, '22:00')
   await setTime(page, 1, '02:00')
   await next(page)
+  await expectStep(page, 3)
+  const [a, b, c, d] = await readOrder(namesText(page, SQUAD), 4)
+  await expect(startHours(page)).toHaveText(['22:00', '00:00', '22:00', '00:00'])
   await next(page)
   await expectStep(page, 4)
 
@@ -38,13 +43,6 @@ test('a created round shows its WhatsApp text, is listed on home and is backed u
   await author.fill('יוסי ישראלי')
   await author.press('Tab')
   await expect(author).toHaveValue('י. ישראלי')
-  const [a, b, c, d] = await readOrder(nameButtons(page, SQUAD), 4)
-  await expect(timeRanges(page)).toHaveText([
-    '22:00–00:00',
-    '00:00–02:00',
-    '22:00–00:00',
-    '00:00–02:00',
-  ])
   await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
 
   const id = await resultScheduleId(page)
@@ -214,13 +212,10 @@ test('back to editing asks before dropping a custom text, then re-saves over the
   await expectStep(page, 4)
   await expect(page.getByPlaceholder('רשימת שמירה')).toHaveValue('סבב לילה')
   await expect(page.getByPlaceholder('הוסף ציטוט...')).toHaveValue('שומר ישראל')
-  await expect(nameButtons(page, SQUAD)).toHaveText(SQUAD)
-  await expect(timeRanges(page)).toHaveText([
-    '22:00–00:00',
-    '00:00–02:00',
-    '22:00–00:00',
-    '00:00–02:00',
-  ])
+  await back(page)
+  await expect(namesText(page, SQUAD)).toHaveText(SQUAD)
+  await expect(startHours(page)).toHaveText(['22:00', '00:00', '22:00', '00:00'])
+  await next(page)
 
   await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
   await expect(page).toHaveURL(/\/schedule\/s-night\/result$/)
@@ -234,6 +229,30 @@ test('back to editing asks before dropping a custom text, then re-saves over the
 
   await page.getByRole('button', { name: 'חזרה לדף הבית', exact: true }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'סבב לילה' })).toHaveCount(1)
+})
+
+test('the line above the text swaps a warrior who was left out into the same round', async ({
+  page,
+  user: _user,
+}) => {
+  const away = member('נועם', { availability: 'home' })
+  await seed(page, {
+    groups: [group('מחלקה א', [...SQUAD, 'הדס', 'ורד', away], 'g1')],
+    schedules: [nightSchedule('g1')],
+  })
+  await page.goto('/schedule/s-night/result')
+  await page.getByRole('button', { name: 'להחליף מישהו? · יש 2 לא משובצים', exact: true }).click()
+  await expectStep(page, 3)
+
+  // Out goes the first one, and in his place, dragged from the waiting ones, comes הדס.
+  await page.getByRole('button', { name: 'הסר', exact: true }).first().click()
+  const waiting = page.getByRole('button', { name: 'גרור לא משובץ', exact: true })
+  await drag(page, waiting.first(), page.getByRole('button', { name: 'גרור', exact: true }).first())
+  await expect(startHours(page)).toHaveText(['22:00', '00:00', '22:00', '00:00'])
+  await next(page)
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
+  await expect(page).toHaveURL(/\/schedule\/s-night\/result$/)
+  expect(await whatsAppText(page)).toBe(NIGHT_TEXT.replace('אבי', 'הדס'))
 })
 
 test('an unknown round offers the way home', async ({ page, user: _user }) => {

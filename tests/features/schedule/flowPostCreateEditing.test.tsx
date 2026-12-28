@@ -117,7 +117,7 @@ afterEach(() => {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('Post-create state preservation', () => {
-  it('participant names are visible in step4 after navigating back from result screen', async () => {
+  it('the board is as it was after navigating back from result screen', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup3())
     renderApp()
@@ -127,9 +127,10 @@ describe('Post-create state preservation', () => {
     await user.click(screen.getByText('חזרה לעריכה'))
 
     // Step4 heading confirms we are on the right screen
-    expect(screen.getByText('סקירה ועריכה')).toBeTruthy()
+    expect(screen.getByText('שם וציטוט')).toBeTruthy()
 
-    // All three participants should still appear (session state preserved)
+    // All three participants are still placed in step 3 (session state preserved)
+    await user.click(screen.getByText('חזרה'))
     expect(screen.getByText('Alice')).toBeTruthy()
     expect(screen.getByText('Bob')).toBeTruthy()
     expect(screen.getByText('Charlie')).toBeTruthy()
@@ -158,14 +159,16 @@ describe('Post-create state preservation', () => {
     await runSingleStationWizard(user)
 
     await user.click(screen.getByText('חזרה לעריכה'))
-    await user.click(screen.getByRole('button', { name: 'Alice' }))
-    await user.clear(screen.getByDisplayValue('Alice'))
-    await user.keyboard('Dana{Enter}')
+    await user.click(screen.getByText('חזרה'))
+    await user.click(screen.getAllByLabelText('הסר')[0])
+    await user.click(screen.getByText('הבא'))
     await user.click(screen.getByText('צור לוח שמירה'))
     await screen.findByTitle('לחץ לשינוי שם')
 
+    const placed = getSchedules()[0].stations[0].participants.map((p) => p.name)
     const { participants } = getStatistics()
-    expect(Object.keys(participants).sort()).toEqual(['Bob', 'Charlie', 'Dana'])
+    expect(placed).toHaveLength(2)
+    expect(Object.keys(participants).sort()).toEqual(placed.sort())
     for (const p of Object.values(participants)) {
       expect(p).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
     }
@@ -179,8 +182,10 @@ describe('Editing a list while the wizard still holds another one', () => {
     await user.click(screen.getByText('רשימה קודמת'))
     await user.click(await screen.findByText('חזרה לעריכה'))
     expect(screen.getByDisplayValue('רשימה קודמת')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Dana' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Alice' })).toBeNull()
+    await user.click(screen.getByText('חזרה'))
+    expect(screen.getAllByLabelText('הסר')).toHaveLength(1)
+    expect(screen.getByText('Dana')).toBeTruthy()
+    await user.click(screen.getByText('הבא'))
   }
 
   it('opens the picked list, and saving it leaves the list just created alone', async () => {
