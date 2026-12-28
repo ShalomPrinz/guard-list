@@ -1,4 +1,5 @@
 import {
+  countUnassigned,
   findContainer,
   findTargetContainer,
   initOrderState,
@@ -480,5 +481,14 @@ describe('toWizardStations', () => {
     ])
     expect(result[0].config).toBe(ws[0].config)
     expect(result[0].startTime).toBe('20:00')
+  })
+})
+
+describe('countUnassigned', () => {
+  it('counts members at base who are in no station', () => {
+    const stations = [{ participants: [{ name: 'Dan' }] }, { participants: [] }]
+    const members = [member('Dan'), member('Ron'), member('Gil', 'home'), member('Avi')]
+    expect(countUnassigned(stations, members)).toBe(2)
+    expect(countUnassigned(stations, [])).toBe(0)
   })
 })

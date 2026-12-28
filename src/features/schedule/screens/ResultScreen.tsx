@@ -3,13 +3,15 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { updateScheduleName, updateScheduleCustomText } from '../storage/schedules'
 import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
+import { useGroup } from '../../groups/hooks/useGroups'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
+import { countUnassigned } from '../logic/orderBoard'
 import { keepSavedShifts } from '../logic/review'
 import { formatDate } from '../../../shared/logic/formatting'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
 import { useShortListWizard } from '../../short-list/ShortListWizardContext'
 import { sessionFromSchedule } from '../../short-list/logic/nameDraw'
-import { ChevronRight, Link2, Pencil, Repeat } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Link2, Pencil, Repeat } from 'lucide-react'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import NotFound from '../../../shared/ui/NotFound'
@@ -54,6 +56,9 @@ function buildSessionFromSchedule(schedule: Schedule): WizardSession {
   return keepSavedShifts(session, schedule.stations)
 }
 
+const EDIT = '/schedule/new/step4'
+const SWAP = '/schedule/new/step3'
+
 export default function ResultScreen() {
   const { scheduleId } = useParams<{ scheduleId: string }>()
   const navigate = useNavigate()
@@ -61,12 +66,14 @@ export default function ResultScreen() {
   const { session: shortListSession, setSession: setShortListSession } = useShortListWizard()
 
   const schedule = useSchedule(scheduleId)
+  const group = useGroup(schedule?.groupId)
   const [name, setName] = useState(schedule?.name ?? '')
   const [editingName, setEditingName] = useState(false)
   const [showUniteModal, setShowUniteModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editDraft, setEditDraft] = useState('')
-  const [showBackGuardModal, setShowBackGuardModal] = useState(false)
+  // The step waiting for the user to give up a hand-edited text
+  const [guardedPath, setGuardedPath] = useState<string | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -81,6 +88,10 @@ export default function ResultScreen() {
   const displaySchedule = { ...schedule, name }
   const whatsappText = formatScheduleForWhatsApp(displaySchedule)
   const displayedText = schedule.customWhatsAppText ?? whatsappText
+  // A short list has no step that places warriors
+  const unassigned = schedule.createdFromShortList
+    ? 0
+    : countUnassigned(schedule.stations, group?.members ?? [])
 
   function commitName() {
     if (!schedule) return
@@ -103,16 +114,12 @@ export default function ResultScreen() {
     updateScheduleCustomText(schedule.id, undefined)
   }
 
-  function handleBack() {
-    if (!schedule) return
-    if (schedule.customWhatsAppText) {
-      setShowBackGuardModal(true)
-      return
-    }
-    doBack()
+  function openWizard(path: string) {
+    if (schedule?.customWhatsAppText) setGuardedPath(path)
+    else enterWizard(path)
   }
 
-  function doBack() {
+  function enterWizard(path: string) {
     if (!schedule) return
     // A session left over from another list would open, and overwrite, that list instead
     if (schedule.createdFromShortList) {
@@ -127,7 +134,7 @@ export default function ResultScreen() {
       if (session?.createdScheduleId !== schedule.id) {
         initSession(buildSessionFromSchedule(schedule))
       }
-      navigate('/schedule/new/step4')
+      navigate(path)
     }
   }
 
@@ -171,13 +178,24 @@ export default function ResultScreen() {
           <Button
             variant="ghost"
             icon={ChevronRight}
-            onClick={handleBack}
+            onClick={() => openWizard(EDIT)}
             className="-me-2 !text-accent-text"
           >
             חזרה לעריכה
           </Button>
         </div>
       </div>
+
+      {unassigned > 0 && (
+        <Button
+          variant="ghost"
+          iconEnd={ChevronLeft}
+          onClick={() => openWizard(SWAP)}
+          className="-ms-2 mb-1 self-start !px-2 !text-accent-text"
+        >
+          להחליף מישהו? · {unassigned === 1 ? 'יש אחד לא משובץ' : `יש ${unassigned} לא משובצים`}
+        </Button>
+      )}
 
       <WhatsAppPreview
         caption="תצוגה מקדימה - כך זה ייראה בוואצאפ"
@@ -250,8 +268,8 @@ export default function ResultScreen() {
       )}
 
       {/* Back guard modal — shown when custom text exists */}
-      {showBackGuardModal && (
-        <Modal onClose={() => setShowBackGuardModal(false)} title="עריכת רשימה שנערכה ידנית">
+      {guardedPath && (
+        <Modal onClose={() => setGuardedPath(null)} title="עריכת רשימה שנערכה ידנית">
           <p className="mb-5 text-base text-fg-muted">
             ערכת את הרשימה ידנית ולא ניתן להשתמש בגרסה זו לעריכת הרשימה. מה אתה מעדיף?
           </p>
@@ -260,7 +278,7 @@ export default function ResultScreen() {
               variant="secondary"
               fullWidth
               className="py-2"
-              onClick={() => setShowBackGuardModal(false)}
+              onClick={() => setGuardedPath(null)}
             >
               אני רוצה להישאר עם הטקסט שערכתי
             </Button>
@@ -270,8 +288,8 @@ export default function ResultScreen() {
               className="py-2"
               onClick={() => {
                 updateScheduleCustomText(schedule.id, undefined)
-                setShowBackGuardModal(false)
-                doBack()
+                setGuardedPath(null)
+                enterWizard(guardedPath)
               }}
             >
               מעדיף למחוק את השינויים שלי ולערוך את הרשימה

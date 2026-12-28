@@ -98,6 +98,15 @@ export function initOrderState(
   return { stations, unassigned }
 }
 
+/** How many at base a saved list left out: those Step 3 would show waiting under "לא משובצים". */
+export function countUnassigned(
+  stations: ReadonlyArray<{ participants: ReadonlyArray<{ name: string }> }>,
+  members: Member[],
+): number {
+  const assigned = new Set(stations.flatMap((st) => st.participants.map((p) => p.name)))
+  return members.filter((m) => m.availability === 'base' && !assigned.has(m.name)).length
+}
+
 // Locate which container an item id belongs to, or null if not found.
 export function findContainer(prev: OrderState, itemId: string): ContainerRef | null {
   if (prev.unassigned.some((p) => p.id === itemId)) return { inUnassigned: true }

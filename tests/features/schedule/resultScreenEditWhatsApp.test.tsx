@@ -21,6 +21,7 @@ import { ShortListWizardProvider } from '@/features/short-list/ShortListWizardCo
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import UniteScreen from '@/features/schedule/screens/UniteScreen'
 import { upsertSchedule, getScheduleById } from '@/features/schedule/storage/schedules'
+import { upsertGroup } from '@/features/groups/storage/groups'
 import type { Schedule } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -81,6 +82,7 @@ function renderResultScreen(scheduleId: string) {
             <Route path="/schedule/:scheduleId/result" element={<ResultScreen />} />
             <Route path="/schedule/:scheduleId/unite-picker" element={<div>UniteListPicker</div>} />
             <Route path="/schedule/:scheduleId/continue" element={<div>ContinueScreen</div>} />
+            <Route path="/schedule/new/step3" element={<div data-testid="step3">Step3</div>} />
             <Route path="/schedule/new/step4" element={<div data-testid="step4">Step4</div>} />
           </Routes>
         </MemoryRouter>
@@ -280,6 +282,52 @@ describe('ResultScreen — back navigation guard', () => {
 })
 
 // ─── UniteScreen: pencil edit flow (session-only) ────────────────────────────
+
+describe('ResultScreen — the swap link', () => {
+  function seedGroup(...extra: string[]) {
+    const members = ['Alice', 'Bob', ...extra].map((name) => ({
+      id: name,
+      name,
+      availability: name.startsWith('Home') ? ('home' as const) : ('base' as const),
+    }))
+    upsertGroup({ id: 'g1', name: 'מחלקה', members, createdAt: '2024-01-01T00:00:00Z' })
+  }
+  const link = () => screen.queryByRole('button', { name: /להחליף מישהו/ })
+
+  it('counts who is at base and unplaced, and opens the order of guards', async () => {
+    const user = userEvent.setup()
+    seedGroup('Charlie', 'Dana', 'Home 1')
+    upsertSchedule(baseSchedule)
+    renderResultScreen('sched1')
+    expect(link()?.textContent).toBe('להחליף מישהו? · יש 2 לא משובצים')
+    await user.click(link()!)
+    expect(screen.getByTestId('step3')).toBeTruthy()
+  })
+
+  it('asks about a custom text first, then still opens the order of guards', async () => {
+    const user = userEvent.setup()
+    seedGroup('Charlie')
+    upsertSchedule({ ...baseSchedule, customWhatsAppText: 'טקסט מותאם' })
+    renderResultScreen('sched1')
+    expect(link()?.textContent).toBe('להחליף מישהו? · יש אחד לא משובץ')
+    await user.click(link()!)
+    await user.click(screen.getByText('מעדיף למחוק את השינויים שלי ולערוך את הרשימה'))
+    expect(screen.getByTestId('step3')).toBeTruthy()
+  })
+
+  it('is not there when everyone is placed, nor on a short list', () => {
+    seedGroup('Home 1')
+    upsertSchedule(baseSchedule)
+    const { unmount } = renderResultScreen('sched1')
+    expect(link()).toBeNull()
+    unmount()
+
+    seedGroup('Charlie')
+    upsertSchedule({ ...baseSchedule, createdFromShortList: true })
+    renderResultScreen('sched1')
+    expect(link()).toBeNull()
+  })
+})
 
 describe('UniteScreen — pencil edit button (session-only)', () => {
   it('shows pencil button on the WhatsApp preview', () => {
