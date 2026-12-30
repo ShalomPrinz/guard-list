@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
+import { birthdayPath, memberPath } from '../logic/birthdays'
 import { parseNames } from '../logic/parseNames'
 import { isCommander, isWarrior } from '../logic/roles'
 import type { Group, Member } from '../../../shared/types'
@@ -61,7 +62,7 @@ export default function GroupEditScreen() {
     setGroup(found)
   }, [groupId])
 
-  // A person opened from a birthday may be far down the list
+  // The person whose message was open may be far down the list
   const loaded = group !== null
   useEffect(() => {
     if (!loaded) return
@@ -184,6 +185,12 @@ export default function GroupEditScreen() {
   const commanders = group.members.filter(isCommander)
   const warriors = group.members.filter(isWarrior)
 
+  function openMessage(memberId: string) {
+    // So that coming back finds this row open
+    navigate(memberPath(group!.id, memberId), { replace: true })
+    navigate(birthdayPath(group!.id, memberId))
+  }
+
   function renderMemberRow(member: Member) {
     return (
       <MemberRow
@@ -193,6 +200,7 @@ export default function GroupEditScreen() {
         onToggleOpen={(row) => toggleOpen(member.id, row)}
         onToggleAvailability={() => toggleAvailability(member.id)}
         onEdit={() => setEditedMember(member)}
+        onMessage={() => openMessage(member.id)}
         onRemove={() => setConfirmDeleteMember(member)}
       />
     )

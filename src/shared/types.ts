@@ -38,6 +38,25 @@ export interface Group {
   createdAt: string // ISO date
 }
 
+// ─── Birthday message ─────────────────────────────────────────────────────────
+
+/** One sentence of a birthday message: a ready wording by its number, or the text typed over it. */
+export interface MessageLine {
+  id: string
+  kind: 'opening' | 'habit' | 'general' | 'closing'
+  habit?: string // what a 'habit' line is about
+  wording: number // index in the kind's ready wordings
+  own?: string // typed by hand, kept while a ready wording shows
+  showsOwn?: boolean
+}
+
+/** A birthday message as someone changed it; one never changed is not saved. */
+export interface BirthdayMessage {
+  lines: MessageLine[]
+  year?: number // of the birthday it is for; absent when the date isn't known
+  removed?: (string | number)[] // habits and general wordings taken out, offered again last
+}
+
 // ─── Station Config ───────────────────────────────────────────────────────────
 
 export interface StationConfig {

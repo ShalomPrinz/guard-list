@@ -88,18 +88,13 @@ test.describe('calendar', () => {
     await expect(last).toBeInViewport({ ratio: 1 })
   })
 
-  test('a person opens in the group, in view, and going back returns to the month', async ({
-    page,
-  }) => {
-    const others = Array.from({ length: 20 }, (_, i) => `חבר ${i + 1}`)
-    await seed(page, { groups: [group('צוות', [...others, born('נועה', 5, 1)], 'g1')] })
+  test('a person opens their message, and going back returns to the month', async ({ page }) => {
+    await seed(page, { groups: [group('צוות', [born('נועה', 5, 1)], 'g1')] })
     await page.goto('/group/g1/birthdays')
     await page.getByRole('button', { name: 'חודש הבא' }).click()
     await page.getByRole('button', { name: /^נועה/ }).click()
-    await expect(page.getByRole('heading', { name: 'עריכת קבוצה' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'נועה', expanded: true })).toBeInViewport()
-    await expect(page.getByText('05/01')).toBeInViewport()
-    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'יום הולדת לנועה' })).toBeVisible()
+    await page.getByRole('button', { name: 'חזרה', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'ינואר 2027' })).toBeVisible()
   })
 
@@ -125,8 +120,8 @@ test.describe('home row', () => {
     await wakeAt(page, '2027-01-07T08:00:00+02:00')
     await expect(row).toContainText('היום יום ההולדת של נועה')
     await row.click()
-    await expect(page.getByRole('button', { name: 'נועה', expanded: true })).toBeVisible()
-    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'יום הולדת לנועה' })).toBeVisible()
+    await page.getByRole('button', { name: 'חזרה', exact: true }).click()
     await wakeAt(page, '2027-01-08T00:01:00+02:00')
     await expect(row).toBeHidden()
   })
@@ -152,7 +147,7 @@ test.describe('home row', () => {
     await expect(people).toHaveCount(0)
     await row.click()
     await people.filter({ hasText: 'איתי' }).getByRole('button').click()
-    await expect(page).toHaveURL(/\/group\/g2\/edit/)
-    await expect(page.getByRole('button', { name: 'איתי', expanded: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/group\/g2\/message\//)
+    await expect(page.getByRole('heading', { name: 'יום הולדת לאיתי' })).toBeVisible()
   })
 })

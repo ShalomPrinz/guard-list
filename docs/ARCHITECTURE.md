@@ -7,7 +7,7 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 | Path                                     | Holds                                                                                                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`                               | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                                               |
-| `src/features/groups/`                   | Group edit, member details, birthdays, commanders, the create-group modal, member parsing                                                                                   |
+| `src/features/groups/`                   | Group edit, member details, birthdays and their message, commanders, the create-group modal, member parsing                                                                 |
 | `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
 | `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
 | `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
@@ -37,6 +37,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 | `/`                                                               | HomeScreen                                           |
 | `/group/:groupId/edit`, `/group/:groupId/commanders`              | GroupEdit, CommandersSelect                          |
 | `/group/:groupId/birthdays`                                       | BirthdaysScreen                                      |
+| `/group/:groupId/message/:memberId`                               | BirthdayMessageScreen                                |
 | `/schedule/new/step1` … `step4`                                   | Step1_Stations … Step4_Review                        |
 | `/schedule/:scheduleId/result`                                    | ResultScreen                                         |
 | `/schedule/:scheduleId/swap`                                      | SwapScreen                                           |

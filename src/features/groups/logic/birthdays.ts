@@ -88,7 +88,12 @@ export function blanksBefore({ year, month }: Month): number {
   return new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
 }
 
-/** Where a tap on someone's birthday leads: the group, with their row open. */
+/** Where a tap on someone's birthday leads: their ready message. */
 export function birthdayPath(groupId: string, memberId: string): string {
+  return `/group/${groupId}/message/${encodeURIComponent(memberId)}`
+}
+
+/** The group with one member's row open. */
+export function memberPath(groupId: string, memberId: string): string {
   return `/group/${groupId}/edit?member=${encodeURIComponent(memberId)}`
 }
