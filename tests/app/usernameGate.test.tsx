@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.mocked(forgetHandedIdentity).mockReset()
 })
 
-const ERROR_MSG = 'שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^'
+const ERROR_MSG = 'שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^ \\'
 
 describe('UsernameGate — character validation', () => {
   it('shows error for single-character username', async () => {
@@ -91,6 +91,14 @@ describe('UsernameGate — character validation', () => {
     const user = userEvent.setup()
     render(<UsernameGate onConfirmed={vi.fn()} />)
     await user.type(screen.getByPlaceholderText('שם משתמש'), 'bad^user')
+    await user.click(screen.getByText('כניסה'))
+    expect(screen.getByText(ERROR_MSG)).toBeTruthy()
+  })
+
+  it('shows error when username contains a backslash', async () => {
+    const user = userEvent.setup()
+    render(<UsernameGate onConfirmed={vi.fn()} />)
+    await user.type(screen.getByPlaceholderText('שם משתמש'), 'bad\\user')
     await user.click(screen.getByText('כניסה'))
     expect(screen.getByText(ERROR_MSG)).toBeTruthy()
   })
@@ -173,6 +181,24 @@ describe('UsernameGate — claiming a name', () => {
     expect(await screen.findByRole('heading', { name: 'גישה נחסמה' })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/Upstash|device:/)
     expect(onConfirmed).not.toHaveBeenCalled()
+  })
+
+  it('asks for another name when the server refuses this one, and takes that', async () => {
+    vi.mocked(kvDeviceClaim).mockResolvedValueOnce('refused')
+    const { onConfirmed, user } = await enter('col')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'אי אפשר להשתמש בשם הזה. בחר שם משתמש אחר.',
+    )
+    expect(onConfirmed).not.toHaveBeenCalled()
+    expect(localStorage.getItem('username')).toBeNull()
+
+    const input = screen.getByPlaceholderText('שם משתמש')
+    await user.clear(input)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.type(input, 'dana')
+    await user.click(screen.getByRole('button', { name: 'כניסה' }))
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+    expect(localStorage.getItem('username')).toBe('dana')
   })
 
   it('says there is no connection instead of taking the name as free, and tries again', async () => {

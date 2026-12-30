@@ -354,6 +354,13 @@ describe('cloudStorage', () => {
       })
     })
 
+    it('tells a refused name from a server that gave no answer', async () => {
+      mockFetch({ error: 'Invalid username' }, false, 400)
+      expect(await kvDeviceClaim('col', 'dev1', false)).toBe('refused')
+      mockFetch({}, false, 429)
+      await expect(kvDeviceClaim('dana', 'dev1', false)).rejects.toBeInstanceOf(KvUnreachableError)
+    })
+
     it('throws KvUnreachableError on an HTTP error', async () => {
       mockFetch({}, false)
       await expect(kvDeviceClaim('dana', 'dev1', false)).rejects.toBeInstanceOf(KvUnreachableError)

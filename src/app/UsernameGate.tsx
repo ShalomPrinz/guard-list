@@ -27,6 +27,8 @@ type GateState = 'idle' | 'movable' | 'blocked'
 const RESTORE_WAIT_MS = 20_000
 
 const CHECKING = 'בודק את שם המשתמש...'
+const INVALID_NAME = 'שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^ \\'
+const REFUSED_NAME = 'אי אפשר להשתמש בשם הזה. בחר שם משתמש אחר.'
 const UNREACHABLE = 'אין כרגע חיבור לשרת. בדוק את האינטרנט ונסה שוב.'
 
 function GateCard({
@@ -65,7 +67,7 @@ export default function UsernameGate({
   // The name an app just added from Safari was handed; it goes in by itself.
   const [handedName] = useState(takeIdentity)
   const [input, setInput] = useState(handedName ?? '')
-  const [validationError, setValidationError] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
   const [gateState, setGateState] = useState<GateState>('idle')
   const [statusMessage, setStatusMessage] = useState<string | null>(
     handedName === null ? null : CHECKING,
@@ -78,7 +80,7 @@ export default function UsernameGate({
   async function handleConfirm(move = false) {
     const trimmed = input.trim()
     if (!isValidUsername(trimmed)) {
-      setValidationError(true)
+      setNameError(INVALID_NAME)
       return
     }
 
@@ -92,6 +94,13 @@ export default function UsernameGate({
       // No answer is not a free name: stay here and let them press again.
       setStatusMessage(null)
       setUnreachable(true)
+      return
+    }
+
+    if (claim === 'refused') {
+      setStatusMessage(null)
+      setGateState('idle')
+      setNameError(REFUSED_NAME)
       return
     }
 
@@ -207,7 +216,7 @@ export default function UsernameGate({
             value={input}
             onChange={(e) => {
               setInput(e.target.value)
-              setValidationError(false)
+              setNameError(null)
               setUnreachable(false)
             }}
             onKeyDown={handleKeyDown}
@@ -216,9 +225,9 @@ export default function UsernameGate({
             aria-label="שם משתמש"
             className={cn(inputClass, 'mb-3 min-h-[52px] rounded-2xl text-center')}
           />
-          {validationError && (
+          {nameError && (
             <p role="alert" className="mb-3 text-center text-sm text-danger-text">
-              שם משתמש חייב להכיל לפחות 2 תווים ולא לכלול את התווים: * ? [ ] ^
+              {nameError}
             </p>
           )}
           {unreachableNotice}

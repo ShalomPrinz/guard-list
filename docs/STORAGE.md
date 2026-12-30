@@ -53,7 +53,7 @@ A participant left with no records disappears, along with their `statistics:{nam
 
 ## Username screen
 
-A username belongs to one device id, and `UsernameGate` asks the server for it with [`deviceClaim`](API.md#device-claim). A name active on another device that can still move asks "זה שם המשתמש שלך?" first, so a taken name typed by chance moves nothing; one that can't is blocked. No answer from the server is never read as a free name: the screen says there is no connection and stays.
+A username belongs to one device id, and `UsernameGate` asks the server for it with [`deviceClaim`](API.md#device-claim). A name active on another device that can still move asks "זה שם המשתמש שלך?" first, so a taken name typed by chance moves nothing; one that can't is blocked. A name the server [refuses](API.md#reserved-names) shows "אי אפשר להשתמש בשם הזה. בחר שם משתמש אחר." under the field. No answer from the server is never read as a free name: the screen says there is no connection and stays.
 
 For a name that already existed, or a device with data of its own, `restoreAtLogin()` then runs before the app opens (for 20 seconds at most, then behind it): the [startup sync](#startup-sync), even if a `synced` flag was left on the device, and an upload of only the items the cloud lacks, so a backup fuller than the device is never overwritten.
 

@@ -9,7 +9,7 @@
 3. Origin must be in the set built from `ALLOWED_ORIGIN`, `https://$VERCEL_URL` and `https://$VERCEL_PROJECT_PRODUCTION_URL` (403); an empty set (local dev) allows all. Keep it a set — the stable alias and the deployment URL both serve the app.
 4. 60 requests/min per IP (429). The `sharedGroup*` actions branch off before it with [limits of their own](#shared-groups).
 5. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
-6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars, lowercased. Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
+6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars (`\` is one), lowercased, and not a [reserved name](#reserved-names) (400). Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
 7. Errors return a generic 500 without Upstash details.
 
 ## Actions
@@ -33,6 +33,10 @@
 | `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                          |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
+
+## Reserved names
+
+A user's keys start with their username, so nobody can be called what the server's own keys start with, such as `col` or `device`: removing that user's backup would delete everyone's data under it. `RESERVED_USERNAMES` in `api/kv.ts` holds the names, refused in any letter case and wherever an action takes a username, a target's included. A test in `api/kv.test.ts` reads the source for keys and fails on one whose first part isn't reserved, so a new kind of key adds its name there.
 
 ## Device claim
 

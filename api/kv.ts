@@ -31,12 +31,26 @@ const sharedGroupRatelimit = new Ratelimit({
   prefix: "ratelimit:sharedGroup",
 });
 
-// SECURITY: Username must not contain ':' (namespace separator) or Redis glob chars.
+// SECURITY: First parts of the keys the server owns. A user with such a name would read, write and,
+// by removing their backup, delete everyone's; a test finds any key here that has no name in the list.
+const RESERVED_USERNAMES = [
+  "col",
+  "device",
+  "deviceMove",
+  "group",
+  "ratelimit",
+  "sharedGroup",
+  "sharedGroupInvite",
+].map((name) => name.toLowerCase());
+
+// SECURITY: Username must not contain ':' (namespace separator) or Redis glob chars, of which a
+// backslash is one: `co\l:*` matches every key of `col`.
 // Allows any Unicode letter/number/space so existing Hebrew usernames remain valid.
 function isValidUsername(username: string): boolean {
   if (!username || username.length < 2 || username.length > 64) return false;
+  if (RESERVED_USERNAMES.includes(username.toLowerCase())) return false;
   // Disallow characters that could escape the KV namespace or inject glob patterns.
-  return !/[:*?[\]^]/.test(username);
+  return !/[:*?[\]^\\]/.test(username);
 }
 
 // SECURITY: Raw-action keys (device registration only) must start with the literal prefix
