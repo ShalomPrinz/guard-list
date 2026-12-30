@@ -2,12 +2,14 @@
 // through JSON, as the real REST client serializes them. api/kv.test.ts uses it too.
 const store = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
+const lists = new Map<string, unknown[]>()
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 export function resetFakeRedis(): void {
   store.clear()
   hashes.clear()
+  lists.clear()
 }
 
 // Redis glob over a key list; api/kv.ts only ever ends a pattern with `*`.
@@ -15,7 +17,7 @@ function matchKeys(pattern: string): string[] {
   const re = new RegExp(
     '^' + pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*') + '$',
   )
-  return [...store.keys(), ...hashes.keys()].filter((k) => re.test(k))
+  return [...store.keys(), ...hashes.keys(), ...lists.keys()].filter((k) => re.test(k))
 }
 
 type Queued = () => Promise<unknown>
@@ -35,7 +37,7 @@ export class Redis {
   }
 
   async del(...keys: string[]): Promise<number> {
-    return keys.filter((k) => store.delete(k) || hashes.delete(k)).length
+    return keys.filter((k) => store.delete(k) || hashes.delete(k) || lists.delete(k)).length
   }
 
   async keys(pattern: string): Promise<string[]> {
@@ -81,17 +83,46 @@ export class Redis {
     return Object.fromEntries([...hash].map(([f, v]) => [f, JSON.parse(v)])) as T
   }
 
+  // Null when none of the fields is there, as the real client answers.
+  async hmget<T>(key: string, ...fields: string[]): Promise<T | null> {
+    const hash = hashes.get(key)
+    if (!fields.some((f) => hash?.has(f))) return null
+    return Object.fromEntries(fields.map((f) => [f, JSON.parse(hash?.get(f) ?? 'null')])) as T
+  }
+
+  async hincrby(key: string, field: string, by: number): Promise<number> {
+    const next = Number(hashes.get(key)?.get(field) ?? 0) + by
+    void this.hset(key, { [field]: next })
+    return next
+  }
+
+  async rpush(key: string, ...values: unknown[]): Promise<number> {
+    const list = [...(lists.get(key) ?? []), ...clone(values)]
+    lists.set(key, list)
+    return list.length
+  }
+
+  async lrange(key: string, start: number, end: number): Promise<unknown[]> {
+    return (lists.get(key) ?? []).slice(start, end === -1 ? undefined : end + 1)
+  }
+
+  // Nothing gets in between its calls, as every method but hsetnx does its work synchronously.
+  multi() {
+    return this.pipeline((queued) => Promise.all(queued.map((run) => run())))
+  }
+
   // Queues any of the methods above and runs them in order on exec, as one Upstash request would.
-  pipeline() {
+  pipeline(
+    runAll = (queued: Queued[]) =>
+      queued.reduce<Promise<unknown[]>>(
+        async (acc, run) => [...(await acc), await run()],
+        Promise.resolve([]),
+      ),
+  ) {
     const queued: Queued[] = []
     const pipe = new Proxy({} as Record<string, unknown>, {
       get: (_t, name: string) => {
-        if (name === 'exec')
-          return () =>
-            queued.reduce<Promise<unknown[]>>(
-              async (acc, run) => [...(await acc), await run()],
-              Promise.resolve([]),
-            )
+        if (name === 'exec') return () => runAll(queued)
         return (...args: unknown[]) => {
           const method = (this as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[
             name

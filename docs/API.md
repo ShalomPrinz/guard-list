@@ -7,7 +7,7 @@
 1. `POST` only (405), `application/json` only (415), body ≤ 64 KB (413), valid JSON (400).
 2. `guestSubmit` is handled here, before the origin check, because guests arrive from shared links; it has its own limit of 20/min per IP. Any future public action follows the same pattern.
 3. Origin must be in the set built from `ALLOWED_ORIGIN`, `https://$VERCEL_URL` and `https://$VERCEL_PROJECT_PRODUCTION_URL` (403); an empty set (local dev) allows all. Keep it a set — the stable alias and the deployment URL both serve the app.
-4. 60 requests/min per IP (429).
+4. 60 requests/min per IP (429). The `sharedGroup*` actions branch off before it with [limits of their own](#shared-groups).
 5. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
 6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars, lowercased. Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
 7. Errors return a generic 500 without Upstash details.
@@ -30,6 +30,7 @@
 | `invitationDecline`                                         | Deletes the caller's own `share:groupInvitation`; idempotent                                                                                                                                                                                |
 | `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix                                                                                                                                                                       |
 | `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
+| `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                          |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
 
@@ -52,6 +53,27 @@ A collection is opened only by its link token, 43 base64url characters the serve
 - `collectionSync {token, upserts?, deletes?}` is the one call a sync needs: members only (403), at most 500 changes (400). The server stamps `createdByUsername` with the caller and stores no other field; a change to someone else's citation is skipped and listed in `rejected`. Answer: `{citations, members, rejected}`, members in join order.
 - `collectionLeave {token}` removes the caller; their citations stay. A collection with no members stays too, so its link still joins.
 - `collectionMigrate {groupId}` moves a member of an old sharing group (same `share:groupId` check as `crossRead`) into that group's one collection: the token is claimed with `SET NX` at `group:{groupId}:collection`, so members arriving together share it. It copies nothing and deletes no old key.
+
+## Shared groups
+
+One group that several phones edit as equals. A phone gets in by an invite, once, and stays in by its own key; the username is only the name the others see, so typing someone's name opens nothing. `shareId`, `key` and `invite` are 43 base64url characters: the phone makes the first two and saves them before it calls, so a retry after a lost answer finds its place; the server makes the invites. Only the hashes of keys and invites are stored.
+
+| Action                                                | Answers                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sharedGroupCreate {username, shareId, key, groupId}` | `{ok}`, also when this phone already created it; 409 if another did. `groupId` is the app's own id for the group                                                                                                                                                                                                                                                                   |
+| `sharedGroupInvite {shareId, key}`                    | `{invite}`. Cancels the previous invite if nobody used it                                                                                                                                                                                                                                                                                                                          |
+| `sharedGroupJoin {username, key, invite}`             | `{status}`: `joined` or `alreadyIn` (this phone is in; the invite isn't used up), both with `shareId`, `groupId` and the whole group; `used` (by another username), `cancelled`, or `notFound` (no such invite, or the group is gone)                                                                                                                                              |
+| `sharedGroupSync {shareId, key, since?, changes?}`    | `{rev, full, items, people?}`. `items` are `{key, value}` or `{key, deleted: true}`: what changed after `since`, the caller's own changes included, or everything (`full: true`) with no `since` or one the server is behind. `people` are the usernames in join order, there when it is full or they changed. Send `rev` as the next `since`. 403: this phone is not in the group |
+| `sharedGroupLeave {shareId, key}`                     | `{ok}`. Only this phone goes out; the last one out deletes the group                                                                                                                                                                                                                                                                                                               |
+
+A malformed field answers 400, a limit 429, a failure 500; none of them changes anything.
+
+- **An invite belongs to the first username that uses it** and keeps working for that one, even after a newer invite: a second tap, a lost answer and a new phone all get back in. Two people racing for one are settled by `SET NX`.
+- **Items:** a change is `{key, value, age?}` or `{key, deleted: true, age?}`, at most 200 a call, each key once. A key is `group`, which can't be deleted, or a kind and an id (`member:{id}`); the server never looks inside a value, which must be an object. Two people's changes to different items never meet.
+- **The later edit of one item wins.** `age` is how many ms ago it was edited, so a phone that was offline can't undo a newer edit and phones' clocks don't matter. A refused change comes back in `items` with what the server has.
+- **A deletion is final.** It is a mark that is only ever added, so no edit brings the item back, whatever its time; a new item needs a new id.
+- **Keys:** `sharedGroup:{shareId}:head` (hash: the revision, the open invite, a field per phone), `:items` (hash), `:log` (list of the changed keys; its length is the revision, so `since` is a position in it), and `sharedGroupInvite:{hash}` with its `:usedBy`. A change writes the first three in one `MULTI`, so a reader never sees a revision without its items. The capital letter keeps them all out of every lowercased user namespace.
+- **Cost:** a sync that finds nothing new is one Redis command, since phones ask every few seconds. Without changes it is limited in memory (120/min per IP in each instance), as the Redis limiter alone costs 4 commands; every other call has a Redis limit of 60/min per IP, apart from the backup's.
 
 ## Redis rules
 
