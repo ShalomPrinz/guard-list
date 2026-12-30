@@ -23,6 +23,7 @@ import {
   shuffleStationParticipants,
   type OrderState,
 } from '../logic/orderBoard'
+import { followNames, type NameChanges } from '../logic/nameChanges'
 import type { Member, Schedule, WizardSession } from '../../../shared/types'
 
 // Pointer position first (better cross-container detection on mobile touch),
@@ -90,6 +91,19 @@ export function useOrderBoard(
     setSnapshot(null)
   }
 
+  /** Someone who shares the group renamed or removed people of the board. */
+  function followGroup(changes: NameChanges) {
+    const follow = (state: OrderState): OrderState => ({
+      stations: state.stations.map((st) => ({
+        ...st,
+        participants: followNames(st.participants, changes),
+      })),
+      unassigned: followNames(state.unassigned, changes),
+    })
+    setOrderState(follow)
+    setSnapshot((prev) => prev && follow(prev))
+  }
+
   function shuffleStation(si: number) {
     setOrderState((prev) => shuffleStationParticipants(prev, si))
   }
@@ -118,6 +132,7 @@ export function useOrderBoard(
     onDragOver,
     onDragEnd,
     onDragCancel,
+    followGroup,
     shuffleStation,
     reLottery,
     removeFromStation,

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { deleteGroup } from '../features/groups/storage/groups'
 import { deleteSchedule } from '../features/schedule/storage/schedules'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
 import { useGroups } from '../features/groups/hooks/useGroups'
@@ -25,6 +24,8 @@ import ListRow, { List } from '../shared/ui/ListRow'
 import type { RowEnter, RowExit } from '../shared/hooks/useRowMotion'
 import Screen from '../shared/ui/Screen'
 import BirthdayCard from '../features/groups/components/BirthdayCard'
+import DeleteGroupDialog from '../features/shared-group/components/DeleteGroupDialog'
+import ShareMark from '../features/shared-group/components/ShareMark'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
 const INITIAL_DISPLAY = 5
@@ -88,9 +89,8 @@ export default function HomeScreen() {
     heading?.focus({ preventScroll: true })
   }
 
-  function handleDeleteGroup(id: string, name: string) {
+  function finishDeleteGroup({ id, name }: { id: string; name: string }) {
     groupRows.startLeaving(id)
-    deleteGroup(id)
     finishDelete(name, groupsHeadingRef.current)
   }
 
@@ -277,9 +277,13 @@ export default function HomeScreen() {
               key={group.id}
               icon={Users}
               title={group.name}
-              subtitle={`${group.members.length} חברים · ${
-                group.members.filter((m) => m.availability === 'base').length
-              } בסיס`}
+              subtitle={
+                <>
+                  {group.members.length} חברים ·{' '}
+                  {group.members.filter((m) => m.availability === 'base').length} בסיס
+                  <ShareMark groupId={group.id} />
+                </>
+              }
               onClick={() => navigate(`/group/${group.id}/edit`)}
               exit={groupRows.isLeaving(group.id) ? 'delete' : undefined}
               onExited={() => groupRows.finishLeaving(group.id)}
@@ -342,14 +346,17 @@ export default function HomeScreen() {
         />
       )}
 
-      {confirmDelete && (
+      {confirmDelete?.type === 'group' && (
+        <DeleteGroupDialog
+          group={confirmDelete}
+          onDeleted={() => finishDeleteGroup(confirmDelete)}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      )}
+      {confirmDelete?.type === 'schedule' && (
         <ConfirmDialog
           message={`למחוק את "${confirmDelete.name}"?`}
-          onConfirm={() =>
-            confirmDelete.type === 'group'
-              ? handleDeleteGroup(confirmDelete.id, confirmDelete.name)
-              : handleDeleteSchedule(confirmDelete.id, confirmDelete.name)
-          }
+          onConfirm={() => handleDeleteSchedule(confirmDelete.id, confirmDelete.name)}
           onCancel={() => setConfirmDelete(null)}
         />
       )}

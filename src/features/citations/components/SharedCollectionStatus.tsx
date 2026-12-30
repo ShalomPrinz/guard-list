@@ -1,10 +1,10 @@
 import { toast } from 'react-toastify'
 import Button from '../../../shared/ui/Button'
 import Spinner from '../../../shared/ui/Spinner'
-import { useRetry } from '../hooks/useRetry'
+import { useRetry } from '../../../shared/hooks/useRetry'
 import type { useSharedCollection } from '../hooks/useSharedCollection'
 import { SERVER_UNREACHABLE_MESSAGE } from '../logic/sharing'
-import ServerUnreachableNotice from './ServerUnreachableNotice'
+import ServerUnreachableNotice from '../../../shared/ui/ServerUnreachableNotice'
 
 function membersText(count: number): string {
   if (count > 1) return `${count} חברים באוסף`

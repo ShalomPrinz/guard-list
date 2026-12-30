@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { updateScheduleName, updateScheduleCustomText } from '../storage/schedules'
+import { useListGone } from '../hooks/useListGone'
 import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
 import { useGroup } from '../../groups/hooks/useGroups'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
+import { contentKey } from '../logic/listContent'
 import { countUnassigned } from '../logic/orderBoard'
 import { keepSavedShifts } from '../logic/review'
 import { formatDate } from '../../../shared/logic/formatting'
@@ -64,10 +66,12 @@ export default function ResultScreen() {
 
   const schedule = useSchedule(scheduleId)
   const group = useGroup(schedule?.groupId)
-  const [name, setName] = useState(schedule?.name ?? '')
-  const [editingName, setEditingName] = useState(false)
+  useListGone(schedule !== undefined)
+  // The name being typed, beside the one it was opened with; otherwise the saved one shows
+  const [nameEdit, setNameEdit] = useState<{ from: string; to: string } | null>(null)
   const [showUniteModal, setShowUniteModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [editedContent, setEditedContent] = useState('')
   const [editDraft, setEditDraft] = useState('')
   // Asks first when a hand-edited text would be lost: before editing the list or swapping a warrior
   const [guardFor, setGuardFor] = useState<'edit' | 'swap' | null>(null)
@@ -82,19 +86,17 @@ export default function ResultScreen() {
   }
 
   // Build WhatsApp text using current (possibly edited) name
+  const name = nameEdit?.to ?? schedule.name
   const displaySchedule = { ...schedule, name }
   const whatsappText = formatScheduleForWhatsApp(displaySchedule)
   const displayedText = schedule.customWhatsAppText ?? whatsappText
   const unassigned = countUnassigned(schedule.stations, group?.members ?? [], schedule)
 
   function commitName() {
-    if (!schedule) return
-    const trimmed = name.trim() || schedule.name
-    setName(trimmed)
-    setEditingName(false)
-    if (trimmed !== schedule.name) {
-      updateScheduleName(schedule.id, trimmed)
-    }
+    if (!schedule || !nameEdit) return
+    const trimmed = nameEdit.to.trim()
+    setNameEdit(null)
+    if (trimmed && trimmed !== nameEdit.from) updateScheduleName(schedule.id, trimmed)
   }
 
   function handleAcceptEdit() {
@@ -149,19 +151,16 @@ export default function ResultScreen() {
     <Screen>
       {/* Header — inline-editable round name */}
       <div className="mb-3">
-        {editingName ? (
+        {nameEdit ? (
           <input
             ref={nameInputRef}
             aria-label="שם הסבב"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={nameEdit.to}
+            onChange={(e) => setNameEdit({ ...nameEdit, to: e.target.value })}
             onBlur={commitName}
             onKeyDown={(e) => {
               if (e.key === 'Enter') commitName()
-              if (e.key === 'Escape') {
-                setName(schedule.name)
-                setEditingName(false)
-              }
+              if (e.key === 'Escape') setNameEdit(null)
             }}
             autoFocus
             className={`${inputClass} text-xl font-bold`}
@@ -169,7 +168,7 @@ export default function ResultScreen() {
         ) : (
           <button
             onClick={() => {
-              setEditingName(true)
+              setNameEdit({ from: schedule.name, to: schedule.name })
               setTimeout(() => nameInputRef.current?.select(), 0)
             }}
             className="-mx-2 flex min-h-11 max-w-full items-center gap-2 rounded-xl px-2 text-start text-xl font-bold text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -207,6 +206,11 @@ export default function ResultScreen() {
         </Button>
       )}
 
+      {isEditing && contentKey(schedule) !== editedContent && (
+        <p role="status" className="animate-fadein mb-2 text-sm text-warning-text">
+          הלוח השתנה בינתיים בטלפון אחר. אישור ישמור את הטקסט שלך במקום השינוי.
+        </p>
+      )}
       <WhatsAppPreview
         caption="תצוגה מקדימה - כך זה ייראה בוואצאפ"
         text={displayedText}
@@ -216,6 +220,7 @@ export default function ResultScreen() {
         isCustomized={Boolean(schedule.customWhatsAppText)}
         onStartEdit={() => {
           setEditDraft(displayedText)
+          setEditedContent(contentKey(schedule))
           setIsEditing(true)
         }}
         onConfirmEdit={handleAcceptEdit}

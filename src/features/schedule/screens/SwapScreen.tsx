@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { ArrowLeftRight, Redo2 } from 'lucide-react'
+import { useListGone } from '../hooks/useListGone'
 import { useSchedule } from '../hooks/useSchedules'
 import { useSwaps } from '../hooks/useSwaps'
 import { useGroup } from '../../groups/hooks/useGroups'
@@ -25,9 +27,19 @@ export default function SwapScreen() {
   const navigate = useNavigate()
   const schedule = useSchedule(scheduleId)
   const group = useGroup(schedule?.groupId)
-  const { out, canUndo, change, undo, placeRef } = useSwaps(schedule)
-  const [noOne, setNoOne] = useState<Slot | 'choice' | null>(null)
-  const [pick, setPick] = useState<Pick | null>(null)
+  useListGone(schedule !== undefined)
+  const [askedNoOne, setNoOne] = useState<Slot | 'choice' | null>(null)
+  const [openPick, setPick] = useState<Pick | null>(null)
+  const [changedElsewhere, setChangedElsewhere] = useState(0)
+  const { out, canUndo, change, undo, placeRef } = useSwaps(schedule, () => {
+    setNoOne(null)
+    setPick(null)
+    setChangedElsewhere((n) => n + 1)
+  })
+
+  useEffect(() => {
+    if (changedElsewhere > 0) toast.info('הלוח השתנה בטלפון אחר')
+  }, [changedElsewhere])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -41,6 +53,10 @@ export default function SwapScreen() {
   const members = group?.members ?? []
   const available = swapCandidates(stations, members, schedule)
   const toResult = () => navigate(`/schedule/${schedule.id}/result`)
+  // Until the reset above takes effect, they may still point at a row that is gone
+  const isHere = ({ si, pi }: Slot) => stations[si]?.participants[pi] !== undefined
+  const noOne = askedNoOne && askedNoOne !== 'choice' && !isHere(askedNoOne) ? null : askedNoOne
+  const pick = openPick?.slot && !isHere(openPick.slot) ? null : openPick
   const nameAt = ({ si, pi }: Slot) => stations[si].participants[pi].name
 
   function swap(slot: Slot, name: string) {

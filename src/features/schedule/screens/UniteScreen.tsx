@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useListGone } from '../hooks/useListGone'
 import { useSchedule } from '../hooks/useSchedules'
 import { uniteSchedules, formatUnifiedScheduleForWhatsApp } from '../logic/continueRound'
 import NotFound from '../../../shared/ui/NotFound'
@@ -24,6 +25,7 @@ export default function UniteScreen() {
 
   const scheduleA = useSchedule(scheduleId)
   const scheduleB = useSchedule(targetScheduleId)
+  useListGone(scheduleA !== undefined && scheduleB !== undefined)
 
   if (!scheduleA || !scheduleB) {
     return <NotFound message="לוח שמירה לא נמצא." onHome={() => navigate('/')} />

@@ -311,6 +311,8 @@ export function inviteToGroup(
     if (status !== 'synced') return status === 'out' ? 'out' : 'unreachable'
     const share = getShare(groupId, storage)!
     if (share.invite && !renew) return { invite: share.invite }
+    // First, as a new link whose answer is lost has cancelled the one here all the same
+    if (share.invite) updateShare(groupId, ({ invite: _old, ...rest }) => rest, storage)
     const access = { shareId: share.shareId, key: getPhoneKey(storage) }
     const answer = await answerOf(newSharedGroupInvite(access))
     if (!answer) return 'unreachable'

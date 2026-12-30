@@ -63,8 +63,8 @@ For a name that already existed, or a device with data of its own, `restoreAtLog
 
 An app added to an iPhone's Home Screen has storage of its own, apart from Safari's, but iOS (17.2 and later) [copies Safari's cookies into it](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/) once, when it is added. `installHandoff.ts` uses that so both count as one device:
 
-- Every start in a Safari tab with a username writes the cookie `installHandoff` (`{ username, deviceId }`). Safari drops it after 7 days without a visit.
-- A new installed app with no username takes the device id from it, and `UsernameGate` claims the name by itself. The server knows the device, so it answers `connected`, the backup is restored and the cookie is deleted there. A name that has since moved to another phone is still blocked.
+- Every start in a Safari tab with a username writes the cookie `installHandoff` (`{ username, deviceId }`, and on a phone in [shared groups](SHARED-GROUPS.md#an-installed-app-has-its-own-storage) also `phoneKey` and the groups' ids, as many as fit in a cookie). It is written again on entering a shared group. Safari drops it after 7 days without a visit.
+- A new installed app with no username takes the device id from it, and `UsernameGate` claims the name by itself. The server knows the device, so it answers `connected`, the shared groups are taken and read whole by the first sync, the backup is restored and the cookie is deleted there. A name that has since moved to another phone is still blocked.
 - The identity is in a cookie and never in an address, so no link copied or shared from Safari carries it. The server reads no cookie.
 - `navigator.standalone`, which only Apple's browsers define, tells a tab (`false`) from an installed app (`true`); Android, and Chrome on a computer, neither write nor read the cookie. An app added to the Dock from Safari on a Mac works like the iPhone's.
 - An app added with no cookie to copy can't get one later: the blocked screen there says to add it again from Safari.

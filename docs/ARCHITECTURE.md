@@ -10,7 +10,7 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 | `src/features/groups/`                   | Group edit, member details, birthdays and their message, commanders, the create-group modal, member parsing                                                                 |
 | `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
 | `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
-| `src/features/shared-group/`             | Keeping a group the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                                              |
+| `src/features/shared-group/`             | Sharing a group and keeping it the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                               |
 | `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
 | `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
 | `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`), startup sync, username, theme                             |
@@ -39,6 +39,7 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 | `/group/:groupId/edit`, `/group/:groupId/commanders`              | GroupEdit, CommandersSelect                          |
 | `/group/:groupId/birthdays`                                       | BirthdaysScreen                                      |
 | `/group/:groupId/message/:memberId`                               | BirthdayMessageScreen                                |
+| `/join-group`                                                     | JoinGroupScreen                                      |
 | `/schedule/new/step1` … `step4`                                   | Step1_Stations … Step4_Review                        |
 | `/schedule/:scheduleId/result`                                    | ResultScreen                                         |
 | `/schedule/:scheduleId/swap`                                      | SwapScreen                                           |
@@ -69,6 +70,7 @@ The browser installs the site as an app from `public/manifest.webmanifest`: it o
 - Every field a user types in a wizard step lives in the session context, so Back never loses it, and every step reads its initial values from there.
 - A step that keeps a local copy of session data and lets the user change it (reorder, rename) writes it back before every navigation, Back included.
 - Guarded steps (`Step2_Time`, `Step3_Order`, `Step4_Review`, `ShortListStep2`) with no session call `navigate('/fallback')` inside a `useEffect` and return `null`; never `navigate()` during render.
+- `WizardsFollowGroup`, beside the routes, keeps both sessions in step with a [shared group](SHARED-GROUPS.md#changes-to-what-is-open) while a list is being made.
 - Clicking the Header logo clears both wizard sessions and goes home.
 
 ## UI rules

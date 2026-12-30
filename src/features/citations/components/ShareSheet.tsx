@@ -3,11 +3,11 @@ import { LogOut, UserRound, Users } from 'lucide-react'
 import { toast } from 'react-toastify'
 import Button from '../../../shared/ui/Button'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
+import LinkShare from '../../../shared/ui/LinkShare'
 import Modal from '../../../shared/ui/Modal'
 import type { useSharedCollection } from '../hooks/useSharedCollection'
 import { isSameUser, joinLinkUrl } from '../logic/collection'
 import { SERVER_UNREACHABLE_MESSAGE, guestLinkUrl, joinInvitation } from '../logic/sharing'
-import LinkShare from './LinkShare'
 
 interface Props {
   shared: ReturnType<typeof useSharedCollection>

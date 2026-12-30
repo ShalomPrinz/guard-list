@@ -8,6 +8,7 @@ import { calcStationDurations } from '../logic/scheduling'
 import { linkedRounds } from '../logic/continueRound'
 import { toWizardStations } from '../logic/orderBoard'
 import { buildReviewStations, timingSessionUpdate } from '../logic/review'
+import { useNameChanges } from '../hooks/useNameChanges'
 import { useOrderBoard } from '../hooks/useOrderBoard'
 import { useShuffleMotion } from '../hooks/useShuffleMotion'
 import type { WizardSession } from '../../../shared/types'
@@ -57,12 +58,14 @@ function Step3OrderBoard({ session }: { session: WizardSession }) {
     onDragOver,
     onDragEnd,
     onDragCancel,
+    followGroup,
     shuffleStation,
     reLottery,
     removeFromStation,
     toggleAvailabilityInStation,
     toggleAvailabilityInUnassigned,
   } = useOrderBoard(session, allMembers, rounds)
+  useNameChanges(group, followGroup)
 
   const { stations, unassigned } = orderState
   const { rememberPlaces, settle } = useShuffleMotion(orderState)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { updateScheduleStations } from '../storage/schedules'
+import { contentKey, type ListContent } from '../logic/listContent'
 import { useWizard } from '../WizardContext'
 import { flash } from '../../../shared/ui/motion'
 import type { Schedule, ScheduleStation } from '../../../shared/types'
@@ -7,18 +8,30 @@ import type { Schedule, ScheduleStation } from '../../../shared/types'
 /** What a change replaced, so undo can put it back. `place` names the row or station it changed. */
 interface Change {
   place: string
-  before: Pick<Schedule, 'stations' | 'customWhatsAppText'>
+  before: ListContent
   outBefore: ReadonlySet<string>
 }
 
-/** Saves each change to a list's guards at once, and takes back those made on this visit, last first. */
-export function useSwaps(schedule: Schedule | undefined) {
+/**
+ * Saves each change to a list's guards at once, and takes back those made on this visit, last first. When
+ * someone who shares the group changes the list, there is nothing left to take back, as that would undo
+ * their change too, and `onChangedElsewhere` resets the screen.
+ */
+export function useSwaps(schedule: Schedule | undefined, onChangedElsewhere: () => void) {
   const { session, resetSession } = useWizard()
   const [changes, setChanges] = useState<Change[]>([])
   // Whoever left the list here stays out of the draw, or the next swap could bring him back.
   const [out, setOut] = useState<ReadonlySet<string>>(new Set())
   const [touched, setTouched] = useState<{ place: string } | null>(null)
   const places = useRef(new Map<string, HTMLElement>())
+  const saved = schedule && contentKey(schedule)
+  const [known, setKnown] = useState(saved)
+  if (saved !== undefined && saved !== known) {
+    setKnown(saved)
+    setChanges([])
+    setOut(new Set())
+    onChangedElsewhere()
+  }
 
   useEffect(() => {
     const el = touched && places.current.get(touched.place)
@@ -28,8 +41,9 @@ export function useSwaps(schedule: Schedule | undefined) {
     flash(el)
   }, [touched])
 
-  function save(next: Change['before'], nextOut: ReadonlySet<string>, place: string) {
+  function save(next: ListContent, nextOut: ReadonlySet<string>, place: string) {
     updateScheduleStations(schedule!.id, next)
+    setKnown(contentKey(next))
     setOut(nextOut)
     setTouched({ place })
     // A session still holding this list would reopen it with the old names

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { getUsername } from '../../../services/userStorage'
 import { subscribeStorage } from '../../../shared/store/store'
 import { useStoredValue } from '../../../shared/store/useStoredValue'
 import { parseShares, SHARES_KEY } from '../storage/shares'
@@ -6,6 +7,23 @@ import { getShareState, inviteToGroup, leaveSharedGroup, syncShare } from '../st
 import { watchSharedGroups } from './watchSharedGroups'
 
 export type ShareAction = 'invite' | 'leave' | null
+
+/** Shorter silences are a call that got lost, which the next one makes up for. */
+const STUCK_AFTER_MS = 10_000
+
+/** Whether the server hasn't answered for a while. */
+function useLongSince(since: number | null): boolean {
+  const [isLong, setIsLong] = useState(() => since !== null && Date.now() - since >= STUCK_AFTER_MS)
+  useEffect(() => {
+    if (since === null) return
+    const timer = setTimeout(() => setIsLong(true), since + STUCK_AFTER_MS - Date.now())
+    return () => {
+      clearTimeout(timer)
+      setIsLong(false)
+    }
+  }, [since])
+  return isLong
+}
 
 /** A group's sharing for a screen: what is saved, how the last sync went, and the actions on it. */
 export function useSharedGroup(groupId: string) {
@@ -15,6 +33,10 @@ export function useSharedGroup(groupId: string) {
     getShareState(groupId),
   )
   const [loadingAction, setLoadingAction] = useState<ShareAction>(null)
+
+  const waiting = Object.keys(share?.pending ?? {}).length
+  const isSilent = useLongSince(unansweredSince)
+  const people = share?.people ?? []
 
   async function run<T>(name: ShareAction, action: () => Promise<T>): Promise<T> {
     setLoadingAction(name)
@@ -28,13 +50,17 @@ export function useSharedGroup(groupId: string) {
   return {
     isShared: share !== undefined,
     /** Usernames in join order, this phone's own included. */
-    people: share?.people ?? [],
+    people,
+    /** Everyone but this phone's user; empty until someone opens the link. */
+    others: people.filter((name) => name !== getUsername()),
     /** The link already made, until someone uses it. */
     invite: share?.invite,
     /** The server no longer knows this phone; the group here is a private copy until a new link is opened. */
     isOut: share?.out === true,
     /** How many changes haven't reached the server. */
-    waiting: Object.keys(share?.pending ?? {}).length,
+    waiting,
+    /** Changes made here have been waiting for a connection for a while. */
+    isStuck: waiting > 0 && isSilent && share?.out !== true,
     status,
     /** Since when the server hasn't answered; null while it does. */
     unansweredSince,

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { Plus, RotateCcw } from 'lucide-react'
 import type { Group, Member } from '../../../shared/types'
 import MessageLineRow from '../components/MessageLineRow'
@@ -9,6 +10,7 @@ import { useGroup } from '../hooks/useGroups'
 import { messageTitle } from '../logic/birthdayMessage'
 import { memberPath } from '../logic/birthdays'
 import { useLeavingItems } from '../../../shared/hooks/useLeavingItems'
+import { useWhenGone } from '../../../shared/hooks/useWhenGone'
 import Button from '../../../shared/ui/Button'
 import { List } from '../../../shared/ui/ListRow'
 import { prefersReducedMotion } from '../../../shared/ui/motion'
@@ -23,6 +25,14 @@ export default function BirthdayMessageScreen() {
   const openedInApp = useLocation().key !== 'default'
   const group = useGroup(groupId)
   const member = group?.members.find((m) => m.id === memberId)
+  const lastName = useRef('')
+  if (member) lastName.current = member.name
+
+  // Removed by someone who shares the group
+  useWhenGone(member !== undefined, () => {
+    toast.info(`"${lastName.current}" כבר לא בקבוצה`)
+    navigate(`/group/${groupId}/edit`, { replace: true })
+  })
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })

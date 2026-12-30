@@ -9,6 +9,7 @@ import {
   forgetHandedIdentity,
   isInstalledFromSafari,
   takeIdentity,
+  takeShares,
 } from '@/services/installHandoff'
 
 vi.mock('@/services/cloudStorage', () => ({
@@ -21,6 +22,7 @@ vi.mock('@/services/syncFromCloud', () => ({
 
 vi.mock('@/services/installHandoff', () => ({
   takeIdentity: vi.fn(),
+  takeShares: vi.fn(),
   isInstalledFromSafari: vi.fn(),
   forgetHandedIdentity: vi.fn(),
 }))
@@ -242,7 +244,12 @@ describe('UsernameGate — an app added from Safari', () => {
     expect(vi.mocked(kvDeviceClaim).mock.calls).toEqual([['dana', 'test-device-id', false]])
     expect(localStorage.getItem('username')).toBe('dana')
     expect(restoreAtLogin).toHaveBeenCalledOnce()
-    expect(forgetHandedIdentity).toHaveBeenCalledOnce()
+    // Before the cookie goes, and before the restore, which must know which groups came by a link
+    const [shares, forgotten, restored] = [takeShares, forgetHandedIdentity, restoreAtLogin].map(
+      (f) => vi.mocked(f).mock.invocationCallOrder[0],
+    )
+    expect(shares).toBeLessThan(forgotten)
+    expect(shares).toBeLessThan(restored)
   })
 
   it('keeps the name filled in when the server gives no answer', async () => {
@@ -258,6 +265,20 @@ describe('UsernameGate — an app added from Safari', () => {
 
     await user.click(screen.getByRole('button', { name: 'כניסה' }))
     await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+  })
+
+  it('takes no shared groups for another name than the handed one', async () => {
+    vi.mocked(takeShares).mockClear()
+    vi.mocked(kvDeviceClaim).mockResolvedValueOnce('blocked').mockResolvedValue('registered')
+    const user = userEvent.setup()
+    const onConfirmed = vi.fn()
+    render(<UsernameGate onConfirmed={onConfirmed} />)
+    await user.click(await screen.findByRole('button', { name: 'חזרה' }))
+    await user.clear(screen.getByPlaceholderText('שם משתמש'))
+    await user.type(screen.getByPlaceholderText('שם משתמש'), 'noa')
+    await user.click(screen.getByRole('button', { name: 'כניסה' }))
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce())
+    expect(takeShares).not.toHaveBeenCalled()
   })
 
   it('stays blocked when the name has moved to another phone', async () => {

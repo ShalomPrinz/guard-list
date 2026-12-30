@@ -10,6 +10,8 @@ import type { Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import MemberDetailsSheet from '../components/MemberDetailsSheet'
 import MemberRow from '../components/MemberRow'
+import { toast } from 'react-toastify'
+import ShareGroupRow from '../../shared-group/components/ShareGroupRow'
 import { Cake, Check, Crown, Plus, UserPlus } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
@@ -17,6 +19,7 @@ import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
+import { useWhenGone } from '../../../shared/hooks/useWhenGone'
 import { prefersReducedMotion } from '../../../shared/ui/motion'
 import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import Screen from '../../../shared/ui/Screen'
@@ -49,6 +52,14 @@ export default function GroupEditScreen() {
   const addInputRef = useRef<HTMLInputElement>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const membersRef = useRef<HTMLDivElement>(null)
+
+  // Someone who shares the group may remove the person whose sheet or question is open
+  const asked = editedMember ?? confirmDeleteMember
+  useWhenGone(!asked || !group || group.members.some((m) => m.id === asked.id), () => {
+    toast.info(`"${asked?.name}" כבר לא בקבוצה`)
+    setEditedMember(null)
+    setConfirmDeleteMember(null)
+  })
 
   // The person whose message was open may be far down the list
   const loaded = group !== undefined
@@ -99,10 +110,10 @@ export default function GroupEditScreen() {
   }
 
   function deleteMember(memberId: string) {
+    setConfirmDeleteMember(null)
     showSaved(
       updateGroup(id, (g) => ({ ...g, members: g.members.filter((m) => m.id !== memberId) })),
     )
-    setConfirmDeleteMember(null)
   }
 
   /** Adds the names that aren't in the group yet; returns how many went in. */
@@ -200,8 +211,9 @@ export default function GroupEditScreen() {
         value={typedName ?? group.name}
         onChange={(e) => updateGroupName(e.target.value)}
         onBlur={() => setTypedName(null)}
-        className="mb-6"
+        className="mb-2"
       />
+      <ShareGroupRow group={group} />
 
       <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-fg">

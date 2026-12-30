@@ -10,6 +10,7 @@ import {
   forgetHandedIdentity,
   isInstalledFromSafari,
   takeIdentity,
+  takeShares,
 } from '../services/installHandoff'
 import { restoreAtLogin } from '../services/syncFromCloud'
 import { getGroups } from '../features/groups/storage/groups'
@@ -18,6 +19,8 @@ import { getSchedules } from '../features/schedule/storage/schedules'
 interface Props {
   /** Why a name is needed, when someone arrives for something specific. */
   intro?: string
+  /** Shown under the form, for someone who may be in the wrong place. */
+  hint?: ReactNode
   onConfirmed: () => void
 }
 
@@ -62,6 +65,7 @@ function GateCard({
 
 export default function UsernameGate({
   intro = 'הזן שם משתמש כדי לגשת לאפליקציה',
+  hint,
   onConfirmed,
 }: Props) {
   // The name an app just added from Safari was handed; it goes in by itself.
@@ -111,6 +115,7 @@ export default function UsernameGate({
     }
 
     setUsername(trimmed)
+    if (trimmed === handedName) takeShares()
     forgetHandedIdentity()
 
     const hasLocalData = getGroups().length > 0 || getSchedules().length > 0
@@ -234,6 +239,7 @@ export default function UsernameGate({
           <Button size="lg" fullWidth onClick={() => void handleConfirm()}>
             כניסה
           </Button>
+          {hint && <div className="mt-8">{hint}</div>}
         </div>
       </div>
     </div>

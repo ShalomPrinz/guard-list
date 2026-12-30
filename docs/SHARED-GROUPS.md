@@ -60,9 +60,28 @@ A username opens everything in its backup, so what is shared by a link must not 
 - The phone that shared goes on backing up the group and all its lists, the friend's changes included. The hours of received lists are not backed up, as that is a call per person; they come back with the lists.
 - A backed-up shared group carries `shared: true` and no key, so a phone that restores it has a private copy and can tell that a link from someone in the group connects it again. That phone then goes on keeping the backup.
 
-## For the screens
+## Sharing and joining
 
-- `useSharedGroup(groupId)`: whether it is shared, with whom, how much waits, how the last sync went, and `makeInvite`, `leave` and `sync`.
-- `joinGroup(invite)`: opens a link, and says `joined`, `alreadyIn`, `used`, `cancelled`, `notFound` or `unreachable`.
-- `deleteGroup()` alone doesn't leave a shared group, and the next sync brings it back; `leaveSharedGroup()` does both.
-- The same link is given until someone new comes in, as a new one cancels it.
+What each screen shows is in [SCREENS](SCREENS.md#shared-groups).
+
+- **The link** is `/join-group#<invite>`: what follows the `#` never reaches a server log, and `ErrorBoundary` drops it. It is for one person, so the join screen waits for a tap.
+- The same link is given until someone new comes in, as a new one cancels it. The old one is forgotten before a new one is asked for: when that answer is lost, the server may have cancelled it already.
+- **Deleting a shared group** goes through `leaveSharedGroup()`, which leaves and then deletes. `deleteGroup()` alone doesn't leave, and the next sync brings the group back. With no answer nothing is deleted.
+- **A copy from the backup** is connected by a new link from someone in the group. It can also be shared anew, for when nobody else ever joined; whoever is in the old one stays there until they open the new link.
+- Nobody can remove someone else, as all are equal. The way out is to delete the group and share a new one.
+
+### An installed app has its own storage
+
+A tap on a link opens the browser. On an iPhone its storage is apart from the installed app's, and so is another browser's on Android.
+
+- In a Safari tab the join screen says to copy the link and paste it in the app; the place to paste is there only in the installed app. The username screen says it in any phone's browser, before a username that lives in the app is moved to it by mistake.
+- An app added from Safari gets the shared groups by [the same cookie](STORAGE.md#app-added-from-safari) as the username. Both then use one key, so deleting the group in one puts the other out.
+
+## Changes to what is open
+
+Screens read what is stored, so they follow it by themselves. What they hold apart from it needs care:
+
+- **Gone:** `useWhenGone()` closes the screen, sheet or question about a list or a person that was deleted, with a short notice.
+- **A list being made** keeps its people by name. `WizardsFollowGroup` takes whoever was removed out of the wizard and the name draw, and says so; someone renamed keeps their place.
+- **Swaps:** once someone else changed the list, there is nothing to undo, as that would undo their change too.
+- **A text being typed** stays, and wins when it is saved. A rename saves only what was really changed.
