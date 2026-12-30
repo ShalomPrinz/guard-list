@@ -10,6 +10,7 @@
       "docs/SCHEDULING.md",
       "docs/SCREENS.md",
       "docs/STORAGE.md",
+      "docs/SHARED-GROUPS.md",
       "docs/CITATIONS.md"
     ],
     "api-dev": ["api/", "scripts/", "vercel.json", "docs/API.md"],

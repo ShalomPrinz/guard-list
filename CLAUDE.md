@@ -17,6 +17,7 @@ localStorage is the source of truth. The only server code is one Vercel Edge Fun
 | [SCREENS](docs/SCREENS.md)               | What each screen does                                              |
 | [DESIGN](docs/DESIGN.md)                 | Color tokens, type, icons and the `shared/ui` components           |
 | [STORAGE](docs/STORAGE.md)               | localStorage keys, KV backup, startup sync, backup removal         |
+| [SHARED-GROUPS](docs/SHARED-GROUPS.md)   | A group shared by several phones: items, sync, hours, backup       |
 | [CITATIONS](docs/CITATIONS.md)           | Citations, sharing groups, guest submissions                       |
 | [API](docs/API.md)                       | The `/api/kv` actions, security checks and Redis rules             |
 | [TESTING](docs/TESTING.md)               | Test layout, mocks, coverage, CI                                   |

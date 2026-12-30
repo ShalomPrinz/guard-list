@@ -25,6 +25,7 @@ import UniteListPickerScreen from '../features/schedule/screens/UniteListPickerS
 import CitationsScreen from '../features/citations/screens/CitationsScreen'
 import JoinCollectionScreen from '../features/citations/screens/JoinCollectionScreen'
 import { useCollectionAutoSync } from '../features/citations/hooks/useSharedCollection'
+import { useSharedGroupSync } from '../features/shared-group/hooks/useSharedGroup'
 import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
 import BirthdaysScreen from '../features/groups/screens/BirthdaysScreen'
@@ -35,8 +36,9 @@ import { useFieldAboveKeyboard } from '../shared/hooks/useFieldAboveKeyboard'
 import GuestCitationsScreen from '../features/citations/screens/GuestCitationsScreen'
 
 /** Renders nothing: it lives past the username gate, as the sync needs a username. */
-function CollectionSync() {
+function BackgroundSync() {
   useCollectionAutoSync()
+  useSharedGroupSync()
   return null
 }
 
@@ -64,7 +66,7 @@ function AuthenticatedApp() {
   return (
     <>
       <ToastContainer position="top-right" rtl={true} theme="colored" closeOnClick />
-      <CollectionSync />
+      <BackgroundSync />
       <WizardProvider>
         <ShortListWizardProvider>
           <Routes>

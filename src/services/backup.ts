@@ -6,6 +6,7 @@ import type {
   Schedule,
   StationConfig,
 } from '../shared/types'
+import { getShare, isJoinedGroup } from '../features/shared-group/storage/shares'
 import {
   kvClearBackupSuspension,
   kvClearUserData,
@@ -22,11 +23,17 @@ import {
 
 /** Per-entity KV backup writes. Key names live here; callers never see them. */
 
+// A group that came by a link is never backed up, its lists included: a username alone would open it.
+// The others' phones do keep it, so skipping it counts as done.
+
+/** A shared group is marked as such, so a copy restored from the backup knows that a link connects it again. */
 export function backupGroup(group: Group): Promise<boolean> {
-  return kvSet('groups:' + group.id, group)
+  if (isJoinedGroup(group.id)) return Promise.resolve(true)
+  return kvSet('groups:' + group.id, getShare(group.id) ? { ...group, shared: true } : group)
 }
 
 export function removeGroupBackup(id: string): Promise<boolean> {
+  if (isJoinedGroup(id)) return Promise.resolve(true)
   return kvDel('groups:' + id)
 }
 
@@ -35,10 +42,12 @@ export function backupStationConfig(config: StationConfig): Promise<boolean> {
 }
 
 export function backupSchedule(schedule: Schedule): Promise<boolean> {
+  if (isJoinedGroup(schedule.groupId)) return Promise.resolve(true)
   return kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
 }
 
 export function removeScheduleBackup(groupId: string, id: string): Promise<boolean> {
+  if (isJoinedGroup(groupId)) return Promise.resolve(true)
   return kvDel('schedules:' + groupId + ':' + id)
 }
 
@@ -50,6 +59,7 @@ export function removeCitationBackup(id: string): Promise<boolean> {
   return kvDel('citations:' + id)
 }
 
+/** Takes only what getBackedUpStats() gives, which leaves out a joined group's lists. */
 export function backupParticipantStats(name: string, stats: ParticipantStats): Promise<boolean> {
   return kvSet('statistics:' + name, stats)
 }

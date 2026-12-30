@@ -1,6 +1,7 @@
 import type { Group, Member } from '../../../shared/types'
 import { backupGroup, removeGroupBackup } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
+import { markGroupEdit } from '../../shared-group/storage/shares'
 import { keepMessagesOf } from './birthdayMessages'
 
 export const GROUPS_KEY = 'groups'
@@ -40,6 +41,7 @@ export function upsertGroup(group: Group, storage: Storage = window.localStorage
   const groups = getGroups(storage)
   const idx = groups.findIndex((g) => g.id === group.id)
   if (idx >= 0) {
+    markGroupEdit(groups[idx], group, storage)
     groups[idx] = group
   } else {
     groups.push(group)
@@ -79,6 +81,7 @@ export function updateMember(
   )
 }
 
+/** Deletes it on this phone; leaving a shared group is leaveSharedGroup(). */
 export function deleteGroup(id: string, storage: Storage = window.localStorage): void {
   saveGroups(
     getGroups(storage).filter((g) => g.id !== id),

@@ -10,9 +10,10 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 | `src/features/groups/`                   | Group edit, member details, birthdays and their message, commanders, the create-group modal, member parsing                                                                 |
 | `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
 | `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
+| `src/features/shared-group/`             | Keeping a group the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                                              |
 | `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
 | `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
-| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`), startup sync, username, theme                                            |
+| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`), startup sync, username, theme                             |
 | `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                           |
 | `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
 
@@ -24,13 +25,13 @@ Screens read persisted data through feature hooks (`useGroups`, `useGroup`, `use
 
 Only `src/services/` imports the KV client; `storage/` modules, hooks and app files call its domain services (`backupGroup`, `syncSharedCollection`, ...), which own the key names.
 
-Getters are still fine for a read at the moment of an action (a click, a random pick) and for a form draft loaded once and saved back, as GroupEdit and CommandersSelect do, where a live value would fight the edit. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
+Getters are still fine for a read at the moment of an action (a click, a random pick). An edit of a group changes what is saved at that moment, never a copy the screen loaded: someone who [shares it](SHARED-GROUPS.md#edits) may have changed it. Only text being typed is held apart, until its field is left. Both wizard contexts are in memory only. `useBodyScrollLock` keeps a module-level ref count, so nested modals unlock correctly.
 
 ## Routing
 
 `main.tsx` wraps `App` in the global `ErrorBoundary` (logs, fires a KV error report, renders `ErrorScreen`, which leaves via `window.location.href = '/'`). `App` owns `BrowserRouter` with two top routes: `/guest/:username` → `GuestCitationsScreen` (public, no gate) and `*` → `AuthenticatedApp`. `BrowserRouter` must stay above both.
 
-`AuthenticatedApp` runs [`UsernameGate`](STORAGE.md#username-screen), `syncFromCloud` and the [collection sync](CITATIONS.md#shared-collection), renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
+`AuthenticatedApp` runs [`UsernameGate`](STORAGE.md#username-screen), `syncFromCloud`, the [collection sync](CITATIONS.md#shared-collection) and the [shared groups' sync](SHARED-GROUPS.md#sync), renders the single `ToastContainer` (top-right, RTL, colored), then `WizardProvider` › `ShortListWizardProvider` › `Layout` routes:
 
 | Route                                                             | Screen                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------- |

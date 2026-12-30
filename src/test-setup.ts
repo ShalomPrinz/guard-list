@@ -17,6 +17,7 @@ vi.mock('./services/cloudStorage', () => ({
   kvDeleteGuestCitation: vi.fn().mockResolvedValue(undefined),
   // No server to share through; a test that shares mocks services/sharing.
   kvCollectionSync: vi.fn().mockRejectedValue(new Error('no server')),
+  kvSharedGroup: vi.fn().mockRejectedValue(new Error('no server')),
   isKvAvailable: false,
 }))
 
