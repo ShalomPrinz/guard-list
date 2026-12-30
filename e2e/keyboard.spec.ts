@@ -168,6 +168,13 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await button(page, 'קבוצה חדשה')
     return page.getByLabel('שם הקבוצה')
   },
+  'new group, a pasted link': async (page) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await open(page, '/')
+    await button(page, 'קבוצה חדשה')
+    await button(page, 'הצטרפות עם קישור')
+    return page.getByLabel('הקישור לקבוצה')
+  },
   'group, name': async (page) => {
     await open(page, '/group/g1/edit')
     return page.getByLabel('שם הקבוצה')
@@ -245,6 +252,7 @@ const openedByTap = [
   'result, round name in place',
   'result, WhatsApp text',
   'new group, name',
+  'new group, a pasted link',
   'member details, note',
   'member details, name',
   'birthday message, last sentence',

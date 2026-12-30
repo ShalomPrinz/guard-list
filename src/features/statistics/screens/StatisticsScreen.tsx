@@ -6,6 +6,8 @@ import { useAllCitations, useCitationAuthorLinks } from '../../citations/hooks/u
 import { useGroups } from '../../groups/hooks/useGroups'
 import { formatAuthorName } from '../../citations/logic/citations'
 import { ChartColumn, History, Quote, RotateCcw } from 'lucide-react'
+import { parseShares, SHARES_KEY } from '../../shared-group/storage/shares'
+import { useStoredValue } from '../../../shared/store/useStoredValue'
 import Button from '../../../shared/ui/Button'
 import Card from '../../../shared/ui/Card'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
@@ -53,7 +55,8 @@ export default function StatisticsScreen() {
 
   const allCitations = useAllCitations()
   const authorLinks = useCitationAuthorLinks()
-  const allMembers = useGroups().flatMap((g) => g.members)
+  const groups = useGroups()
+  const allMembers = groups.flatMap((g) => g.members)
 
   // Build per-member citation counts using links first, name-match fallback
   const memberCitationMap = new Map<string, { name: string; inDB: number; used: number }>()
@@ -81,6 +84,12 @@ export default function StatisticsScreen() {
   }
 
   const citationRows = Array.from(memberCitationMap.values()).sort((a, b) => b.inDB - a.inDB)
+
+  // Their hours are one count for everyone in them, so the reset is too
+  const shares = useStoredValue(SHARES_KEY, parseShares)
+  const sharedNames = groups
+    .filter(({ id }) => shares[id] && !shares[id].out && shares[id].people.length > 1)
+    .map((g) => `"${g.name}"`)
 
   function handleReset() {
     resetStatistics()
@@ -184,7 +193,11 @@ export default function StatisticsScreen() {
 
       {confirmReset && (
         <ConfirmDialog
-          message="למחוק את כל הסטטיסטיקות?"
+          message={
+            sharedNames.length === 0
+              ? 'למחוק את כל הסטטיסטיקות?'
+              : `למחוק את כל הסטטיסטיקות? השעות של ${sharedNames.join(', ')} יימחקו גם אצל כל מי שאיתך בקבוצה.`
+          }
           confirmLabel="איפוס"
           onConfirm={handleReset}
           onCancel={() => setConfirmReset(false)}

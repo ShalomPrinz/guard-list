@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getPhoneKey, getShares, putShare } from '../features/shared-group/storage/shares'
+import type { GroupShare } from '../shared/types'
 import { createLocalStorageMock } from '../shared/testing/localStorageMock'
 import {
   forgetHandedIdentity,
+  isInstalledApp,
   isInstalledFromSafari,
+  isPhoneBrowser,
+  isSafariTab,
   offerIdentity,
   takeIdentity,
+  takeShares,
 } from './installHandoff'
 import { getOrCreateDeviceId, getUsername, setUsername } from './userStorage'
 
@@ -98,6 +104,64 @@ describe('install handoff', () => {
     if (value !== null) jar.set('installHandoff', value)
     expect(takeIdentity()).toBeNull()
     expect(localStorage.getItem('device_id')).toBeNull()
+  })
+
+  const share = (more: Partial<GroupShare> = {}): GroupShare => ({
+    shareId: crypto.randomUUID().padEnd(43, 'x'),
+    joined: true,
+    rev: 7,
+    people: ['dana', 'avi'],
+    pending: { 'note:m1': { at: 1 } },
+    places: {},
+    uncounted: [],
+    ...more,
+  })
+
+  it('hands over what opens the shared groups, to be read whole there', () => {
+    const [joined, started] = [share(), share({ joined: false })]
+    putShare('g1', joined, localStorage)
+    putShare('g2', started, localStorage)
+    putShare('g3', share({ left: true }), localStorage)
+    putShare('g4', share({ out: true }), localStorage)
+    putShare('g5', share({ creating: true }), localStorage)
+    const key = getPhoneKey()
+    addToHomeScreen('dana')
+    expect(getShares()).toEqual({})
+    takeShares()
+    const fresh = { rev: 0, people: [], pending: {}, places: {}, uncounted: [] }
+    expect(getShares()).toEqual({
+      g1: { shareId: joined.shareId, joined: true, ...fresh },
+      g2: { shareId: started.shareId, joined: false, ...fresh },
+    })
+    expect(getPhoneKey()).toBe(key)
+  })
+
+  it('hands over the identity also when the groups are too many for a cookie', () => {
+    for (let i = 0; i < 60; i++) putShare(crypto.randomUUID(), share(), localStorage)
+    addToHomeScreen('דנה')
+    expect(written[0].length).toBeLessThan(4096)
+    expect(takeIdentity()).toBe('דנה')
+    takeShares()
+    expect(Object.keys(getShares()).length).toBeGreaterThan(20)
+  })
+
+  it('makes no key for a phone that shares nothing', () => {
+    addToHomeScreen('dana')
+    expect(written[0]).not.toContain('phoneKey')
+    takeShares()
+    expect(localStorage.getItem('share:phoneKey')).toBeNull()
+  })
+
+  it('tells where the app is open', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+    openedAs(true)
+    expect([isInstalledApp(), isSafariTab(), isPhoneBrowser()]).toEqual([true, false, false])
+    openedAs(false)
+    expect([isInstalledApp(), isSafariTab(), isPhoneBrowser()]).toEqual([false, true, true])
+    openedAs(undefined)
+    expect([isInstalledApp(), isSafariTab(), isPhoneBrowser()]).toEqual([false, false, false])
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)')
+    expect(isPhoneBrowser()).toBe(true)
   })
 
   it('forgets the identity in the installed app, and keeps it in Safari', () => {

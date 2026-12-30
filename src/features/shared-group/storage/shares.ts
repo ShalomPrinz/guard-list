@@ -56,6 +56,19 @@ export function getPhoneKey(storage: Storage = window.localStorage): string {
   return key
 }
 
+/** Puts the installed app in the groups its Safari shares, under the same key; the first sync reads each whole. */
+export function putHandedShares(
+  phoneKey: string,
+  groups: [groupId: string, shareId: string, joined: boolean][],
+  storage: Storage = window.localStorage,
+): void {
+  storage.setItem(PHONE_KEY, phoneKey)
+  for (const [groupId, shareId, joined] of groups) {
+    const nothing = { rev: 0, people: [], pending: {}, places: {}, uncounted: [] }
+    putShare(groupId, { shareId, joined: joined !== false, ...nothing }, storage)
+  }
+}
+
 /** Whether the group came to this phone by a link, so nothing of it may be backed up; also after it was deleted here. */
 export function isJoinedGroup(groupId: string, storage: Storage = window.localStorage): boolean {
   return getShares(storage)[groupId]?.joined === true

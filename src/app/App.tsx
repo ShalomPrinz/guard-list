@@ -5,8 +5,9 @@ import { WizardProvider } from '../features/schedule/WizardContext'
 import { ShortListWizardProvider } from '../features/short-list/ShortListWizardContext'
 import { syncFromCloud } from '../services/syncFromCloud'
 import { getUsername } from '../services/userStorage'
-import { offerIdentity } from '../services/installHandoff'
+import { isPhoneBrowser, offerIdentity } from '../services/installHandoff'
 import UsernameGate from './UsernameGate'
+import WizardsFollowGroup from './WizardsFollowGroup'
 import Layout from './Layout'
 import HomeScreen from './HomeScreen'
 import GroupEditScreen from '../features/groups/screens/GroupEditScreen'
@@ -25,6 +26,10 @@ import UniteListPickerScreen from '../features/schedule/screens/UniteListPickerS
 import CitationsScreen from '../features/citations/screens/CitationsScreen'
 import JoinCollectionScreen from '../features/citations/screens/JoinCollectionScreen'
 import { useCollectionAutoSync } from '../features/citations/hooks/useSharedCollection'
+import OpenInAppHint from '../features/shared-group/components/OpenInAppHint'
+import JoinGroupScreen from '../features/shared-group/screens/JoinGroupScreen'
+import { parseShares, SHARES_KEY } from '../features/shared-group/storage/shares'
+import { useStoredValue } from '../shared/store/useStoredValue'
 import { useSharedGroupSync } from '../features/shared-group/hooks/useSharedGroup'
 import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
@@ -35,20 +40,33 @@ import FallbackScreen from './FallbackScreen'
 import { useFieldAboveKeyboard } from '../shared/hooks/useFieldAboveKeyboard'
 import GuestCitationsScreen from '../features/citations/screens/GuestCitationsScreen'
 
+const idsOfShares = (raw: string | null) =>
+  Object.values(parseShares(raw))
+    .flatMap((s) => (s.left || s.out || s.creating ? [] : s.shareId))
+    .join()
+
 /** Renders nothing: it lives past the username gate, as the sync needs a username. */
 function BackgroundSync() {
   useCollectionAutoSync()
   useSharedGroupSync()
+  // Again on entering a shared group, or an app added right after it would come without it
+  const sharedIds = useStoredValue(SHARES_KEY, idsOfShares)
+  useEffect(offerIdentity, [sharedIds])
   return null
 }
 
+/** What someone new was invited to, by the page the link opens. */
+const INVITATIONS: Record<string, string | undefined> = {
+  '/join': 'הוזמנת לאוסף ציטוטים משותף. בחר שם משתמש כדי להצטרף',
+  '/join-group': 'הזמינו אותך לקבוצה משותפת. בחר שם משתמש כדי להצטרף',
+}
+
 function AuthenticatedApp() {
-  const isJoining = useLocation().pathname === '/join'
+  const { pathname } = useLocation()
   const [hasUsername, setHasUsername] = useState(() => getUsername() !== null)
 
   useEffect(() => {
     if (hasUsername) {
-      offerIdentity()
       removeOldSharingKeys()
       void syncFromCloud()
     }
@@ -57,7 +75,8 @@ function AuthenticatedApp() {
   if (!hasUsername) {
     return (
       <UsernameGate
-        intro={isJoining ? 'הוזמנת לאוסף ציטוטים משותף. בחר שם משתמש כדי להצטרף' : undefined}
+        intro={INVITATIONS[pathname]}
+        hint={pathname === '/join-group' && isPhoneBrowser() && <OpenInAppHint />}
         onConfirmed={() => setHasUsername(true)}
       />
     )
@@ -69,6 +88,7 @@ function AuthenticatedApp() {
       <BackgroundSync />
       <WizardProvider>
         <ShortListWizardProvider>
+          <WizardsFollowGroup />
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<HomeScreen />} />
@@ -95,6 +115,7 @@ function AuthenticatedApp() {
               <Route path="/statistics/:participantName" element={<ParticipantHistoryScreen />} />
               <Route path="/citations" element={<CitationsScreen />} />
               <Route path="/join" element={<JoinCollectionScreen />} />
+              <Route path="/join-group" element={<JoinGroupScreen />} />
               {/* The page that shared citations before; its links are still around */}
               <Route
                 path="/sharing-center"
