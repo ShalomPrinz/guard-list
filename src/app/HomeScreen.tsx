@@ -24,6 +24,7 @@ import IconButton from '../shared/ui/IconButton'
 import ListRow, { List } from '../shared/ui/ListRow'
 import type { RowEnter, RowExit } from '../shared/hooks/useRowMotion'
 import Screen from '../shared/ui/Screen'
+import BirthdayCard from '../features/groups/components/BirthdayCard'
 import CreateGroupModal from '../features/groups/components/CreateGroupModal'
 
 const INITIAL_DISPLAY = 5
@@ -234,6 +235,7 @@ export default function HomeScreen() {
             </button>
           ))}
         </div>
+        <BirthdayCard groups={groups} />
       </div>
 
       {latest && (
