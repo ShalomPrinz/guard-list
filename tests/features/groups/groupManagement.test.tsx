@@ -3,12 +3,17 @@
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import HomeScreen from '@/app/HomeScreen'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
-import { upsertGroup, getGroups, getGroupById } from '@/features/groups/storage/groups'
+import {
+  upsertGroup,
+  updateMember,
+  getGroups,
+  getGroupById,
+} from '@/features/groups/storage/groups'
 import type { Group, MemberDetails } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -480,5 +485,93 @@ describe('HomeScreen — delete group', () => {
 
     // After deleting the last group, the welcome state should appear
     expect(screen.getByText('ברוך הבא! כדי להתחיל, צור קבוצת לוחמים שמורה')).toBeTruthy()
+  })
+})
+
+// ─── Someone who shares the group changes it while this screen is open ────────
+
+describe('GroupEditScreen — a change from outside', () => {
+  const member = (id: string) => getGroupById('g1')!.members.find((m) => m.id === id)
+  const fromOutside = (change: (group: Group) => Group) =>
+    act(() => upsertGroup(change(getGroupById('g1')!)))
+
+  it('shows at once, and no later edit here undoes it', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp('/group/g1/edit')
+    fromOutside((g) => ({
+      ...g,
+      members: [
+        { ...g.members[0], name: 'Alicia', availability: 'home' },
+        { id: 'm3', name: 'Dan', availability: 'base' },
+      ],
+    }))
+    expect(screen.queryByText('Bob')).toBeNull()
+
+    await user.click(screen.getByText('בית'))
+    await user.type(screen.getByPlaceholderText('הוסף חבר…'), 'dan{Enter}')
+    expect(screen.getByRole('status').textContent).toBe('"dan" כבר בקבוצה')
+    expect(getGroupById('g1')!.members).toMatchObject([
+      { id: 'm1', name: 'Alicia', availability: 'base' },
+      { id: 'm3', name: 'Dan' },
+    ])
+  })
+
+  it('keeps the group name being typed until the field is left', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp('/group/g1/edit')
+    const field = screen.getByLabelText('שם הקבוצה') as HTMLInputElement
+    await user.type(field, ' ו')
+    expect(getGroupById('g1')!.name).toBe('מחלקה א ו')
+    fromOutside((g) => ({ ...g, name: 'אחר' }))
+    expect(field.value).toBe('מחלקה א ו')
+    await user.type(field, 'ב')
+    expect(getGroupById('g1')!.name).toBe('מחלקה א וב')
+    fromOutside((g) => ({ ...g, name: 'אחר' }))
+    await user.tab()
+    expect(field.value).toBe('אחר')
+  })
+
+  it('an open details sheet saves only what was edited in it', async () => {
+    const user = userEvent.setup()
+    const details = { birthday: { day: 1, month: 2 }, habits: ['גיטרה', 'ריצה'] }
+    upsertGroup(
+      makeGroup({ members: [{ id: 'm1', name: 'Alice', availability: 'base', details }] }),
+    )
+    renderApp('/group/g1/edit')
+    await openMember(user, 'Alice')
+    await user.click(screen.getByText('עריכה'))
+    act(() => {
+      updateMember('g1', 'm1', (m) => ({
+        ...m,
+        name: 'Alicia',
+        availability: 'home',
+        role: 'commander',
+        details: { birthday: { day: 3, month: 4 }, habits: ['גיטרה', 'ריצה', 'קפה'] },
+      }))
+    })
+    await user.click(screen.getByLabelText('הסרת ההרגל ריצה'))
+    await user.type(screen.getByLabelText('הרגלים'), 'ציור')
+    await user.click(screen.getByText('סיום'))
+    expect(member('m1')).toEqual({
+      id: 'm1',
+      name: 'Alicia',
+      availability: 'home',
+      role: 'commander',
+      details: { birthday: { day: 3, month: 4 }, habits: ['גיטרה', 'קפה', 'ציור'] },
+    })
+  })
+
+  it('a member removed meanwhile does not come back from an open sheet', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp('/group/g1/edit')
+    await openMember(user, 'Alice')
+    await user.click(screen.getByText('עריכה'))
+    fromOutside((g) => ({ ...g, members: g.members.slice(1) }))
+    await user.type(screen.getByLabelText('הרגלים'), 'גיטרה')
+    await user.click(screen.getByText('סיום'))
+    expect(getGroupById('g1')!.members.map((m) => m.id)).toEqual(['m2'])
   })
 })

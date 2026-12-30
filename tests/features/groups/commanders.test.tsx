@@ -4,7 +4,7 @@
  * All tests use an in-memory localStorage mock; no real DOM storage is touched.
  */
 import { describe, it, expect } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
@@ -171,5 +171,34 @@ describe('GroupEditScreen — commanders/warriors sections', () => {
     expect(screen.getByText('לוחמים')).toBeTruthy()
     // No commanders — placeholder shown
     expect(screen.getByText('לא נבחרו מפקדים')).toBeTruthy()
+  })
+})
+
+describe('CommandersSelectScreen — a change from outside', () => {
+  it('shows someone added meanwhile last, and keeps what the others changed', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderCommandersSelect()
+    act(() => {
+      const group = getGroupById('g1')!
+      const [alice, bob] = group.members
+      const members: Group['members'] = [
+        { id: 'm0', name: 'Noa', availability: 'base' },
+        { ...bob, name: 'Bobby' },
+        { ...alice, availability: 'home' },
+      ]
+      upsertGroup({ ...group, members })
+    })
+    expect(screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual([
+      'Alice',
+      'Bobby',
+      'Noa',
+    ])
+    await user.click(screen.getByLabelText('Alice'))
+    expect(getGroupById('g1')!.members).toMatchObject([
+      { id: 'm0', role: 'warrior' },
+      { id: 'm2', name: 'Bobby' },
+      { id: 'm1', availability: 'home', role: 'commander', commanderRank: 'sergeant' },
+    ])
   })
 })
