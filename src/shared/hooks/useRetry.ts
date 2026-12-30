@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { visiblyBusy } from '../../../shared/logic/busy'
+import { visiblyBusy } from '../logic/busy'
 
 /** A "try again" that says it is running, long enough to be seen even when it fails at once. */
 export function useRetry(action: () => Promise<unknown>) {

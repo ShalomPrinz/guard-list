@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { toast } from 'react-toastify'
-import Button from '../../../shared/ui/Button'
-import { COPY_FAILED_MESSAGE } from '../../../shared/ui/ShareBar'
-import WhatsAppButton from '../../../shared/ui/WhatsAppButton'
+import Button from './Button'
+import { COPY_FAILED_MESSAGE } from './ShareBar'
+import WhatsAppButton from './WhatsAppButton'
 
 interface Props {
   title: string

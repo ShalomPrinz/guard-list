@@ -1,6 +1,6 @@
 import { CloudOff } from 'lucide-react'
 import type { ReactNode } from 'react'
-import Button from '../../../shared/ui/Button'
+import Button from './Button'
 
 interface Props {
   /** What the screen shows meanwhile, or could not fetch. */
