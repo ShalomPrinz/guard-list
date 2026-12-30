@@ -22,6 +22,7 @@ import { getSchedules, saveSchedules } from '../features/schedule/storage/schedu
 import { getCitations, saveCitations } from '../features/citations/storage/citations'
 import {
   finishStatisticsReset,
+  getBackedUpStats,
   getStatistics,
   isStatisticsResetPending,
   saveStatistics,
@@ -195,7 +196,7 @@ async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]>
   }
   for (const s of getSchedules()) uploads.push([`schedule:${s.id}`, () => backupSchedule(s)])
   for (const c of getCitations()) uploads.push([`citation:${c.id}`, () => backupCitation(c)])
-  for (const [name, stats] of Object.entries(getStatistics().participants)) {
+  for (const [name, stats] of getBackedUpStats()) {
     uploads.push([`statistics:${name}`, () => backupParticipantStats(name, stats)])
   }
   const theme = getTheme()

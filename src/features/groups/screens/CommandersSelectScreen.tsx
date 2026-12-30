@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { COMMANDER_RANKS, commanderRank, isCommander } from '../logic/roles'
-import { getGroupById, upsertGroup } from '../storage/groups'
-import type { CommanderRank, Group, Member } from '../../../shared/types'
+import { useGroup } from '../hooks/useGroups'
+import { updateMember } from '../storage/groups'
+import type { CommanderRank, Member } from '../../../shared/types'
 import { Check, Users } from 'lucide-react'
 import BottomBar from '../../../shared/ui/BottomBar'
 import Button from '../../../shared/ui/Button'
@@ -19,51 +20,33 @@ const rank = (m: Member) => (isCommander(m) ? 0 : 1)
 export default function CommandersSelectScreen() {
   const { groupId } = useParams<{ groupId: string }>()
   const navigate = useNavigate()
-  const [group, setGroup] = useState<Group | null>(null)
+  const group = useGroup(groupId)
   // Commanders first, fixed on entry so a ticked row stays under the finger
-  const [rowIds, setRowIds] = useState<string[]>([])
-  const [notFound, setNotFound] = useState(false)
+  const [rowIds] = useState(() =>
+    [...(group?.members ?? [])].sort((a, b) => rank(a) - rank(b)).map((m) => m.id),
+  )
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
-    if (!groupId) {
-      setNotFound(true)
-      return
-    }
-    const found = getGroupById(groupId)
-    if (!found) {
-      setNotFound(true)
-      return
-    }
-    setGroup(found)
-    setRowIds([...found.members].sort((a, b) => rank(a) - rank(b)).map((m) => m.id))
-  }, [groupId])
+  }, [])
 
-  // `rank` null makes the member a warrior
-  function setRank(memberId: string, rank: CommanderRank | null) {
-    setGroup((prev) => {
-      if (!prev) return prev
-      const updated: Group = {
-        ...prev,
-        members: prev.members.map((m) =>
-          m.id === memberId
-            ? { ...m, role: rank ? 'commander' : 'warrior', commanderRank: rank ?? undefined }
-            : m,
-        ),
-      }
-      upsertGroup(updated)
-      return updated
-    })
-  }
-
-  if (notFound) {
+  if (!group) {
     return <NotFound message="קבוצה לא נמצאה." onHome={() => navigate('/')} />
   }
 
-  if (!group) return null
+  // `rank` null makes the member a warrior
+  function setRank(memberId: string, rank: CommanderRank | null) {
+    updateMember(group!.id, memberId, (m) => ({
+      ...m,
+      role: rank ? 'commander' : 'warrior',
+      commanderRank: rank ?? undefined,
+    }))
+  }
 
   const count = group.members.filter(isCommander).length
-  const rows = rowIds.flatMap((id) => group.members.find((m) => m.id === id) ?? [])
+  // Whoever was added meanwhile, by someone who shares the group, comes last
+  const place = (m: Member) => (rowIds.includes(m.id) ? rowIds.indexOf(m.id) : rowIds.length)
+  const rows = [...group.members].sort((a, b) => place(a) - place(b))
   const backToEdit = () => navigate(`/group/${group.id}/edit`)
 
   return (

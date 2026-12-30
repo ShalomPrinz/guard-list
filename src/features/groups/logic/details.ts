@@ -1,4 +1,4 @@
-import type { Birthday, MemberDetails } from '../../../shared/types'
+import type { Birthday, Member, MemberDetails } from '../../../shared/types'
 
 export const MONTHS = [
   'ינואר',
@@ -88,6 +88,32 @@ export function toDetails(
     ...(note.trim() && { note: note.trim() }),
   }
   return Object.keys(details).length > 0 ? details : undefined
+}
+
+/**
+ * The member as saved now, with only what the edit changed from `opened`: whatever someone who shares the
+ * group did meanwhile stays, down to a single habit.
+ */
+export function applyEdit(
+  now: Member,
+  opened: Member,
+  edited: Pick<Member, 'name' | 'details'>,
+): Member {
+  const [is, was, to] = [now, opened, edited].map((m) => m.details ?? {})
+  const pick = <K extends keyof MemberDetails>(field: K) =>
+    JSON.stringify(to[field]) === JSON.stringify(was[field]) ? is[field] : to[field]
+  const [wasHabits, toHabits] = [was.habits ?? [], to.habits ?? []]
+  const habits = toHabits
+    .filter((h) => !wasHabits.includes(h))
+    .reduce(
+      addHabit,
+      (is.habits ?? []).filter((h) => toHabits.includes(h) || !wasHabits.includes(h)),
+    )
+  return {
+    ...now,
+    name: edited.name === opened.name ? now.name : edited.name,
+    details: toDetails(pick('birthday'), habits, pick('note') ?? ''),
+  }
 }
 
 /** "DD/MM/YYYY", or "DD/MM" without a year. */

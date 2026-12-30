@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
-import { getGroupById, upsertGroup } from '../storage/groups'
+import { useGroup } from '../hooks/useGroups'
+import { updateGroup, updateMember } from '../storage/groups'
 import { birthdayPath, memberPath } from '../logic/birthdays'
 import { parseNames } from '../logic/parseNames'
 import { isCommander, isWarrior } from '../logic/roles'
-import type { Group, Member } from '../../../shared/types'
+import type { Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import MemberDetailsSheet from '../components/MemberDetailsSheet'
 import MemberRow from '../components/MemberRow'
@@ -34,8 +35,9 @@ export default function GroupEditScreen() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
 
-  const [group, setGroup] = useState<Group | null>(null)
-  const [notFound, setNotFound] = useState(false)
+  const group = useGroup(groupId)
+  // What is typed shows until the field is left, also when someone who shares the group renames it
+  const [typedName, setTypedName] = useState<string | null>(null)
   const [newMemberName, setNewMemberName] = useState('')
   const [addNote, setAddNote] = useState<{ text: string; skipped: boolean } | null>(null)
   const [bulkText, setBulkText] = useState('')
@@ -46,63 +48,40 @@ export default function GroupEditScreen() {
   const [savedFlash, setSavedFlash] = useState(false)
   const addInputRef = useRef<HTMLInputElement>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const isFirstMount = useRef(true)
   const membersRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!groupId) {
-      setNotFound(true)
-      return
-    }
-    const found = getGroupById(groupId)
-    if (!found) {
-      setNotFound(true)
-      return
-    }
-    setGroup(found)
-  }, [groupId])
-
   // The person whose message was open may be far down the list
-  const loaded = group !== null
+  const loaded = group !== undefined
   useEffect(() => {
     if (!loaded) return
     const openRow = membersRef.current?.querySelector('[aria-expanded="true"]')?.closest('li')
     openRow?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [loaded])
 
-  // Autosave on every group state change (skip the initial load)
-  const showSaved = useCallback(() => {
+  /** Every edit is saved at once, on the group as it is saved now; tells so when it changed something. */
+  function showSaved(isChanged: boolean) {
+    if (!isChanged) return
     setSavedFlash(true)
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(() => setSavedFlash(false), 2000)
-  }, [])
+  }
 
-  useEffect(() => {
-    if (!group) return
-    if (isFirstMount.current) {
-      isFirstMount.current = false
-      return
-    }
-    upsertGroup(group)
-    showSaved()
-  }, [group, showSaved])
+  if (!group) {
+    return <NotFound message="קבוצה לא נמצאה." onHome={() => navigate('/')} />
+  }
+  const { id } = group
 
   function updateGroupName(name: string) {
-    setGroup((prev) => (prev ? { ...prev, name } : prev))
+    setTypedName(name)
+    showSaved(updateGroup(id, (g) => ({ ...g, name })))
   }
 
   function toggleAvailability(memberId: string) {
-    setGroup((prev) => {
-      if (!prev) return prev
-      return {
-        ...prev,
-        members: prev.members.map((m) =>
-          m.id === memberId
-            ? { ...m, availability: m.availability === 'base' ? 'home' : 'base' }
-            : m,
-        ),
-      }
+    const toggle = (m: Member): Member => ({
+      ...m,
+      availability: m.availability === 'base' ? 'home' : 'base',
     })
+    showSaved(updateMember(id, memberId, toggle))
   }
 
   function toggleOpen(memberId: string, row: HTMLElement) {
@@ -119,21 +98,32 @@ export default function GroupEditScreen() {
       })
   }
 
-  function saveMember(member: Member) {
-    setGroup((prev) => {
-      if (!prev) return prev
-      const saved = prev.members.find((m) => m.id === member.id)
-      if (JSON.stringify(saved) === JSON.stringify(member)) return prev
-      return { ...prev, members: prev.members.map((m) => (m.id === member.id ? member : m)) }
-    })
+  function deleteMember(memberId: string) {
+    showSaved(
+      updateGroup(id, (g) => ({ ...g, members: g.members.filter((m) => m.id !== memberId) })),
+    )
+    setConfirmDeleteMember(null)
   }
 
-  function deleteMember(memberId: string) {
-    setGroup((prev) => {
-      if (!prev) return prev
-      return { ...prev, members: prev.members.filter((m) => m.id !== memberId) }
-    })
-    setConfirmDeleteMember(null)
+  /** Adds the names that aren't in the group yet; returns how many went in. */
+  function addMembers(names: string[]): number {
+    let added = 0
+    showSaved(
+      updateGroup(id, (g) => {
+        const existing = new Set(g.members.map((m) => m.name.toLowerCase()))
+        const members = names
+          .filter((name) => !existing.has(name.toLowerCase()))
+          .map((name): Member => ({
+            id: crypto.randomUUID(),
+            name,
+            availability: 'base',
+            role: 'warrior',
+          }))
+        added = members.length
+        return { ...g, members: [...g.members, ...members] }
+      }),
+    )
+    return added
   }
 
   function addMember() {
@@ -141,44 +131,21 @@ export default function GroupEditScreen() {
     if (!name) return
     // Keeps the keyboard open for the next name
     addInputRef.current?.focus()
-    const exists = group?.members.some((m) => m.name.toLowerCase() === name.toLowerCase())
-    if (exists) {
+    if (addMembers([name]) === 0) {
       setAddNote({ text: `"${name}" כבר בקבוצה`, skipped: true })
       return
     }
-    const member: Member = { id: crypto.randomUUID(), name, availability: 'base', role: 'warrior' }
-    setGroup((prev) => (prev ? { ...prev, members: [...prev.members, member] } : prev))
     setNewMemberName('')
     setAddNote({ text: `"${name}" נוסף לרשימה`, skipped: false })
   }
 
   function handleBulkAdd() {
     const parsed = parseNames(bulkText)
-    const existingNames = group?.members.map((m) => m.name.toLowerCase()) ?? []
-
-    const newMembers = parsed
-      .filter((name) => !existingNames.includes(name.toLowerCase()))
-      .map((name) => ({
-        id: crypto.randomUUID(),
-        name,
-        availability: 'base' as const,
-        role: 'warrior' as const,
-      }))
-
-    if (newMembers.length > 0) {
-      setGroup((prev) => (prev ? { ...prev, members: [...prev.members, ...newMembers] } : prev))
-    }
-    if (parsed.length > 0)
-      setAddNote(bulkNote(newMembers.length, parsed.length - newMembers.length))
+    const added = addMembers(parsed)
+    if (parsed.length > 0) setAddNote(bulkNote(added, parsed.length - added))
     setBulkText('')
     setShowBulk(false)
   }
-
-  if (notFound) {
-    return <NotFound message="קבוצה לא נמצאה." onHome={() => navigate('/')} />
-  }
-
-  if (!group) return null
 
   const baseCount = group.members.filter((m) => m.availability === 'base').length
   const homeCount = group.members.length - baseCount
@@ -187,8 +154,8 @@ export default function GroupEditScreen() {
 
   function openMessage(memberId: string) {
     // So that coming back finds this row open
-    navigate(memberPath(group!.id, memberId), { replace: true })
-    navigate(birthdayPath(group!.id, memberId))
+    navigate(memberPath(id, memberId), { replace: true })
+    navigate(birthdayPath(id, memberId))
   }
 
   function renderMemberRow(member: Member) {
@@ -230,8 +197,9 @@ export default function GroupEditScreen() {
       <Field
         label="שם הקבוצה"
         type="text"
-        value={group.name}
+        value={typedName ?? group.name}
         onChange={(e) => updateGroupName(e.target.value)}
+        onBlur={() => setTypedName(null)}
         className="mb-6"
       />
 
@@ -349,7 +317,7 @@ export default function GroupEditScreen() {
       {editedMember && (
         <MemberDetailsSheet
           member={editedMember}
-          onSave={saveMember}
+          onSave={(edit) => showSaved(updateMember(id, editedMember.id, edit))}
           onClose={() => setEditedMember(null)}
         />
       )}

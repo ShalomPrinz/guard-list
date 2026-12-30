@@ -1,17 +1,19 @@
 # Storage
 
-localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device` and `sharing` own every key name; storage modules, hooks and app files call those), is a silent backup and the channel for citation sharing.
+localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device`, `sharing` and `sharedGroup` own every key and action name; storage modules, hooks and app files call those), is a silent backup and the channel for sharing citations and [groups](SHARED-GROUPS.md).
 
 ## Rules
 
 - Components and logic never touch `localStorage` or KV directly; they use the typed helpers in each feature's `storage/` and in `src/services/`. The exceptions are the control flags `synced`, `noBackup` and `deviceKeyHealed`.
 - Every write helper updates localStorage, calls `notifyStorageChange()` so screens re-read it ([ARCHITECTURE](ARCHITECTURE.md#data-layer)), then fires a KV write without awaiting it. KV failures are swallowed, except by the sharing calls a screen waits for, which throw `KvUnreachableError` so the screen can say the server gave no answer, and by a statistics [reset](#statistics), which is finished later.
+- A group is edited with `updateGroup()` or `updateMember()`, on what is saved, never by saving back a copy ([why](SHARED-GROUPS.md#edits)).
+- A group that came by a link is [never backed up](SHARED-GROUPS.md#backup).
 - Fetch from KV only what the screen needs now, never data only a later action needs.
 - Timestamps a user could tamper with (`backupSuspendedUntil`) live in KV and are re-read inside the guarded action, never trusted from React state.
 
 ## localStorage keys
 
-`username`, `device_id`, `theme`, `groups`, `birthdayMessages` ([phone only](#birthday-messages)), `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
+`username`, `device_id`, `theme`, `groups`, `birthdayMessages` ([phone only](#birthday-messages)), `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), `share:phoneKey`, `share:groups` ([shared groups](SHARED-GROUPS.md#on-the-phone), never backed up), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
 Wizard sessions, the short-list session and unite text are memory only.
 
@@ -32,7 +34,7 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Member details
 
-A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or anything shared; keep it so. The one exception is the [birthday message](SCREENS.md#birthdays), which mentions the habits and the age, never the note.
+A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or shared citations; keep it so. Only a [shared group](SHARED-GROUPS.md) carries them, to the people in it. The one exception is the [birthday message](SCREENS.md#birthdays), which mentions the habits and the age, never the note.
 
 ## Birthday messages
 

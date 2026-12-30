@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { Pencil, StickyNote } from 'lucide-react'
 import type { Member } from '../../../shared/types'
-import { addHabit, readBirthday, toDetails, toDraft } from '../logic/details'
+import { addHabit, applyEdit, readBirthday, toDetails, toDraft } from '../logic/details'
 import BirthdayFields from './BirthdayFields'
 import HabitsField from './HabitsField'
 import Button from '../../../shared/ui/Button'
@@ -12,7 +12,8 @@ import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 
 interface Props {
   member: Member
-  onSave: (member: Member) => void
+  /** Gets the edit, to be made on the member as saved by then. */
+  onSave: (edit: (now: Member) => Member) => void
   onClose: () => void
 }
 
@@ -41,7 +42,7 @@ export default function MemberDetailsSheet({ member, onSave, onClose }: Props) {
     }
     const birthday = read.error ? member.details?.birthday : read.birthday
     const details = toDetails(birthday, addHabit(draft.habits, habitText), draft.note)
-    onSave({ ...member, name: shownName, details })
+    onSave((now) => applyEdit(now, member, { name: shownName, details }))
     onClose()
   }
 

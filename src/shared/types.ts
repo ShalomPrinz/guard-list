@@ -36,6 +36,7 @@ export interface Group {
   name: string
   members: Member[]
   createdAt: string // ISO date
+  shared?: true // only in a backup and a copy restored from it: the group is shared, and a link connects it again
 }
 
 // ─── Birthday message ─────────────────────────────────────────────────────────
@@ -138,6 +139,29 @@ export interface SharedCollection {
   members: string[] // usernames in join order, including self
   syncedAt: number | null // last answer from the server; null = none yet
   groupId?: string // the old sharing group it was moved from
+}
+
+// ─── Shared Group ─────────────────────────────────────────────────────────────
+
+/** A change of one item (docs/SHARED-GROUPS.md) that the server hasn't confirmed yet. */
+export interface PendingChange {
+  at: number // when it was made, by this phone's clock
+  deleted?: true
+}
+
+/** What this phone keeps about a group it shares; the group and its lists stay in their usual keys. */
+export interface GroupShare {
+  shareId: string
+  joined: boolean // came by a link, so nothing of the group is ever backed up from this phone
+  rev: number // the server's revision this phone has; the next answer starts after it
+  people: string[] // usernames in join order, including self
+  pending: Record<string, PendingChange> // by item key
+  places: Record<string, number> // by item key: the order of the members and of the lists
+  uncounted: string[] // ids of the lists whose hours a statistics reset cleared
+  invite?: string // the link already made, until someone uses it
+  creating?: true // the server hasn't confirmed the new shared group yet
+  out?: true // the server doesn't know this phone; what is here stays as a private copy
+  left?: true // the group was deleted here; kept so that its lists are still never backed up
 }
 
 // ─── Error Reporting ──────────────────────────────────────────────────────────

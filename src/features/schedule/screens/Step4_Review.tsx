@@ -9,7 +9,7 @@ import {
 } from '../logic/review'
 import { groupAvailabilityError } from '../logic/stationForms'
 import { useReviewCitation } from '../hooks/useReviewCitation'
-import { upsertSchedule } from '../storage/schedules'
+import { getScheduleById, upsertSchedule } from '../storage/schedules'
 import { recordScheduleShifts } from '../../statistics/storage/statistics'
 import { markCitationUsed, upsertCitation } from '../../citations/storage/citations'
 import { saveCitationAuthorLink } from '../../citations/storage/citationAuthorLinks'
@@ -70,7 +70,9 @@ export default function Step4_Review() {
       return
     }
 
-    const scheduleId = session.createdScheduleId ?? crypto.randomUUID()
+    // A list deleted meanwhile is saved as a new one: in a shared group a deleted id never comes back
+    const saved = session.createdScheduleId && getScheduleById(session.createdScheduleId)
+    const scheduleId = saved ? saved.id : crypto.randomUUID()
     const { citationMode, selectedCitation } = citation
     const resolved = resolveCitation(
       citationMode,

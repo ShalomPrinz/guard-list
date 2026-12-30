@@ -5,27 +5,10 @@ import {
   removeScheduleShifts,
   renameScheduleShifts,
 } from '../../statistics/storage/statistics'
-import { notifyStorageChange } from '../../../shared/store/store'
+import { markListDeleted, markListSaved } from '../../shared-group/storage/shares'
+import { getSchedules, saveSchedules } from './savedSchedules'
 
-export const SCHEDULES_KEY = 'schedules'
-
-export function parseSchedules(raw: string | null): Schedule[] {
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as Schedule[]
-  } catch {
-    return []
-  }
-}
-
-export function getSchedules(storage: Storage = window.localStorage): Schedule[] {
-  return parseSchedules(storage.getItem(SCHEDULES_KEY))
-}
-
-export function saveSchedules(schedules: Schedule[], storage: Storage = window.localStorage): void {
-  storage.setItem(SCHEDULES_KEY, JSON.stringify(schedules))
-  notifyStorageChange()
-}
+export { SCHEDULES_KEY, getSchedules, parseSchedules, saveSchedules } from './savedSchedules'
 
 export function getScheduleById(
   id: string,
@@ -35,20 +18,21 @@ export function getScheduleById(
 }
 
 export function addSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {
-  const schedules = getSchedules(storage)
-  schedules.push(schedule)
-  saveSchedules(schedules, storage)
+  markListSaved(schedule, storage)
+  saveSchedules([...getSchedules(storage), schedule], storage)
   void backupSchedule(schedule)
 }
 
 export function deleteSchedule(id: string, storage: Storage = window.localStorage): void {
   const schedule = getScheduleById(id, storage)
+  if (schedule) markListDeleted(schedule, storage)
+  // Before the list goes, as whether its hours are backed up depends on its group
+  removeScheduleShifts(id, storage)
   saveSchedules(
     getSchedules(storage).filter((s) => s.id !== id),
     storage,
   )
   if (schedule) void removeScheduleBackup(schedule.groupId, id)
-  removeScheduleShifts(id, storage)
 }
 
 export function updateScheduleName(
@@ -56,13 +40,10 @@ export function updateScheduleName(
   name: string,
   storage: Storage = window.localStorage,
 ): void {
-  saveSchedules(
-    getSchedules(storage).map((s) => (s.id === id ? { ...s, name } : s)),
-    storage,
-  )
+  const schedule = getScheduleById(id, storage)
+  if (!schedule) return
+  upsertSchedule({ ...schedule, name }, storage)
   renameScheduleShifts(id, name, storage)
-  const updated = getScheduleById(id, storage)
-  if (updated) void backupSchedule(updated)
 }
 
 export function updateScheduleCustomText(
@@ -70,19 +51,11 @@ export function updateScheduleCustomText(
   text: string | undefined,
   storage: Storage = window.localStorage,
 ): void {
-  const schedules = getSchedules(storage).map((s) => {
-    if (s.id !== id) return s
-    const updated = { ...s }
-    if (text === undefined) {
-      delete updated.customWhatsAppText
-    } else {
-      updated.customWhatsAppText = text
-    }
-    return updated
-  })
-  saveSchedules(schedules, storage)
-  const updated = getScheduleById(id, storage)
-  if (updated) void backupSchedule(updated)
+  const schedule = getScheduleById(id, storage)
+  if (!schedule) return
+  const updated = { ...schedule, customWhatsAppText: text }
+  if (text === undefined) delete updated.customWhatsAppText
+  upsertSchedule(updated, storage)
 }
 
 /** Saves a list's new guards; a hand-edited text would keep the old names, so it goes unless given too. */
@@ -107,6 +80,7 @@ export function upsertSchedule(schedule: Schedule, storage: Storage = window.loc
   } else {
     schedules.push(schedule)
   }
+  markListSaved(schedule, storage)
   saveSchedules(schedules, storage)
   void backupSchedule(schedule)
 }

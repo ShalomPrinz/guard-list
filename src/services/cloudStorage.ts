@@ -13,7 +13,7 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection* and kvDelAll,
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection*, kvSharedGroup and kvDelAll,
  * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers bail out silently without calling KV.
@@ -32,7 +32,10 @@ const KV_SCREEN_TIMEOUT_MS = 10_000
 export class KvUnreachableError extends Error {}
 
 class KvHttpError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly reason?: string, // the server's own `error` text
+  ) {
     super(`KV HTTP ${status}`)
   }
 }
@@ -43,17 +46,30 @@ function scopedKey(key: string): string | null {
   return `${username}:${key}`
 }
 
-async function callKv(body: unknown, timeoutMs = KV_TIMEOUT_MS): Promise<unknown> {
+async function errorText(res: Response): Promise<string | undefined> {
+  try {
+    return ((await res.json()) as { error?: string }).error
+  } catch {
+    return undefined
+  }
+}
+
+async function callKv(
+  body: unknown,
+  timeoutMs = KV_TIMEOUT_MS,
+  init: RequestInit = {},
+): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch('/api/kv', {
+      ...init,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!res.ok) throw new KvHttpError(res.status)
+    if (!res.ok) throw new KvHttpError(res.status, await errorText(res))
     // Awaited so the timeout also covers a body that never finishes.
     return await res.json()
   } finally {
@@ -404,4 +420,25 @@ export async function kvCollectionMigrate(groupId: string): Promise<string | nul
     403,
   )
   return reply?.token ?? null
+}
+
+// Shared groups
+
+/**
+ * One `sharedGroup*` action. Null only when the server says that this phone isn't in the group: a 403 of
+ * anything else on the way must not read as that. `keepalive` lets the call outlive the page.
+ */
+export async function kvSharedGroup<T>(
+  action: string,
+  body: Record<string, unknown>,
+  keepalive = false,
+): Promise<T | null> {
+  const username = getUsername()
+  if (!username) throw new KvUnreachableError('no username set')
+  try {
+    return (await callKv({ action, username, ...body }, KV_SCREEN_TIMEOUT_MS, { keepalive })) as T
+  } catch (e) {
+    if (e instanceof KvHttpError && e.status === 403 && e.reason === 'Not a member') return null
+    throw new KvUnreachableError(String(e))
+  }
 }

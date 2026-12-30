@@ -10,7 +10,7 @@
  * 4. Editing a list opens that list, never one left over in the wizard.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import { WizardProvider } from '@/features/schedule/WizardContext'
@@ -21,7 +21,7 @@ import Step3_Order from '@/features/schedule/screens/Step3_Order'
 import Step4_Review from '@/features/schedule/screens/Step4_Review'
 import ResultScreen from '@/features/schedule/screens/ResultScreen'
 import { upsertGroup } from '@/features/groups/storage/groups'
-import { getSchedules, upsertSchedule } from '@/features/schedule/storage/schedules'
+import { deleteSchedule, getSchedules, upsertSchedule } from '@/features/schedule/storage/schedules'
 import { getStatistics } from '@/features/statistics/storage/statistics'
 import type { Group, Schedule } from '@/shared/types'
 
@@ -173,6 +173,21 @@ describe('Post-create state preservation', () => {
       expect(p).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
     }
   })
+})
+
+// A deleted list's id never comes back in a shared group, so saving under it would lose the list
+it('creating again after the list was deleted saves a new list', async () => {
+  const user = userEvent.setup()
+  upsertGroup(makeGroup3())
+  renderApp()
+  await runSingleStationWizard(user)
+  const [{ id }] = getSchedules()
+  await user.click(screen.getByText('חזרה לעריכה'))
+  act(() => deleteSchedule(id))
+  await user.click(screen.getByText('צור לוח שמירה'))
+  await screen.findByTitle('לחץ לשינוי שם')
+  expect(getSchedules()).toHaveLength(1)
+  expect(getSchedules()[0].id).not.toBe(id)
 })
 
 describe('Editing a list while the wizard still holds another one', () => {
