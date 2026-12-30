@@ -10,6 +10,7 @@ import UsernameGate from './UsernameGate'
 import Layout from './Layout'
 import HomeScreen from './HomeScreen'
 import GroupEditScreen from '../features/groups/screens/GroupEditScreen'
+import BirthdayMessageScreen from '../features/groups/screens/BirthdayMessageScreen'
 import Step1_Stations from '../features/schedule/screens/Step1_Stations'
 import Step2_Time from '../features/schedule/screens/Step2_Time'
 import Step3_Order from '../features/schedule/screens/Step3_Order'
@@ -70,6 +71,7 @@ function AuthenticatedApp() {
               <Route path="/" element={<HomeScreen />} />
               <Route path="/group/:groupId/edit" element={<GroupEditScreen />} />
               <Route path="/group/:groupId/commanders" element={<CommandersSelectScreen />} />
+              <Route path="/group/:groupId/message/:memberId" element={<BirthdayMessageScreen />} />
               <Route path="/schedule/new/step1" element={<Step1_Stations />} />
               <Route path="/schedule/new/step2" element={<Step2_Time />} />
               <Route path="/schedule/new/step3" element={<Step3_Order />} />

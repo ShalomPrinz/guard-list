@@ -183,6 +183,7 @@ export default function GroupEditScreen() {
         onToggleOpen={(row) => toggleOpen(member.id, row)}
         onToggleAvailability={() => toggleAvailability(member.id)}
         onEdit={() => setEditedMember(member)}
+        onMessage={() => navigate(`/group/${group!.id}/message/${member.id}`)}
         onRemove={() => setConfirmDeleteMember(member)}
       />
     )

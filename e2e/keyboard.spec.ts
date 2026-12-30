@@ -190,6 +190,14 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await button(page, 'שינוי שם')
     return page.getByLabel('שם החבר')
   },
+  'birthday message, last sentence': async (page) => {
+    await open(page, '/group/g1/edit')
+    await button(page, 'לירון')
+    await button(page, 'הודעה')
+    for (let i = 0; i < 5; i++) await button(page, 'עוד משפט')
+    await page.getByTitle('עריכת המשפט').last().click()
+    return page.getByLabel('המשפט', { exact: true })
+  },
   'group, new member': async (page) => {
     await open(page, '/group/g1/edit')
     return page.getByLabel('שם חבר חדש')
@@ -239,6 +247,7 @@ const openedByTap = [
   'new group, name',
   'member details, note',
   'member details, name',
+  'birthday message, last sentence',
   'group, many members',
   'citation form, text',
   'citation form, text of an existing one',
@@ -255,6 +264,7 @@ test.describe('a tap that opens a field puts the cursor in it', () => {
     const filled = [
       'result, WhatsApp text',
       'member details, name',
+      'birthday message, last sentence',
       'citation form, text of an existing one',
       'order, station duration',
     ]

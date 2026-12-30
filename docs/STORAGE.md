@@ -11,7 +11,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 
 ## localStorage keys
 
-`username`, `device_id`, `theme`, `groups`, `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
+`username`, `device_id`, `theme`, `groups`, `birthdayMessages` ([phone only](#birthday-messages)), `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
 Wizard sessions, the short-list session and unite text are memory only.
 
@@ -32,7 +32,13 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Member details
 
-A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or anything shared; keep it so.
+A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or anything shared; keep it so. The one exception is the [birthday message](SCREENS.md#groups), which mentions the habits and the age, never the note.
+
+## Birthday messages
+
+`birthdayMessages` holds, by member id, only the messages someone changed; any other is built from the details each time, so it follows them. It is saved on every tap and letter, because sending leaves for WhatsApp and the phone may close the page meanwhile, and it is never backed up, as a backup call per letter would pass the server's rate limit.
+
+A line keeps the number of its ready wording, not its text, so a name, an age or a group renamed later still shows right. A saved message is for one birthday: a month after it the next year's starts from the ready one. A sentence about a habit that was removed goes, unless it was typed by hand, and removing the member or the group removes the message (`keepMessagesOf()` in `saveGroups()`).
 
 ## Statistics
 

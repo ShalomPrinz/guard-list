@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, Pencil, Trash2 } from 'lucide-react'
+import { Cake, ChevronDown, ChevronLeft, Pencil, Trash2 } from 'lucide-react'
 import type { Member } from '../../../shared/types'
 import { formatBirthday } from '../logic/details'
 import { rankLabel } from '../logic/roles'
@@ -15,6 +15,7 @@ interface Props {
   onToggleOpen: (row: HTMLElement) => void
   onToggleAvailability: () => void
   onEdit: () => void
+  onMessage: () => void
   onRemove: () => void
 }
 
@@ -36,6 +37,7 @@ export default function MemberRow({
   onToggleOpen,
   onToggleAvailability,
   onEdit,
+  onMessage,
   onRemove,
 }: Props) {
   const rowRef = useRef<HTMLLIElement>(null)
@@ -85,6 +87,9 @@ export default function MemberRow({
           <div className="mt-3 flex items-center gap-2">
             <Button variant="secondary" icon={Pencil} onClick={onEdit} className="flex-1">
               עריכה
+            </Button>
+            <Button icon={Cake} onClick={onMessage} className="flex-1">
+              הודעה
             </Button>
             <IconButton icon={Trash2} label="הסר חבר" variant="danger" onClick={onRemove} />
           </div>

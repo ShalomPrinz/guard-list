@@ -1,6 +1,7 @@
 import type { Group } from '../../../shared/types'
 import { backupGroup, removeGroupBackup } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
+import { keepMessagesOf } from './birthdayMessages'
 
 export const GROUPS_KEY = 'groups'
 
@@ -24,6 +25,7 @@ export function getGroups(storage: Storage = window.localStorage): Group[] {
 
 export function saveGroups(groups: Group[], storage: Storage = window.localStorage): void {
   storage.setItem(GROUPS_KEY, JSON.stringify(groups))
+  keepMessagesOf(groups, storage)
   notifyStorageChange()
 }
 
