@@ -2,12 +2,27 @@
 
 export type CommanderRank = 'platoon-commander' | 'sergeant'
 
+/** A day in the year; many people are saved without the year. */
+export interface Birthday {
+  day: number // 1-31
+  month: number // 1-12
+  year?: number
+}
+
+/** What the group's manager writes about a person; shown in the group only, never in a list's text. */
+export interface MemberDetails {
+  birthday?: Birthday
+  habits?: string[] // free text, one habit each, no duplicates
+  note?: string
+}
+
 export interface Member {
   id: string
   name: string
   availability: 'base' | 'home'
   role?: 'commander' | 'warrior' // optional — storage helper defaults to 'warrior' on read
   commanderRank?: CommanderRank // only on a commander; absent means 'sergeant'
+  details?: MemberDetails // absent when nothing is filled in, never an empty object
 }
 
 /** Which commanders guard in a round. */

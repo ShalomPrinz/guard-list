@@ -9,7 +9,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import HomeScreen from '@/app/HomeScreen'
 import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
 import { upsertGroup, getGroups, getGroupById } from '@/features/groups/storage/groups'
-import type { Group } from '@/shared/types'
+import type { Group, MemberDetails } from '@/shared/types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -38,6 +38,10 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
     ...overrides,
   }
 }
+
+type User = ReturnType<typeof userEvent.setup>
+
+const openMember = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
@@ -138,24 +142,106 @@ describe('GroupEditScreen — member availability toggle', () => {
 })
 
 describe('GroupEditScreen — rename member', () => {
-  it('renames a member inline and autosaves', async () => {
+  it('renames a member in the details sheet and autosaves', async () => {
     const user = userEvent.setup()
     upsertGroup(makeGroup({ id: 'g1' }))
     renderApp('/group/g1/edit')
 
-    // Click the name button to enter edit mode
-    await user.click(screen.getByText('Alice'))
+    await openMember(user, 'Alice')
+    await user.click(screen.getByText('עריכה'))
+    await user.click(screen.getByText('שינוי שם'))
 
     // Input should appear pre-filled with the current name
     const input = await screen.findByDisplayValue('Alice')
     await user.clear(input)
     await user.type(input, 'Alicia')
-    await user.keyboard('{Enter}')
+    await user.click(screen.getByText('סיום'))
 
     await waitFor(() => {
       const member = getGroupById('g1')?.members.find((m) => m.id === 'm1')
       expect(member?.name).toBe('Alicia')
     })
+  })
+})
+
+describe('GroupEditScreen — member details', () => {
+  const alice = () => getGroupById('g1')?.members.find((m) => m.id === 'm1')
+
+  async function editAlice(details?: MemberDetails) {
+    const user = userEvent.setup()
+    upsertGroup(
+      makeGroup({ members: [{ id: 'm1', name: 'Alice', availability: 'base', details }] }),
+    )
+    renderApp('/group/g1/edit')
+    await openMember(user, 'Alice')
+    await user.click(screen.getByText('עריכה'))
+    return user
+  }
+
+  it('opens one row at a time, and a second tap closes it', async () => {
+    const user = userEvent.setup()
+    upsertGroup(makeGroup())
+    renderApp('/group/g1/edit')
+    const row = (name: string) => screen.getByRole('button', { name })
+
+    await user.click(row('Alice'))
+    expect(screen.getByText('אין עדיין פרטים')).toBeTruthy()
+    await user.click(row('Bob'))
+    expect(row('Alice').getAttribute('aria-expanded')).toBe('false')
+    expect(row('Bob').getAttribute('aria-expanded')).toBe('true')
+    await user.click(row('Bob'))
+    expect(screen.queryByText('עריכה')).toBeNull()
+  })
+
+  it('saves a birthday without a year, habits and a note, and shows them in the row', async () => {
+    const user = await editAlice()
+    await user.selectOptions(screen.getByLabelText('יום'), '5')
+    await user.selectOptions(screen.getByLabelText('חודש'), 'ינואר')
+    await user.type(screen.getByLabelText('הרגלים'), 'גיטרה{Enter}')
+    await user.type(screen.getByLabelText('הרגלים'), 'כדורגל{Enter}')
+    await user.click(screen.getByLabelText('הסרת ההרגל כדורגל'))
+    // Typed and never added: finishing must not lose it
+    await user.type(screen.getByLabelText('הרגלים'), 'קפה בכל שעה')
+    await user.click(screen.getByText('הוספת הערה'))
+    await user.type(screen.getByLabelText('הערה'), 'עוגת גבינה')
+    await user.click(screen.getByText('סיום'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(alice()?.details).toEqual({
+      birthday: { day: 5, month: 1 },
+      habits: ['גיטרה', 'קפה בכל שעה'],
+      note: 'עוגת גבינה',
+    })
+    for (const text of ['05/01', 'גיטרה, קפה בכל שעה', 'עוגת גבינה'])
+      expect(screen.getByText(text)).toBeTruthy()
+  })
+
+  it('stops at half a birthday, and closing by ✕ keeps the old one and saves the rest', async () => {
+    const birthday = { day: 30, month: 12, year: 2004 }
+    const user = await editAlice({ birthday })
+    await user.selectOptions(screen.getByLabelText('חודש'), '')
+    await user.type(screen.getByLabelText('הרגלים'), 'גיטרה')
+    await user.click(screen.getByText('סיום'))
+    expect(screen.getByRole('alert').textContent).toBe('צריך לבחור יום וחודש')
+    expect(alice()?.details).toEqual({ birthday })
+
+    await user.click(screen.getByLabelText('סגור'))
+    expect(alice()?.details).toEqual({ birthday, habits: ['גיטרה'] })
+  })
+
+  it('clears a day the new month does not have', async () => {
+    const user = await editAlice({ birthday: { day: 31, month: 1 } })
+    await user.selectOptions(screen.getByLabelText('חודש'), 'אפריל')
+    expect((screen.getByLabelText('יום') as HTMLSelectElement).value).toBe('')
+  })
+
+  it('emptying everything leaves a member with no details', async () => {
+    const user = await editAlice({ habits: ['גיטרה'], note: 'עוגה' })
+    await user.click(screen.getByLabelText('הסרת ההרגל גיטרה'))
+    await user.clear(screen.getByLabelText('הערה'))
+    await user.click(screen.getByText('סיום'))
+    expect(alice()).not.toHaveProperty('details')
+    expect(screen.getByText('אין עדיין פרטים')).toBeTruthy()
   })
 })
 
@@ -209,9 +295,8 @@ describe('GroupEditScreen — delete member', () => {
     upsertGroup(makeGroup({ id: 'g1' }))
     renderApp('/group/g1/edit')
 
-    // Click the ✕ button next to Alice (first member row)
-    const deleteButtons = screen.getAllByLabelText('הסר חבר')
-    await user.click(deleteButtons[0])
+    await openMember(user, 'Alice')
+    await user.click(screen.getByLabelText('הסר חבר'))
 
     // Confirm dialog appears — click הסרה
     await user.click(await screen.findByText('הסרה'))
