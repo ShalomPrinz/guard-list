@@ -384,22 +384,34 @@ describe('two people editing', () => {
     expect(find(dana, 'a')!.name).toBe('חדש')
   })
 
-  it('keeps a change made while the call that sent the one before it was running', async () => {
-    const { dana, avi } = await twoPhones()
-    edit(avi, 'a', { name: 'אחד' })
-    beforeAnswer = () => {
-      beforeAnswer = null
-      edit(avi, 'a', { name: 'שתיים' })
-      add(avi, member('new'))
-    }
-    await sync(avi)
-    expect(find(avi, 'a')!.name).toBe('שתיים')
-    expect(waitingKeys(avi).sort()).toEqual(['member:a', 'member:new'])
-    await sync(avi)
-    await sync(dana)
-    expect(find(dana, 'a')!.name).toBe('שתיים')
-    expect(everything(avi)).toEqual(everything(dana))
-  })
+  // In the same millisecond the change still goes out with this sync; a later one waits for the next
+  it.each([
+    { later: 0, left: [] },
+    { later: 1, left: ['member:a', 'member:new'] },
+  ])(
+    'keeps a change made $later ms into the call that sent the one before it',
+    async ({ later, left }) => {
+      const { dana, avi } = await twoPhones()
+      vi.useFakeTimers({ toFake: ['Date'] })
+      edit(avi, 'a', { name: 'אחד' })
+      // The second change is marked 1 ms after the first at least, and that is still before this sync
+      vi.setSystemTime(Date.now() + 5)
+      beforeAnswer = () => {
+        beforeAnswer = null
+        vi.setSystemTime(Date.now() + later)
+        edit(avi, 'a', { name: 'שתיים' })
+        add(avi, member('new'))
+      }
+      await sync(avi)
+      expect(find(avi, 'a')!.name).toBe('שתיים')
+      expect(waitingKeys(avi).sort()).toEqual(left)
+      await sync(avi)
+      await sync(dana)
+      expect(find(dana, 'a')!.name).toBe('שתיים')
+      expect(memberIds(dana)).toContain('new')
+      expect(everything(avi)).toEqual(everything(dana))
+    },
+  )
 
   it('sends again after a call the server took and the phone never heard about', async () => {
     const { dana, avi } = await twoPhones()
