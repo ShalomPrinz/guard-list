@@ -13,6 +13,9 @@ const kvMock = vi.hoisted(() => ({
   hdel: vi.fn(),
   hexists: vi.fn(),
   hgetall: vi.fn(),
+  hmget: vi.fn(),
+  lrange: vi.fn(),
+  multi: vi.fn(),
 }));
 
 const ratelimitMock = vi.hoisted(() => ({
@@ -904,6 +907,8 @@ function useFakeRedis() {
       "hdel",
       "hexists",
       "hgetall",
+      "hmget",
+      "lrange",
     ]) {
       const method = (fake as unknown as Record<string, (...a: unknown[]) => unknown>)[name];
       (kvMock as unknown as Record<string, ReturnType<typeof vi.fn>>)[name].mockImplementation(
@@ -911,6 +916,7 @@ function useFakeRedis() {
       );
     }
     kvMock.pipeline.mockImplementation(() => fake.pipeline());
+    kvMock.multi.mockImplementation(() => fake.multi());
   });
 }
 
@@ -1190,5 +1196,447 @@ describe("collection actions", () => {
     expect(body).toEqual({ error: "Internal server error" });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
+  });
+});
+
+// ── shared groups ─────────────────────────────────────────────────────────────
+describe("shared group actions", () => {
+  useFakeRedis();
+
+  const SHARE = "s".repeat(43);
+  const PHONE_A = "a".repeat(43);
+  const PHONE_B = "b".repeat(43);
+  const PHONE_C = "c".repeat(43);
+
+  type Item = { key: string; value?: unknown; deleted?: boolean };
+
+  const create = (extra: Record<string, unknown> = {}) =>
+    call({
+      action: "sharedGroupCreate",
+      username: "alice",
+      shareId: SHARE,
+      key: PHONE_A,
+      groupId: "g1",
+      ...extra,
+    });
+  const sync = (key: string, extra: Record<string, unknown> = {}) =>
+    call({ action: "sharedGroupSync", shareId: SHARE, key, ...extra });
+  const send = (key: string, ...changes: Record<string, unknown>[]) => sync(key, { changes });
+  const newInvite = async (key = PHONE_A) =>
+    (await call({ action: "sharedGroupInvite", shareId: SHARE, key })).body.invite as string;
+  const join = (invite: string, username = "Bob", key = PHONE_B) =>
+    call({ action: "sharedGroupJoin", username, key, invite });
+
+  /** Both phones in, with the group's name and one member there. */
+  async function shared() {
+    await create();
+    await send(PHONE_A, member("m1", "דנה"), { key: "group", value: { name: "מחלקה 1" } });
+    return (await join(await newInvite())).body;
+  }
+  const member = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+    key: `member:${id}`,
+    value: { name },
+    ...extra,
+  });
+  const itemsOf = (body: Record<string, unknown>) =>
+    Object.fromEntries((body.items as Item[]).map((i) => [i.key, i.deleted ? "deleted" : i.value]));
+  const wholeGroup = async (key = PHONE_A) => itemsOf((await sync(key)).body);
+
+  describe("creating", () => {
+    it("starts a group with the caller in it", async () => {
+      expect(await create()).toEqual({ status: 200, body: { ok: true } });
+      expect((await sync(PHONE_A)).body).toEqual({
+        rev: 0,
+        full: true,
+        items: [],
+        people: ["alice"],
+      });
+    });
+
+    it("finds the same group when the answer was lost and the phone tries again", async () => {
+      await create();
+      await send(PHONE_A, member("m1", "דנה"));
+      expect((await create()).body).toEqual({ ok: true });
+      expect(await wholeGroup()).toEqual({ "member:m1": { name: "דנה" } });
+    });
+
+    it("never lets another phone in through the id", async () => {
+      await create();
+      expect((await create({ key: PHONE_B })).status).toBe(409);
+      expect((await sync(PHONE_B)).status).toBe(403);
+    });
+
+    it("stores neither key nor invite, and nothing a username can reach", async () => {
+      await create();
+      const invite = await newInvite();
+      await join(invite);
+      const keys = await fake.keys("*");
+      const stored = JSON.stringify([
+        keys,
+        await fake.hgetall(`sharedGroup:${SHARE}:head`),
+        await fake.get(keys.find((k) => k.startsWith("sharedGroupInvite:"))!),
+      ]);
+      for (const secret of [PHONE_A, PHONE_B, invite]) expect(stored).not.toContain(secret);
+      // Usernames are lowercased, so none has these keys in its namespace
+      expect(keys.every((k) => k.split(":")[0] !== k.split(":")[0].toLowerCase())).toBe(true);
+      await call({ action: "clearUserData", username: "sharedGroup" });
+      expect((await sync(PHONE_A)).status).toBe(200);
+    });
+
+    it.each([
+      [{ shareId: "short" }],
+      [{ key: "short" }],
+      [{ groupId: "" }],
+      [{ groupId: "g".repeat(129) }],
+      [{ username: "a:b" }],
+    ])("refuses %s", async (bad) => {
+      expect((await create(bad)).status).toBe(400);
+    });
+  });
+
+  describe("inviting", () => {
+    it("lets the first person in, with the whole group, and the others see them", async () => {
+      const body = await shared();
+      expect(body).toMatchObject({
+        status: "joined",
+        shareId: SHARE,
+        groupId: "g1",
+        full: true,
+        people: ["alice", "bob"],
+      });
+      expect(itemsOf(body)).toEqual({ "member:m1": { name: "דנה" }, group: { name: "מחלקה 1" } });
+      const { body: seen } = await sync(PHONE_A, { since: 2 });
+      expect(seen).toEqual({ rev: 3, full: false, items: [], people: ["alice", "bob"] });
+    });
+
+    it("refuses anyone after that person", async () => {
+      await create();
+      const invite = await newInvite();
+      await join(invite);
+      expect((await join(invite, "eve", PHONE_C)).body).toEqual({ status: "used" });
+      expect((await sync(PHONE_C)).status).toBe(403);
+    });
+
+    it("gives an invite two people open at once to one of them", async () => {
+      await create();
+      const invite = await newInvite();
+      const answers = await Promise.all([join(invite), join(invite, "carol", PHONE_C)]);
+      expect(answers.map((a) => a.body.status).sort()).toEqual(["joined", "used"]);
+      expect((await sync(PHONE_A)).body.people).toHaveLength(2);
+    });
+
+    it("answers a second tap, or a retry after a lost answer, with the group again", async () => {
+      await create();
+      const invite = await newInvite();
+      await join(invite);
+      const { body } = await join(invite);
+      expect(body).toMatchObject({ status: "alreadyIn", people: ["alice", "bob"], rev: 1 });
+    });
+
+    it("lets the same person in on a new phone, and lists them once", async () => {
+      await create();
+      const invite = await newInvite();
+      await join(invite);
+      await newInvite();
+      const { body } = await join(invite, "bob", PHONE_C);
+      expect(body).toMatchObject({ status: "joined", people: ["alice", "bob"] });
+    });
+
+    it("isn't used up when someone already in opens it", async () => {
+      await create();
+      const invite = await newInvite();
+      expect((await join(invite, "alice", PHONE_A)).body.status).toBe("alreadyIn");
+      expect((await join(invite)).body.status).toBe("joined");
+    });
+
+    it("cancels an unused invite when a new one is made", async () => {
+      await create();
+      const first = await newInvite();
+      const second = await newInvite();
+      expect((await join(first)).body).toEqual({ status: "cancelled" });
+      expect((await join(second)).body.status).toBe("joined");
+    });
+
+    it("lets the one who joined invite another", async () => {
+      await shared();
+      const { body } = await join(await newInvite(PHONE_B), "carol", PHONE_C);
+      expect(body.people).toEqual(["alice", "bob", "carol"]);
+    });
+
+    it("refuses an invite from outside, and one that never was", async () => {
+      await create();
+      const { status } = await call({ action: "sharedGroupInvite", shareId: SHARE, key: PHONE_B });
+      expect(status).toBe(403);
+      expect((await join("x".repeat(43))).body).toEqual({ status: "notFound" });
+      expect((await join("short")).status).toBe(400);
+    });
+  });
+
+  describe("syncing", () => {
+    it("answers nothing new with one Redis command and without the Redis rate limiter", async () => {
+      await shared();
+      for (const mock of Object.values(kvMock)) mock.mockClear();
+      ratelimitMock.limit.mockClear();
+      const queued = vi.fn();
+      kvMock.pipeline.mockImplementation(() => {
+        const pipe = fake.pipeline() as Record<string, (...a: unknown[]) => unknown>;
+        return new Proxy(pipe, {
+          get: (target, name: string) => {
+            if (name !== "exec") queued(name);
+            return target[name];
+          },
+        });
+      });
+      expect((await sync(PHONE_A, { since: 3 })).body).toEqual({ rev: 3, full: false, items: [] });
+      expect(queued.mock.calls).toEqual([["hmget"]]);
+      for (const name of ["get", "hexists", "hgetall", "hmget", "lrange", "multi"] as const) {
+        expect(kvMock[name]).not.toHaveBeenCalled();
+      }
+      expect(ratelimitMock.limit).not.toHaveBeenCalled();
+    });
+
+    it("sends only what changed since", async () => {
+      const { rev } = await shared();
+      await send(PHONE_B, member("m2", "יוסי"));
+      const { body } = await sync(PHONE_A, { since: rev });
+      expect(body).toEqual({
+        rev: 4,
+        full: false,
+        items: [{ key: "member:m2", value: { name: "יוסי" } }],
+      });
+    });
+
+    it("answers a change with the other's changes in the same call", async () => {
+      const { rev } = await shared();
+      await send(PHONE_B, { key: "list:l1", value: { name: "לילה" } });
+      const { body } = await sync(PHONE_A, { since: rev, changes: [member("m2", "יוסי")] });
+      expect(body.rev).toBe(5);
+      expect(itemsOf(body)).toEqual({
+        "list:l1": { name: "לילה" },
+        "member:m2": { name: "יוסי" },
+      });
+    });
+
+    it("keeps both people's changes made at the same moment to different things", async () => {
+      await shared();
+      await Promise.all([
+        send(PHONE_A, member("m1", "דנה כהן")),
+        send(PHONE_B, { key: "away:m1", value: { availability: "home" } }),
+        send(PHONE_A, { key: "list:l1", value: { name: "א" } }),
+        send(PHONE_B, { key: "list:l2", value: { name: "ב" } }),
+      ]);
+      expect(await wholeGroup()).toEqual({
+        group: { name: "מחלקה 1" },
+        "member:m1": { name: "דנה כהן" },
+        "away:m1": { availability: "home" },
+        "list:l1": { name: "א" },
+        "list:l2": { name: "ב" },
+      });
+    });
+
+    it("keeps the later edit of one thing, even when the earlier one arrives last", async () => {
+      const { rev } = await shared();
+      await send(PHONE_B, member("m5", "מאוחר", { age: 60_000 }));
+      const { body } = await sync(PHONE_A, {
+        since: rev,
+        changes: [member("m5", "מוקדם", { age: 3_600_000 })],
+      });
+      expect(itemsOf(body)).toEqual({ "member:m5": { name: "מאוחר" } });
+      await send(PHONE_A, member("m5", "אחרון"));
+      expect((await wholeGroup(PHONE_B))["member:m5"]).toEqual({ name: "אחרון" });
+    });
+
+    it("tells a phone that was refused what the server has, though it saw it before", async () => {
+      await shared();
+      const { rev } = (await send(PHONE_B, member("m1", "מאוחר"))).body;
+      const { body } = await sync(PHONE_A, {
+        since: rev,
+        changes: [member("m1", "ישן", { age: 9_000 })],
+      });
+      expect(body).toEqual({
+        rev,
+        full: false,
+        items: [{ key: "member:m1", value: { name: "מאוחר" } }],
+      });
+    });
+
+    it("never brings back a deleted item, however late or new the edit", async () => {
+      const { rev } = await shared();
+      await send(PHONE_B, { key: "member:m1", deleted: true, age: 5_000 });
+      const { body } = await sync(PHONE_A, { since: rev, changes: [member("m1", "חזר")] });
+      expect(itemsOf(body)).toEqual({ "member:m1": "deleted" });
+      expect(await wholeGroup()).toEqual({ group: { name: "מחלקה 1" }, "member:m1": "deleted" });
+      expect(JSON.stringify(await fake.hgetall(`sharedGroup:${SHARE}:items`))).not.toContain("דנה");
+    });
+
+    it("keeps a deletion that races an edit of the same thing", async () => {
+      await shared();
+      await Promise.all([
+        send(PHONE_A, member("m1", "עריכה")),
+        send(PHONE_B, { key: "member:m1", deleted: true }),
+      ]);
+      expect((await wholeGroup())["member:m1"]).toBe("deleted");
+    });
+
+    it("takes the same change twice, as after a lost answer", async () => {
+      await shared();
+      const change = { key: "member:m1", deleted: true };
+      const first = await send(PHONE_A, change);
+      const second = await send(PHONE_A, change);
+      expect(second.body).toEqual(first.body);
+    });
+
+    it("sends the whole group to a phone that is ahead of the server", async () => {
+      await shared();
+      expect((await sync(PHONE_A, { since: 99 })).body).toMatchObject({ rev: 3, full: true });
+    });
+
+    it("lets nobody in without a phone's key, whatever their username", async () => {
+      await shared();
+      const outsider = { username: "alice", changes: [member("m9", "זר")] };
+      expect((await sync(PHONE_C, outsider)).status).toBe(403);
+      expect((await sync(PHONE_C, { username: "alice" })).status).toBe(403);
+      expect(await wholeGroup()).not.toHaveProperty("member:m9");
+    });
+
+    it.each([
+      [{ since: -1 }],
+      [{ since: "3" }],
+      [{ changes: "x" }],
+      [{ changes: [null] }],
+      [{ changes: [{ key: "member:m1" }] }],
+      [{ changes: [{ key: "member:m1", value: "text" }] }],
+      [{ changes: [{ key: "member:m1", value: [] }] }],
+      [{ changes: [{ key: "-member:m1", value: {} }] }],
+      [{ changes: [{ key: "null", value: {} }] }],
+      [{ changes: [{ key: "group", deleted: true }] }],
+      [{ changes: [{ key: "+", value: {} }] }],
+      [{ changes: [{ key: "member:m1", value: {}, age: "1" }] }],
+      [
+        {
+          changes: [
+            { key: "list:1", value: {} },
+            { key: "list:1", deleted: true },
+          ],
+        },
+      ],
+      [{ changes: Array.from({ length: 201 }, (_, i) => ({ key: `list:${i}`, value: {} })) }],
+    ])("refuses %j and changes nothing", async (bad) => {
+      await shared();
+      const before = await wholeGroup();
+      expect((await sync(PHONE_A, bad)).status).toBe(400);
+      expect(await wholeGroup()).toEqual(before);
+    });
+
+    it("ends with the same group on both phones after many crossing changes", async () => {
+      await shared();
+      const phones = [PHONE_A, PHONE_B].map((key) => ({
+        key,
+        since: undefined as number | undefined,
+        items: new Map<string, unknown>(),
+      }));
+      const run = async (phone: (typeof phones)[number], changes: unknown[]) => {
+        const { body } = await sync(phone.key, { since: phone.since, changes });
+        for (const i of body.items as Item[]) {
+          phone.items.set(i.key, i.deleted ? "deleted" : i.value);
+        }
+        phone.since = body.rev as number;
+      };
+      for (let round = 0; round < 40; round++) {
+        await Promise.all(
+          phones.map((phone, p) =>
+            run(phone, [
+              {
+                key: `member:${(round * (p + 1)) % 7}`,
+                ...(round % 11 === p * 5 ? { deleted: true } : { value: { round, p } }),
+                age: (round * 37) % 50,
+              },
+            ]),
+          ),
+        );
+      }
+      for (const phone of phones) await run(phone, []);
+      const server = await wholeGroup();
+      for (const phone of phones) expect(Object.fromEntries(phone.items)).toEqual(server);
+    });
+  });
+
+  describe("leaving", () => {
+    const leave = (key: string) => call({ action: "sharedGroupLeave", shareId: SHARE, key });
+
+    it("shuts out only the phone that left", async () => {
+      await shared();
+      expect((await leave(PHONE_A)).body).toEqual({ ok: true });
+      expect((await sync(PHONE_A)).status).toBe(403);
+      const { body } = await sync(PHONE_B, { since: 3 });
+      expect(body).toEqual({ rev: 4, full: false, items: [], people: ["bob"] });
+      expect((await wholeGroup(PHONE_B))["member:m1"]).toEqual({ name: "דנה" });
+      expect((await leave(PHONE_A)).body).toEqual({ ok: true });
+      expect((await sync(PHONE_B)).body.rev).toBe(4);
+    });
+
+    it("deletes the group with the last phone, and its invites open nothing", async () => {
+      await shared();
+      const invite = await newInvite();
+      await leave(PHONE_A);
+      await leave(PHONE_B);
+      expect(await fake.keys("sharedGroup:*")).toEqual([]);
+      expect((await join(invite, "carol", PHONE_C)).body).toEqual({ status: "notFound" });
+      expect((await sync(PHONE_A)).status).toBe(403);
+    });
+  });
+
+  describe("limits", () => {
+    const from = (ip: string, extra: Record<string, unknown> = {}) =>
+      handler(
+        makeReq(
+          { action: "sharedGroupSync", shareId: SHARE, key: PHONE_A, ...extra },
+          { xForwardedFor: ip },
+        ),
+      );
+
+    it("stops an address that polls without end, for that minute alone", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-30T10:00:00Z") });
+      try {
+        await create();
+        for (let i = 0; i < 120; i++) expect((await from("9.9.9.9")).status).toBe(200);
+        expect((await from("9.9.9.9")).status).toBe(429);
+        expect((await from("8.8.8.8")).status).toBe(200);
+        vi.advanceTimersByTime(60_000);
+        expect((await from("9.9.9.9")).status).toBe(200);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("counts changes in the Redis limiter", async () => {
+      await create();
+      ratelimitMock.limit.mockResolvedValue({ success: false });
+      expect((await from("9.9.9.9", { changes: [member("m1", "דנה")] })).status).toBe(429);
+      expect((await create()).status).toBe(429);
+    });
+
+    it("checks the origin first", async () => {
+      process.env.ALLOWED_ORIGIN = "https://myapp.vercel.app";
+      expect((await create()).status).toBe(403);
+    });
+
+    it("logs a Redis failure and answers a generic 500", async () => {
+      await create();
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      kvMock.pipeline.mockImplementation(() => {
+        throw new Error("upstash down");
+      });
+      expect(await sync(PHONE_A)).toEqual({
+        status: 500,
+        body: { error: "Internal server error" },
+      });
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    it("refuses an action it doesn't know", async () => {
+      expect((await call({ action: "sharedGroupNope", username: "alice" })).status).toBe(400);
+    });
   });
 });

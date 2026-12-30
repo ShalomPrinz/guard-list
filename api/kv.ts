@@ -24,6 +24,13 @@ const guestRatelimit = new Ratelimit({
   prefix: "ratelimit:guest",
 });
 
+// Shared groups have a budget of their own, so a burst of backup calls never holds up a friend's change.
+const sharedGroupRatelimit = new Ratelimit({
+  redis: kv,
+  limiter: Ratelimit.slidingWindow(60, "1 m"),
+  prefix: "ratelimit:sharedGroup",
+});
+
 // SECURITY: Username must not contain ':' (namespace separator) or Redis glob chars.
 // Allows any Unicode letter/number/space so existing Hebrew usernames remain valid.
 function isValidUsername(username: string): boolean {
@@ -452,9 +459,13 @@ function newToken(): string {
     .replace(/=+$/, "");
 }
 
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function collectionKeys(token: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const hash = await sha256(token);
   return {
     meta: `col:${hash}:meta`,
     members: `col:${hash}:members`,
@@ -628,6 +639,309 @@ async function handleCollectionSync(
   return json({ ...collectionReply(citations, members), rejected });
 }
 
+// ── Shared groups ───────────────────────────────────────────────────────────────
+// One group that several phones edit, kept as separate items so changes to two of them never meet.
+// A phone gets in by an invite and stays in by its own secret key; only hashes of both are stored.
+
+const ITEM_KEY_RE = /^(group|[a-z]{1,16}:[\w.-]{1,128})$/; // "group", or a kind and an id
+const MAX_GROUP_CHANGES = 200;
+const PEOPLE_CHANGED = "+"; // in the log, someone joined or left; never an item's key
+
+interface GroupChange {
+  key: string;
+  value?: object; // absent = deleted
+  at: number;
+}
+interface StoredItem {
+  at: number; // when it was edited, by the server's clock
+  v: object;
+}
+interface GroupPerson {
+  username: string;
+  at: number;
+}
+
+// `head`: createdAt, group, rev (the log's length), the open invite and a field per phone. `items`: also a
+// `-key` field per deleted one. The capital letter keeps them out of every (lowercased) user's namespace.
+function sharedGroupKeys(shareId: string) {
+  return {
+    head: `sharedGroup:${shareId}:head`,
+    items: `sharedGroup:${shareId}:items`,
+    log: `sharedGroup:${shareId}:log`,
+  };
+}
+type SharedGroupKeys = ReturnType<typeof sharedGroupKeys>;
+
+const isToken = (value: unknown): value is string =>
+  typeof value === "string" && TOKEN_RE.test(value);
+
+const phoneField = async (key: string) => `phone:${await sha256(key)}`;
+
+// Open phones ask for news every few seconds, so that is counted in memory, per instance: the Redis
+// limiter would cost four times the commands of the question itself.
+const POLLS_PER_MINUTE = 120;
+let pollWindow = { minute: 0, counts: new Map<string, number>() };
+
+function isPollAllowed(ip: string): boolean {
+  const minute = Math.floor(Date.now() / 60_000);
+  if (pollWindow.minute !== minute) pollWindow = { minute, counts: new Map() };
+  const count = (pollWindow.counts.get(ip) ?? 0) + 1;
+  pollWindow.counts.set(ip, count);
+  return count <= POLLS_PER_MINUTE;
+}
+
+// Join order; a person with two phones is listed once.
+function peopleOf(head: Record<string, unknown> | null): string[] {
+  const people = Object.entries(head ?? {})
+    .filter(([field]) => field.startsWith("phone:"))
+    .map(([, person]) => person as GroupPerson)
+    .sort((a, b) => a.at - b.at)
+    .map((p) => p.username);
+  return [...new Set(people)];
+}
+
+function replyItem(key: string, items: Record<string, unknown>) {
+  if (items[`-${key}`]) return { key, deleted: true };
+  const stored = items[key] as StoredItem | null | undefined;
+  return stored ? { key, value: stored.v } : null;
+}
+
+// `rev` is read before the items, so what changes in between is only sent again, never missed.
+async function readWholeGroup(keys: SharedGroupKeys) {
+  const read = kv.pipeline();
+  read.hgetall(keys.head);
+  read.hgetall(keys.items);
+  const [head, itemsRaw] = (await read.exec()) as (Record<string, unknown> | null)[];
+  const items = itemsRaw ?? {};
+  const itemKeys = new Set(Object.keys(items).map((field) => field.replace(/^-/, "")));
+  return {
+    rev: Number(head?.rev ?? 0),
+    full: true,
+    items: [...itemKeys].map((key) => replyItem(key, items)),
+    people: peopleOf(head),
+  };
+}
+
+function parseGroupChange(value: unknown, now: number): GroupChange | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { key, value: item, deleted, age = 0 } = value as Record<string, unknown>;
+  if (typeof key !== "string" || !ITEM_KEY_RE.test(key)) return null;
+  if (typeof age !== "number" || !Number.isFinite(age)) return null;
+  const at = now - Math.max(0, Math.round(age));
+  // The group's own item can't be deleted, as a deletion would take its name for good
+  if (deleted === true) return key === "group" ? null : { key, at };
+  if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+  return { key, value: item, at };
+}
+
+// The phone picks the id and its key and saves them first, so a retry after a lost answer finds its group.
+async function handleSharedGroupCreate(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const { shareId, key, groupId } = body;
+  if (!isToken(shareId) || !isToken(key)) return json({ error: "Invalid shareId or key" }, 400);
+  if (typeof groupId !== "string" || !groupId || groupId.length > 128) {
+    return json({ error: "Invalid groupId" }, 400);
+  }
+  const { head } = sharedGroupKeys(shareId);
+  const phone = await phoneField(key);
+  const existing = await kv.hmget<Record<string, unknown>>(head, "createdAt", phone);
+  if (existing?.createdAt) {
+    return existing[phone] ? json({ ok: true }) : json({ error: "Already exists" }, 409);
+  }
+  const now = Date.now();
+  await kv.hset(head, {
+    createdAt: now,
+    group: { id: groupId },
+    rev: 0,
+    [phone]: { username, at: now },
+  });
+  return json({ ok: true });
+}
+
+// The newest invite is the only one an unknown person can still use.
+async function handleSharedGroupInvite(body: Record<string, unknown>): Promise<Response> {
+  const { shareId, key } = body;
+  if (!isToken(shareId) || !isToken(key)) return json({ error: "Invalid shareId or key" }, 400);
+  const { head } = sharedGroupKeys(shareId);
+  if (!(await kv.hexists(head, await phoneField(key)))) return json({ error: "Not a member" }, 403);
+  const invite = newToken();
+  const hash = await sha256(invite);
+  const write = kv.multi();
+  write.set(`sharedGroupInvite:${hash}`, { shareId });
+  write.hset(head, { invite: hash });
+  await write.exec();
+  return json({ invite });
+}
+
+// An invite belongs to the first username that uses it, and keeps working for that one: a second tap,
+// a lost answer or a new phone all get in, while anyone else is refused.
+async function handleSharedGroupJoin(
+  body: Record<string, unknown>,
+  username: string,
+): Promise<Response> {
+  const { invite, key } = body;
+  if (!isToken(invite) || !isToken(key)) return json({ error: "Invalid invite or key" }, 400);
+  const hash = await sha256(invite);
+  const inviteKey = `sharedGroupInvite:${hash}`;
+  const usedKey = `${inviteKey}:usedBy`;
+  const lookup = kv.pipeline();
+  lookup.get(inviteKey);
+  lookup.get(usedKey);
+  const [record, usedBy] = (await lookup.exec()) as [
+    { shareId: string } | null,
+    { username: string } | null,
+  ];
+  if (record === null) return json({ status: "notFound" });
+
+  const { shareId } = record;
+  const keys = sharedGroupKeys(shareId);
+  const phone = await phoneField(key);
+  const head = await kv.hmget<Record<string, unknown>>(keys.head, "group", "invite", phone);
+  // The last one left and took the group along
+  if (!head?.group) return json({ status: "notFound" });
+  const groupId = (head.group as { id: string }).id;
+  if (head[phone]) {
+    return json({ status: "alreadyIn", shareId, groupId, ...(await readWholeGroup(keys)) });
+  }
+
+  let owner = usedBy;
+  if (owner === null) {
+    if (head.invite !== hash) return json({ status: "cancelled" });
+    const won = await kv.set(usedKey, { username }, { nx: true });
+    owner = won === null ? await kv.get<{ username: string }>(usedKey) : { username };
+  }
+  if (owner?.username !== username) return json({ status: "used" });
+
+  const write = kv.multi();
+  write.hset(keys.head, { [phone]: { username, at: Date.now() } });
+  write.rpush(keys.log, PEOPLE_CHANGED);
+  write.hincrby(keys.head, "rev", 1);
+  await write.exec();
+  return json({ status: "joined", shareId, groupId, ...(await readWholeGroup(keys)) });
+}
+
+async function handleSharedGroupLeave(body: Record<string, unknown>): Promise<Response> {
+  const { shareId, key } = body;
+  if (!isToken(shareId) || !isToken(key)) return json({ error: "Invalid shareId or key" }, 400);
+  const keys = sharedGroupKeys(shareId);
+  const phone = await phoneField(key);
+  if (!(await kv.hexists(keys.head, phone))) return json({ ok: true });
+  const write = kv.multi();
+  write.hdel(keys.head, phone);
+  write.rpush(keys.log, PEOPLE_CHANGED);
+  write.hincrby(keys.head, "rev", 1);
+  write.hgetall(keys.head);
+  const head = (await write.exec())[3] as Record<string, unknown> | null;
+  // No phone can open it any more, and it holds private details
+  if (peopleOf(head).length === 0) await kv.del(keys.head, keys.items, keys.log);
+  return json({ ok: true });
+}
+
+// Per item the later edit wins, by its age so phones' clocks don't matter. A deletion is final: its
+// mark is only ever added, so no edit racing it or sent late brings the item back.
+async function handleSharedGroupSync(body: Record<string, unknown>): Promise<Response> {
+  const { shareId, key, since, changes: changesRaw = [] } = body;
+  if (!isToken(shareId) || !isToken(key)) return json({ error: "Invalid shareId or key" }, 400);
+  if (since !== undefined && (!Number.isSafeInteger(since) || (since as number) < 0)) {
+    return json({ error: "Invalid since" }, 400);
+  }
+  if (!Array.isArray(changesRaw)) return json({ error: "changes must be an array" }, 400);
+  if (changesRaw.length > MAX_GROUP_CHANGES) return json({ error: "Too many changes" }, 400);
+  const now = Date.now();
+  const parsed = changesRaw.map((c) => parseGroupChange(c, now));
+  if (parsed.some((c) => c === null)) return json({ error: "Invalid change" }, 400);
+  const changes = parsed as GroupChange[];
+  if (new Set(changes.map((c) => c.key)).size < changes.length) {
+    return json({ error: "Duplicate key" }, 400);
+  }
+
+  const keys = sharedGroupKeys(shareId);
+  const phone = await phoneField(key);
+  const check = kv.pipeline();
+  check.hmget(keys.head, "rev", phone);
+  if (changes.length > 0) {
+    check.hmget(keys.items, ...changes.flatMap((c) => [c.key, `-${c.key}`]));
+  }
+  const [head, currentRaw] = (await check.exec()) as (Record<string, unknown> | null | undefined)[];
+  if (!head?.[phone]) return json({ error: "Not a member" }, 403);
+  const rev = Number(head.rev);
+  const current = currentRaw ?? {};
+
+  const toSet: Record<string, unknown> = {};
+  const toDelete: string[] = [];
+  const kept: string[] = []; // refused changes; the phone takes the server's item instead
+  for (const change of changes) {
+    const stored = current[change.key] as StoredItem | null | undefined;
+    const isGone = Boolean(current[`-${change.key}`]);
+    if (isGone || (change.value && stored && stored.at > change.at)) {
+      kept.push(change.key);
+    } else if (change.value) {
+      toSet[change.key] = { at: change.at, v: change.value } satisfies StoredItem;
+    } else {
+      toSet[`-${change.key}`] = change.at;
+      toDelete.push(change.key);
+    }
+  }
+
+  const from = since !== undefined && (since as number) <= rev ? (since as number) : null;
+  let log: string[] = [];
+  const applied = Object.keys(toSet).map((field) => field.replace(/^-/, ""));
+  if (applied.length > 0) {
+    const write = kv.multi();
+    write.hset(keys.items, toSet);
+    write.rpush(keys.log, ...applied);
+    write.hincrby(keys.head, "rev", applied.length);
+    write.lrange(keys.log, from ?? 0, from === null ? 0 : -1);
+    if (toDelete.length > 0) write.hdel(keys.items, ...toDelete);
+    log = ((await write.exec()) as unknown[])[3] as string[];
+  } else if (from !== null && from < rev) {
+    log = await kv.lrange(keys.log, from, -1);
+  }
+  if (from === null) return json(await readWholeGroup(keys));
+
+  const changed = [...new Set([...log.filter((k) => k !== PEOPLE_CHANGED), ...kept])];
+  const read = kv.pipeline();
+  const hasNewPeople = log.includes(PEOPLE_CHANGED);
+  if (changed.length > 0) read.hmget(keys.items, ...changed.flatMap((k) => [k, `-${k}`]));
+  if (hasNewPeople) read.hgetall(keys.head);
+  const answers =
+    changed.length > 0 || hasNewPeople
+      ? ((await read.exec()) as (Record<string, unknown> | null)[])
+      : [];
+  const items = changed.length > 0 ? (answers[0] ?? {}) : {};
+  return json({
+    rev: from + log.length,
+    full: false,
+    items: changed.map((k) => replyItem(k, items)).filter((item) => item !== null),
+    ...(hasNewPeople && { people: peopleOf(answers[answers.length - 1]) }),
+  });
+}
+
+async function handleSharedGroup(
+  action: string,
+  body: Record<string, unknown>,
+  ip: string,
+): Promise<Response> {
+  const isPoll =
+    action === "sharedGroupSync" &&
+    (body.changes === undefined || (Array.isArray(body.changes) && body.changes.length === 0));
+  const isAllowed = isPoll ? isPollAllowed(ip) : (await sharedGroupRatelimit.limit(ip)).success;
+  if (!isAllowed) return json({ error: "Too many requests" }, 429);
+
+  // The phone's key is what lets it in; a username is only the name the others see.
+  if (action === "sharedGroupSync") return handleSharedGroupSync(body);
+  if (action === "sharedGroupInvite") return handleSharedGroupInvite(body);
+  if (action === "sharedGroupLeave") return handleSharedGroupLeave(body);
+
+  const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+  if (!isValidUsername(username)) return json({ error: "Invalid username" }, 400);
+  if (action === "sharedGroupCreate") return handleSharedGroupCreate(body, username);
+  if (action === "sharedGroupJoin") return handleSharedGroupJoin(body, username);
+  return json({ error: "Unknown action" }, 400);
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -668,6 +982,15 @@ export default async function handler(req: Request): Promise<Response> {
   const origin = req.headers.get("Origin");
   if (allowedOrigins.size > 0 && (!origin || !allowedOrigins.has(origin))) {
     return json({ error: "Forbidden" }, 403);
+  }
+
+  if (typeof action === "string" && action.startsWith("sharedGroup")) {
+    try {
+      return await handleSharedGroup(action, body, ip);
+    } catch (e) {
+      console.error("[kv] shared group error:", e);
+      return json({ error: "Internal server error" }, 500);
+    }
   }
 
   // SECURITY: Rate limit by client IP to prevent DoS and Upstash quota exhaustion.
