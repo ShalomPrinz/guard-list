@@ -1,19 +1,21 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { flushSync } from 'react-dom'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
 import { parseNames } from '../logic/parseNames'
-import { isCommander, isWarrior, rankLabel } from '../logic/roles'
+import { isCommander, isWarrior } from '../logic/roles'
 import type { Group, Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
-import AvailabilityToggle from '../components/AvailabilityToggle'
-import { Check, Crown, Pencil, Plus, UserPlus, X } from 'lucide-react'
+import MemberDetailsSheet from '../components/MemberDetailsSheet'
+import MemberRow from '../components/MemberRow'
+import { Check, Crown, Plus, UserPlus } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
-import IconButton from '../../../shared/ui/IconButton'
 import { List } from '../../../shared/ui/ListRow'
 import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import { cn } from '../../../shared/ui/cn'
+import { prefersReducedMotion } from '../../../shared/ui/motion'
 import { cursorAtEnd } from '../../../shared/ui/cursorAtEnd'
 import Screen from '../../../shared/ui/Screen'
 
@@ -36,8 +38,8 @@ export default function GroupEditScreen() {
   const [addNote, setAddNote] = useState<{ text: string; skipped: boolean } | null>(null)
   const [bulkText, setBulkText] = useState('')
   const [showBulk, setShowBulk] = useState(false)
-  const [editingMemberId, setEditingMemberId] = useState<string | null>(null)
-  const [editingValue, setEditingValue] = useState('')
+  const [openMemberId, setOpenMemberId] = useState<string | null>(null)
+  const [editedMember, setEditedMember] = useState<Member | null>(null)
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<Member | null>(null)
   const [savedFlash, setSavedFlash] = useState(false)
   const addInputRef = useRef<HTMLInputElement>(null)
@@ -92,25 +94,27 @@ export default function GroupEditScreen() {
     })
   }
 
-  function startRename(member: Member) {
-    setEditingMemberId(member.id)
-    setEditingValue(member.name)
+  function toggleOpen(memberId: string, row: HTMLElement) {
+    const before = row.getBoundingClientRect().top
+    flushSync(() => setOpenMemberId(openMemberId === memberId ? null : memberId))
+    // Another row closing above would pull the tapped one from under the finger
+    const moved = row.getBoundingClientRect().top - before
+    if (moved) window.scrollBy({ top: moved, behavior: 'instant' })
+    // What opened may be below the screen's edge
+    if (openMemberId !== memberId)
+      row.scrollIntoView({
+        block: 'nearest',
+        behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+      })
   }
 
-  function commitRename(memberId: string) {
-    const trimmed = editingValue.trim()
-    if (!trimmed) {
-      setEditingMemberId(null)
-      return
-    }
+  function saveMember(member: Member) {
     setGroup((prev) => {
       if (!prev) return prev
-      return {
-        ...prev,
-        members: prev.members.map((m) => (m.id === memberId ? { ...m, name: trimmed } : m)),
-      }
+      const saved = prev.members.find((m) => m.id === member.id)
+      if (JSON.stringify(saved) === JSON.stringify(member)) return prev
+      return { ...prev, members: prev.members.map((m) => (m.id === member.id ? member : m)) }
     })
-    setEditingMemberId(null)
   }
 
   function deleteMember(memberId: string) {
@@ -172,48 +176,15 @@ export default function GroupEditScreen() {
 
   function renderMemberRow(member: Member) {
     return (
-      <li key={member.id} className="flex min-h-[60px] items-center gap-2 px-3 py-2">
-        <AvailabilityToggle
-          status={member.availability}
-          onChange={() => toggleAvailability(member.id)}
-        />
-
-        {/* Name — inline edit */}
-        {editingMemberId === member.id ? (
-          <input
-            autoFocus
-            ref={cursorAtEnd}
-            aria-label="שם החבר"
-            value={editingValue}
-            onChange={(e) => setEditingValue(e.target.value)}
-            onBlur={() => commitRename(member.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commitRename(member.id)
-              if (e.key === 'Escape') setEditingMemberId(null)
-            }}
-            className={cn(inputClass, 'min-w-0 flex-1')}
-          />
-        ) : (
-          <button
-            onClick={() => startRename(member)}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-start text-base text-fg transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <span className="truncate">{member.name}</span>
-            <Pencil aria-hidden className="h-4 w-4 shrink-0 text-fg-muted/70" />
-          </button>
-        )}
-
-        {isCommander(member) && (
-          <span className="shrink-0 text-sm text-fg-muted">{rankLabel(member)}</span>
-        )}
-
-        <IconButton
-          icon={X}
-          label="הסר חבר"
-          variant="danger"
-          onClick={() => setConfirmDeleteMember(member)}
-        />
-      </li>
+      <MemberRow
+        key={member.id}
+        member={member}
+        open={openMemberId === member.id}
+        onToggleOpen={(row) => toggleOpen(member.id, row)}
+        onToggleAvailability={() => toggleAvailability(member.id)}
+        onEdit={() => setEditedMember(member)}
+        onRemove={() => setConfirmDeleteMember(member)}
+      />
     )
   }
 
@@ -343,6 +314,14 @@ export default function GroupEditScreen() {
             )}
           </section>
         </>
+      )}
+
+      {editedMember && (
+        <MemberDetailsSheet
+          member={editedMember}
+          onSave={saveMember}
+          onClose={() => setEditedMember(null)}
+        />
       )}
 
       {/* Confirm delete member */}

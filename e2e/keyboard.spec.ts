@@ -79,6 +79,12 @@ async function review(page: Page): Promise<void> {
   await toStep4(page, { stations: ['ש.ג', 'סיור'], end: '08:00' })
 }
 
+async function openLastMember(page: Page): Promise<void> {
+  await open(page, '/group/g1/edit')
+  await button(page, 'לירון')
+  await button(page, 'עריכה')
+}
+
 /** Every control that opens the keyboard, reached and focused the way a user does. */
 const fields: Record<string, (page: Page) => Promise<Locator>> = {
   'name draw, the post': async (page) => {
@@ -166,9 +172,22 @@ const fields: Record<string, (page: Page) => Promise<Locator>> = {
     await open(page, '/group/g1/edit')
     return page.getByLabel('שם הקבוצה')
   },
-  'group, last member in place': async (page) => {
-    await open(page, '/group/g1/edit')
-    await button(page, 'לירון')
+  'member details, birth year': async (page) => {
+    await openLastMember(page)
+    return page.getByLabel('שנת לידה')
+  },
+  'member details, habit': async (page) => {
+    await openLastMember(page)
+    return page.getByLabel('הרגלים')
+  },
+  'member details, note': async (page) => {
+    await openLastMember(page)
+    await button(page, 'הוספת הערה')
+    return page.getByLabel('הערה')
+  },
+  'member details, name': async (page) => {
+    await openLastMember(page)
+    await button(page, 'שינוי שם')
     return page.getByLabel('שם החבר')
   },
   'group, new member': async (page) => {
@@ -218,7 +237,8 @@ const openedByTap = [
   'result, round name in place',
   'result, WhatsApp text',
   'new group, name',
-  'group, last member in place',
+  'member details, note',
+  'member details, name',
   'group, many members',
   'citation form, text',
   'citation form, text of an existing one',
@@ -234,7 +254,7 @@ test.describe('a tap that opens a field puts the cursor in it', () => {
   test('after the last character, where there is text already', async ({ page, user: _ }) => {
     const filled = [
       'result, WhatsApp text',
-      'group, last member in place',
+      'member details, name',
       'citation form, text of an existing one',
       'order, station duration',
     ]
@@ -315,7 +335,7 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     })
 
     test('puts the page back when it closes', async ({ page, user: _ }) => {
-      const field = await fields['group, last member in place'](page)
+      const field = await fields['review, quote author'](page)
       await field.click()
       const before = await page.evaluate(() => window.scrollY)
       await setKeyboard(page, kind, KEYBOARD)
@@ -325,7 +345,7 @@ for (const kind of ['resizes the page', 'covers the page'] as const) {
     })
 
     test('leaves the page where the user scrolled it', async ({ page, user: _ }) => {
-      const field = await fields['group, last member in place'](page)
+      const field = await fields['review, quote author'](page)
       await field.click()
       await setKeyboard(page, kind, KEYBOARD)
       await expect.poll(() => hiddenParts(field)).toEqual([])
