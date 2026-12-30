@@ -4,7 +4,7 @@ const DEVICE_ID_KEY = 'device_id'
 // SECURITY: Username must not contain ':' (the KV namespace separator) or Redis glob
 // characters that could be used to escape or enumerate other users' key namespaces.
 // Hebrew and other Unicode characters are permitted so existing users are not locked out.
-const INVALID_USERNAME_CHARS = /[:*?[\]^]/
+const INVALID_USERNAME_CHARS = /[:*?[\]^\\]/
 
 /**
  * Returns true if the username is safe to use as a KV namespace prefix.
@@ -28,7 +28,7 @@ export function setUsername(name: string): void {
   const normalized = name.trim().toLowerCase()
   // SECURITY: Enforce safe character set before persisting. Callers must handle this exception.
   if (!isValidUsername(normalized)) {
-    throw new Error('Invalid username: must be 2–64 characters and cannot contain : * ? [ ] ^')
+    throw new Error('Invalid username: must be 2–64 characters and cannot contain : * ? [ ] ^ \\')
   }
   localStorage.setItem(USERNAME_KEY, normalized)
 }

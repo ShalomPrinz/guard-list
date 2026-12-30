@@ -167,8 +167,11 @@ export async function kvSetRaw(key: string, value: unknown): Promise<void> {
   }
 }
 
-/** registered: a new name. connected: this device's already, or just moved to it. movable: may move here once. */
-export type DeviceClaim = 'registered' | 'connected' | 'movable' | 'blocked'
+/**
+ * registered: a new name. connected: this device's already, or just moved to it. movable: may move here once.
+ * refused: a name nobody can have, which the server answers with a 400.
+ */
+export type DeviceClaim = 'registered' | 'connected' | 'movable' | 'blocked' | 'refused'
 
 /** Asks for a username on this device, before it is saved; `move` takes the name's one move. */
 export async function kvDeviceClaim(
@@ -180,6 +183,7 @@ export async function kvDeviceClaim(
     const body = { action: 'deviceClaim', username, deviceId, move }
     return ((await callKv(body, KV_SCREEN_TIMEOUT_MS)) as { status: DeviceClaim }).status
   } catch (e) {
+    if (e instanceof KvHttpError && e.status === 400) return 'refused'
     throw new KvUnreachableError(String(e))
   }
 }
