@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useListGone } from '../hooks/useListGone'
 import { useSchedule } from '../hooks/useSchedules'
 import { roundEndRange, stationEnd } from '../logic/continueRound'
 import { useWizard, DEFAULT_TIME_CONFIG } from '../WizardContext'
@@ -19,6 +20,7 @@ export default function ContinueRoundScreen() {
   const { initSession } = useWizard()
 
   const schedule = useSchedule(scheduleId)
+  useListGone(schedule !== undefined)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
