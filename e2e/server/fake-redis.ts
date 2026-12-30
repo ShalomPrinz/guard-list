@@ -12,10 +12,14 @@ export function resetFakeRedis(): void {
   lists.clear()
 }
 
-// Redis glob over a key list; api/kv.ts only ever ends a pattern with `*`.
+// Redis glob over a key list: `*` matches anything and, as in Redis, `\x` matches a plain x.
 function matchKeys(pattern: string): string[] {
   const re = new RegExp(
-    '^' + pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*') + '$',
+    '^' +
+      pattern.replace(/\\(.)|[^\\]/g, (char, escaped?: string) =>
+        char === '*' ? '.*' : (escaped ?? char).replace(/[^\p{L}\p{N}]/u, '\\$&'),
+      ) +
+      '$',
   )
   return [...store.keys(), ...hashes.keys(), ...lists.keys()].filter((k) => re.test(k))
 }

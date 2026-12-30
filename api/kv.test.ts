@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.hoisted ensures kvMock is defined before the vi.mock factory executes
@@ -1200,6 +1201,80 @@ describe("collection actions", () => {
 });
 
 // ── shared groups ─────────────────────────────────────────────────────────────
+describe("usernames that would reach the app's own keys", () => {
+  useFakeRedis();
+
+  const COLLECTION = { action: "collectionSync", username: "alice" };
+
+  // The second name is a glob in which Redis reads `\l` as a plain l.
+  it.each(["col", " COL ", "co\\l"])("refuses %j, so shared citations survive it", async (name) => {
+    const { token } = (await call({ action: "collectionCreate", username: "alice" })).body;
+    const upserts = [{ id: "c1", text: "שלום", author: "אבי" }];
+    await call({ ...COLLECTION, token, upserts });
+
+    const list = await call({ action: "list", username: name, prefix: `${name.trim()}:` });
+    const clear = await call({ action: "clearUserData", username: name });
+
+    const { body } = await call({ ...COLLECTION, token });
+    expect(body.citations).toHaveLength(1);
+    expect([list.status, clear.status]).toEqual([400, 400]);
+  });
+
+  it("keeps every other name's registration when someone asks to be called device", async () => {
+    await call({ action: "deviceClaim", username: "alice", deviceId: "d1" });
+    const key = "device:alice";
+
+    const read = await call({ action: "get", username: "device", key });
+    const write = await call({ action: "set", username: "device", key, value: "thief" });
+    await call({ action: "clearUserData", username: "device" });
+
+    expect([read.status, write.status]).toEqual([400, 400]);
+    expect((await call({ action: "rawGet", key })).body.value).toBe("d1");
+  });
+
+  // Every key literal in the source, so a new kind of key can't be added without reserving its name.
+  const source = readFileSync("api/kv.ts", "utf8");
+  const INSIDE_OTHER_KEYS = ["share", "phone"]; // `{username}:share:…` and a shared group's hash fields
+  const literals = [...source.matchAll(/["'`](\w+):[\w$]|prefix: "(\w+)/g)].map(
+    (m) => m[1] ?? m[2],
+  );
+  const owned = [...new Set(literals)].filter((name) => !INSIDE_OTHER_KEYS.includes(name));
+
+  it("finds the app's own keys in the source", () => {
+    expect(owned.sort()).toEqual([
+      "col",
+      "device",
+      "deviceMove",
+      "group",
+      "ratelimit",
+      "sharedGroup",
+      "sharedGroupInvite",
+    ]);
+  });
+
+  it.each(owned)("reserves %s in every action that takes a username", async (name) => {
+    const refused = [
+      { action: "deviceClaim", username: name, deviceId: "d1" },
+      { action: "clearUserData", username: name },
+      { action: "sharedGroupCreate", username: name },
+      { action: "guestSubmit", targetUsername: name, text: "שלום", author: "אבי" },
+      { action: "crossSet", username: "alice", targetUsername: name, key: "share:groupInvitation" },
+      { action: "crossRead", username: "alice", partnerUsername: name },
+      { action: "invitationCancel", username: "alice", targetUsername: name },
+    ];
+    for (const body of refused) {
+      const reply = await call(body);
+      expect(reply.status).toBe(400);
+      expect(reply.body.error).toMatch(/^Invalid (target|partner)?username$/i);
+    }
+  });
+
+  it("still takes a name that only starts like a reserved one", async () => {
+    const claim = { action: "deviceClaim", username: "colin", deviceId: "d1" };
+    expect((await call(claim)).body.status).toBe("registered");
+  });
+});
+
 describe("shared group actions", () => {
   useFakeRedis();
 
