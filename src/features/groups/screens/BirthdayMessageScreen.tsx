@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Plus, RotateCcw } from 'lucide-react'
 import type { Group, Member } from '../../../shared/types'
 import MessageLineRow from '../components/MessageLineRow'
 import { useBirthdayMessage } from '../hooks/useBirthdayMessage'
 import { useGroup } from '../hooks/useGroups'
 import { messageTitle } from '../logic/birthdayMessage'
+import { memberPath } from '../logic/birthdays'
 import { useLeavingItems } from '../../../shared/hooks/useLeavingItems'
 import Button from '../../../shared/ui/Button'
 import { List } from '../../../shared/ui/ListRow'
@@ -19,6 +20,7 @@ import ShareBar from '../../../shared/ui/ShareBar'
 export default function BirthdayMessageScreen() {
   const { groupId, memberId } = useParams<{ groupId: string; memberId: string }>()
   const navigate = useNavigate()
+  const openedInApp = useLocation().key !== 'default'
   const group = useGroup(groupId)
   const member = group?.members.find((m) => m.id === memberId)
 
@@ -27,9 +29,10 @@ export default function BirthdayMessageScreen() {
   }, [])
 
   if (!group || !member) return <NotFound message="החבר לא נמצא." onHome={() => navigate('/')} />
-  return (
-    <Message group={group} member={member} onBack={() => navigate(`/group/${group.id}/edit`)} />
-  )
+
+  // Back to the home page, the calendar or the group, wherever it was opened from
+  const back = () => (openedInApp ? navigate(-1) : navigate(memberPath(group.id, member.id)))
+  return <Message group={group} member={member} onBack={back} />
 }
 
 interface Props {

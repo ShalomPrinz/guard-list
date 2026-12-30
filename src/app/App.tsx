@@ -27,6 +27,7 @@ import JoinCollectionScreen from '../features/citations/screens/JoinCollectionSc
 import { useCollectionAutoSync } from '../features/citations/hooks/useSharedCollection'
 import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
+import BirthdaysScreen from '../features/groups/screens/BirthdaysScreen'
 import NameDrawScreen from '../features/short-list/screens/NameDrawScreen'
 import ShortListStep2 from '../features/short-list/screens/ShortListStep2'
 import FallbackScreen from './FallbackScreen'
@@ -71,6 +72,7 @@ function AuthenticatedApp() {
               <Route path="/" element={<HomeScreen />} />
               <Route path="/group/:groupId/edit" element={<GroupEditScreen />} />
               <Route path="/group/:groupId/commanders" element={<CommandersSelectScreen />} />
+              <Route path="/group/:groupId/birthdays" element={<BirthdaysScreen />} />
               <Route path="/group/:groupId/message/:memberId" element={<BirthdayMessageScreen />} />
               <Route path="/schedule/new/step1" element={<Step1_Stations />} />
               <Route path="/schedule/new/step2" element={<Step2_Time />} />

@@ -49,9 +49,23 @@ test('a ready message with the age and two habits, sent as it shows, without the
   const text = await sent(page)
   expect(text).toBe(`${shown[0]}\n\n${shown[1]}\n${shown[2]}\n\n${shown[3]}`)
   expect(text).not.toContain(details.note)
+})
 
+test('going back finds the row it was opened from, open and in view', async ({ page }) => {
+  const others = Array.from({ length: 20 }, (_, i) => `חבר ${i + 1}`)
+  await seed(page, { groups: [group('מחלקה 1', [...others, member('נועה', { details })], 'g1')] })
+  const row = page.getByRole('button', { name: 'נועה', expanded: true })
+  await openMessage(page, 'נועה')
   await button(page, 'חזרה').click()
-  await expect(page).toHaveURL(/\/group\/g1\/edit$/)
+  await expect(row).toBeInViewport()
+  await expect(button(page, 'הודעה')).toBeInViewport()
+
+  // Opened by its address alone, there is nowhere else to go back to
+  await page.goto('about:blank')
+  const { id } = member('נועה')
+  await page.goto(`/group/g1/message/${id}`)
+  await button(page, 'חזרה').click()
+  await expect(page.getByRole('heading', { name: 'עריכת קבוצה' })).toBeVisible()
 })
 
 test('switching, editing, adding and taking out are sent, and kept until taken back', async ({

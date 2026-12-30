@@ -32,7 +32,7 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Member details
 
-A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or anything shared; keep it so. The one exception is the [birthday message](SCREENS.md#groups), which mentions the habits and the age, never the note.
+A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or anything shared; keep it so. The one exception is the [birthday message](SCREENS.md#birthdays), which mentions the habits and the age, never the note.
 
 ## Birthday messages
 

@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { flushSync } from 'react-dom'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { getGroupById, upsertGroup } from '../storage/groups'
+import { birthdayPath, memberPath } from '../logic/birthdays'
 import { parseNames } from '../logic/parseNames'
 import { isCommander, isWarrior } from '../logic/roles'
 import type { Group, Member } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
 import MemberDetailsSheet from '../components/MemberDetailsSheet'
 import MemberRow from '../components/MemberRow'
-import { Check, Crown, Plus, UserPlus } from 'lucide-react'
+import { Cake, Check, Crown, Plus, UserPlus } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
 import { List } from '../../../shared/ui/ListRow'
@@ -31,6 +32,7 @@ function bulkNote(added: number, skipped: number) {
 export default function GroupEditScreen() {
   const { groupId } = useParams<{ groupId: string }>()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
 
   const [group, setGroup] = useState<Group | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -38,13 +40,14 @@ export default function GroupEditScreen() {
   const [addNote, setAddNote] = useState<{ text: string; skipped: boolean } | null>(null)
   const [bulkText, setBulkText] = useState('')
   const [showBulk, setShowBulk] = useState(false)
-  const [openMemberId, setOpenMemberId] = useState<string | null>(null)
+  const [openMemberId, setOpenMemberId] = useState(() => params.get('member'))
   const [editedMember, setEditedMember] = useState<Member | null>(null)
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<Member | null>(null)
   const [savedFlash, setSavedFlash] = useState(false)
   const addInputRef = useRef<HTMLInputElement>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isFirstMount = useRef(true)
+  const membersRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!groupId) {
@@ -58,6 +61,14 @@ export default function GroupEditScreen() {
     }
     setGroup(found)
   }, [groupId])
+
+  // The person whose message was open may be far down the list
+  const loaded = group !== null
+  useEffect(() => {
+    if (!loaded) return
+    const openRow = membersRef.current?.querySelector('[aria-expanded="true"]')?.closest('li')
+    openRow?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [loaded])
 
   // Autosave on every group state change (skip the initial load)
   const showSaved = useCallback(() => {
@@ -174,6 +185,12 @@ export default function GroupEditScreen() {
   const commanders = group.members.filter(isCommander)
   const warriors = group.members.filter(isWarrior)
 
+  function openMessage(memberId: string) {
+    // So that coming back finds this row open
+    navigate(memberPath(group!.id, memberId), { replace: true })
+    navigate(birthdayPath(group!.id, memberId))
+  }
+
   function renderMemberRow(member: Member) {
     return (
       <MemberRow
@@ -183,7 +200,7 @@ export default function GroupEditScreen() {
         onToggleOpen={(row) => toggleOpen(member.id, row)}
         onToggleAvailability={() => toggleAvailability(member.id)}
         onEdit={() => setEditedMember(member)}
-        onMessage={() => navigate(`/group/${group!.id}/message/${member.id}`)}
+        onMessage={() => openMessage(member.id)}
         onRemove={() => setConfirmDeleteMember(member)}
       />
     )
@@ -218,9 +235,21 @@ export default function GroupEditScreen() {
         className="mb-6"
       />
 
-      <h2 className="mb-3 text-base font-semibold text-fg">
-        חברים — {baseCount} בסיס / {homeCount} בית
-      </h2>
+      <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-fg">
+          חברים — {baseCount} בסיס / {homeCount} בית
+        </h2>
+        {group.members.length > 0 && (
+          <Button
+            variant="ghost"
+            icon={Cake}
+            onClick={() => navigate(`/group/${group.id}/birthdays`)}
+            className="-me-2 shrink-0 !text-accent-text"
+          >
+            ימי הולדת
+          </Button>
+        )}
+      </div>
 
       {/* Add member */}
       <div className="flex gap-2">
@@ -288,7 +317,7 @@ export default function GroupEditScreen() {
           אין עדיין חברים בקבוצה. הוסף שמות בשדה למעלה.
         </p>
       ) : (
-        <>
+        <div ref={membersRef}>
           <section className="mb-6">
             <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-fg-muted">מפקדים</h3>
@@ -314,7 +343,7 @@ export default function GroupEditScreen() {
               <List>{warriors.map((member) => renderMemberRow(member))}</List>
             )}
           </section>
-        </>
+        </div>
       )}
 
       {editedMember && (
