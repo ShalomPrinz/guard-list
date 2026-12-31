@@ -58,6 +58,16 @@ export interface BirthdayMessage {
   removed?: (string | number)[] // habits and general wordings taken out, offered again last
 }
 
+// ─── Birthday notifications ───────────────────────────────────────────────────
+
+/** This phone's birthday notifications. Absent when off, unless the server may still hold the phone. */
+export interface BirthdayPush {
+  on: boolean // false: switched off, and the server hasn't confirmed forgetting `endpoint` yet
+  endpoint: string // of the subscription the server was sent
+  sent?: string // the birthdays it was sent, as JSON
+  sentAt?: number
+}
+
 // ─── Station Config ───────────────────────────────────────────────────────────
 
 export interface StationConfig {

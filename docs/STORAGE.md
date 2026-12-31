@@ -1,6 +1,6 @@
 # Storage
 
-localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device`, `sharing` and `sharedGroup` own every key and action name; storage modules, hooks and app files call those), is a silent backup and the channel for sharing citations and [groups](SHARED-GROUPS.md).
+localStorage is the source of truth. Upstash Redis, reached only through `src/services/cloudStorage.ts` → `/api/kv`, which only other files in `src/services/` import (`backup`, `device`, `sharing`, `sharedGroup` and `birthdayPush` own every key and action name; storage modules, hooks and app files call those), is a silent backup and the channel for sharing citations and [groups](SHARED-GROUPS.md).
 
 ## Rules
 
@@ -13,7 +13,7 @@ localStorage is the source of truth. Upstash Redis, reached only through `src/se
 
 ## localStorage keys
 
-`username`, `device_id`, `theme`, `groups`, `birthdayMessages` ([phone only](#birthday-messages)), `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), `share:phoneKey`, `share:groups` ([shared groups](SHARED-GROUPS.md#on-the-phone), never backed up), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
+`username`, `device_id`, `theme`, `groups`, `birthdayMessages` ([phone only](#birthday-messages)), `birthdayPush` (this phone's [notifications](ARCHITECTURE.md#birthday-notifications): whether on, the endpoint and the birthdays last sent; never backed up), `stations_config`, `schedules`, `citations`, `statistics`, `citationAuthorLinks`, `share:group` (an old group until it moves), `share:collection`, `share:collectionCitations`, `share:collectionDeletes` ([never backed up](CITATIONS.md#shared-collection)), `share:phoneKey`, `share:groups` ([shared groups](SHARED-GROUPS.md#on-the-phone), never backed up), and the flags `synced`, `noBackup`, `deviceKeyHealed`, `statisticsResetPending`.
 
 Wizard sessions, the short-list session and unite text are memory only.
 
@@ -34,7 +34,7 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Member details
 
-A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or shared citations; keep it so. Only a [shared group](SHARED-GROUPS.md) carries them, to the people in it. The one exception is the [birthday message](SCREENS.md#birthdays), which mentions the habits and the age, never the note.
+A member's birthday, habits and note are `Member.details` inside its group, so the group's backup and restore carry them and removing the member removes them. Keeping them in the backup is a product decision, made knowing that the server [can't tell who calls with a username](API.md). They are absent when nothing is filled in, and a birthday may have no year. Lists, statistics and citations copy only a member's name, so the details never reach a list's text or shared citations; keep it so. Only a [shared group](SHARED-GROUPS.md) carries them, to the people in it, and the notifications send the server the day alone. The one exception is the [birthday message](SCREENS.md#birthdays), which mentions the habits and the age, never the note.
 
 ## Birthday messages
 
@@ -87,4 +87,4 @@ The Header's backup menu offers sync, upload, removal and re-enabling. Each acti
 
 ## Backup removal
 
-The Header's backup menu can remove the backup: `removeAllBackup()` (if the server didn't clear it, the menu reports a failure and changes nothing on the device), then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. Re-enabling re-reads the suspension from KV and refuses while it holds; once allowed, it clears `noBackup` and then uploads the device data with `pushLocalToCloud()`.
+The Header's backup menu can remove the backup: `removeAllBackup()` (if the server didn't clear it, the menu reports a failure and changes nothing on the device), then `suspendBackupUntil(now + 24h)`, then `localStorage.noBackup = '1'`. Any KV write in this flow must run before `noBackup` is set, because `kvSet` and `kvList` stop once it is. It leaves the [birthday notifications](ARCHITECTURE.md#birthday-notifications) on, with their names and dates on the server, and the question says so. Re-enabling re-reads the suspension from KV and refuses while it holds; once allowed, it clears `noBackup` and then uploads the device data with `pushLocalToCloud()`.

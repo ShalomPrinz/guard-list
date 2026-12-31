@@ -11,9 +11,10 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 | `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
 | `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
 | `src/features/shared-group/`             | Sharing a group and keeping it the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                               |
+| `src/features/birthday-push/`            | The switch of the [birthday notifications](#birthday-notifications) and keeping the server's list current                                                                   |
 | `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
 | `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
-| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`), startup sync, username, theme                             |
+| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`, `birthdayPush`), startup sync, username, theme             |
 | `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                           |
 | `api/birthday-push.ts`                   | The scheduled function that sends [birthday notifications](API.md#birthday-notifications)                                                                                   |
 | `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
@@ -59,12 +60,26 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 The browser installs the site as an app from `public/manifest.webmanifest`: it opens at `/` with no browser bars (`display: standalone`), under its own icon.
 
-- There is no service worker: browsers install from their menu without one, and with none every start loads the current release. The app therefore needs a connection to open.
+- No service worker answers for the network: browsers install from their menu without one, and this way every start loads the current release. The app therefore needs a connection to open. The one worker, `public/push-worker.js`, only shows [birthday notifications](#birthday-notifications); it has no `fetch` handler and no cache, and never gets one.
 - `id` is what a phone knows an installed app by, so it never changes.
 - Icons are the black figure of `app-icon.png` on white: `guard-192`/`guard-512` with rounded corners and a thin grey edge, so they show on a white page, `guard-maskable-512` full-bleed with the figure inside the central 80% that Android may crop to, `apple-touch-icon` full-bleed for iPhone. A changed picture gets a new file name in the manifest: Chrome compares the `icons` field, not the files, to offer installed apps the update. An iPhone keeps the icon it was added with.
 - The manifest's colors are white. Android paints its opening screen and the strip behind the phone's own bottom bar with them until the page shows.
 - `theme-color` paints the status bar in the header's color: `index.html` sets it before the first paint and `showTheme()` on a toggle.
 - On Android the installed app shares Chrome's storage. On iPhone it has its own, which starts empty; the username [comes over from Safari](STORAGE.md#app-added-from-safari).
+
+## Birthday notifications
+
+A phone that switches them on gets one notification on the morning of its birthdays, also with the app closed. The server's side, the text included, is in [API](API.md#birthday-notifications); the switch is in [SCREENS](SCREENS.md#birthdays).
+
+- **The switch belongs to the phone**, not to the username or the backup: changing the username or removing the backup leaves it on. It covers every group on the phone, shared ones included. The worker is registered only when it goes on.
+- **`pushSync.ts` runs one operation at a time.** `watchBirthdays` asks it for a sync when the app opens or comes back, when the connection returns, and 2 seconds after a change in the groups. A sync sends the birthdays only when they differ from the last ones sent, or a week has passed: the server drops a phone whose subscription ended, and nothing else tells the app.
+- **Only the name and the day are sent**, never the year, the habits or the note.
+- **A lost answer:** `birthdayPush` is saved as off, with the subscription's endpoint, before the phone is first sent. So a phone that the server may hold while the switch shows off is always removed later.
+- **Off:** the subscription ends on the phone at once, with or without a connection, and the server is told now or at a later sync. A permission taken away in the phone's settings counts as switching off.
+- **The permission is asked for inside the tap**, as browsers refuse otherwise.
+- **A tap on the notification** opens the ready message, or home for several people. The worker focuses an open window and sends it the path (`OpenTappedBirthday`), as `navigate()` would reload the page and lose a list being made. When something unsaved may be lost (`mayLoseWork()`), the app asks first. A guest's page is never taken over.
+- On some iPhones a tap only brings the app forward, without telling the worker ([WebKit 268797](https://bugs.webkit.org/show_bug.cgi?id=268797)). Home's birthday row is the way to the message then.
+- `notification-badge.png` is the white figure on nothing that Android puts in its status bar, where a filled picture would show as a square.
 
 ## Wizard state
 

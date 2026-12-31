@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWizard } from '../features/schedule/WizardContext'
 import { useShortListWizard } from '../features/short-list/ShortListWizardContext'
+import { getBirthdayPush } from '../features/birthday-push/storage/birthdayPush'
 import { getUsername } from '../services/userStorage'
 import { saveTheme, showTheme } from '../services/theme'
 import {
@@ -290,7 +291,12 @@ export default function Header() {
 
       {showRemoveConfirm && (
         <ConfirmDialog
-          message="למחוק את כל הנתונים מהענן? הנתונים יישארו במכשיר זה בלבד, והגיבוי יהיה מושהה למשך 24 שעות."
+          message={
+            'למחוק את כל הנתונים מהענן? הנתונים יישארו במכשיר זה בלבד, והגיבוי יהיה מושהה למשך 24 שעות.' +
+            (getBirthdayPush()?.on
+              ? ' ההתראות על ימי הולדת יישארו פעילות, עם השמות והתאריכים שלהן בשרת.'
+              : '')
+          }
           onConfirm={handleRemoveBackup}
           onCancel={() => setShowRemoveConfirm(false)}
         />

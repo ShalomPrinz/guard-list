@@ -9,6 +9,7 @@ import NotFound from '../../../shared/ui/NotFound'
 import PageHeader from '../../../shared/ui/PageHeader'
 import Screen from '../../../shared/ui/Screen'
 import { flash } from '../../../shared/ui/motion'
+import BirthdayPushCard from '../../birthday-push/components/BirthdayPushCard'
 import BirthdayMonth from '../components/BirthdayMonth'
 import BirthdayRow from '../components/BirthdayRow'
 import { useGroup } from '../hooks/useGroups'
@@ -99,6 +100,7 @@ export default function BirthdaysScreen() {
           )}
         </>
       )}
+      <BirthdayPushCard />
     </Screen>
   )
 }

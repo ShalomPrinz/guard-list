@@ -13,10 +13,10 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection*, kvSharedGroup and kvDelAll,
- * whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection*, kvSharedGroup, kvBirthdayPush
+ * and kvDelAll, whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
- * If no username is set, all helpers bail out silently without calling KV.
+ * If no username is set, all helpers but kvBirthdayPush bail out silently without calling KV.
  */
 
 import type { GuestCitationSubmission, SharedCitation } from '../shared/types'
@@ -439,6 +439,21 @@ export async function kvSharedGroup<T>(
     return (await callKv({ action, username, ...body }, KV_SCREEN_TIMEOUT_MS, { keepalive })) as T
   } catch (e) {
     if (e instanceof KvHttpError && e.status === 403 && e.reason === 'Not a member') return null
+    throw new KvUnreachableError(String(e))
+  }
+}
+
+// Birthday notifications
+
+/** One `birthdayPush*` action. It names no username: the server knows a phone by its push subscription. */
+export async function kvBirthdayPush<T>(
+  action: string,
+  body: Record<string, unknown> = {},
+  keepalive = false,
+): Promise<T> {
+  try {
+    return (await callKv({ action, ...body }, KV_SCREEN_TIMEOUT_MS, { keepalive })) as T
+  } catch (e) {
     throw new KvUnreachableError(String(e))
   }
 }

@@ -8,6 +8,7 @@ import { getUsername } from '../services/userStorage'
 import { isPhoneBrowser, offerIdentity } from '../services/installHandoff'
 import UsernameGate from './UsernameGate'
 import WizardsFollowGroup from './WizardsFollowGroup'
+import OpenTappedBirthday from './OpenTappedBirthday'
 import Layout from './Layout'
 import HomeScreen from './HomeScreen'
 import GroupEditScreen from '../features/groups/screens/GroupEditScreen'
@@ -31,6 +32,7 @@ import JoinGroupScreen from '../features/shared-group/screens/JoinGroupScreen'
 import { parseShares, SHARES_KEY } from '../features/shared-group/storage/shares'
 import { useStoredValue } from '../shared/store/useStoredValue'
 import { useSharedGroupSync } from '../features/shared-group/hooks/useSharedGroup'
+import { useBirthdayPushSync } from '../features/birthday-push/hooks/useBirthdayPush'
 import { removeOldSharingKeys } from '../features/citations/storage/citationShare'
 import CommandersSelectScreen from '../features/groups/screens/CommandersSelectScreen'
 import BirthdaysScreen from '../features/groups/screens/BirthdaysScreen'
@@ -49,6 +51,7 @@ const idsOfShares = (raw: string | null) =>
 function BackgroundSync() {
   useCollectionAutoSync()
   useSharedGroupSync()
+  useBirthdayPushSync()
   // Again on entering a shared group, or an app added right after it would come without it
   const sharedIds = useStoredValue(SHARES_KEY, idsOfShares)
   useEffect(offerIdentity, [sharedIds])
@@ -127,6 +130,7 @@ function AuthenticatedApp() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
+          <OpenTappedBirthday />
         </ShortListWizardProvider>
       </WizardProvider>
     </>
