@@ -15,6 +15,7 @@ Code is grouped by feature. A feature folder holds its `screens/`, `components/`
 | `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
 | `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`), startup sync, username, theme                             |
 | `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                           |
+| `api/birthday-push.ts`                   | The scheduled function that sends [birthday notifications](API.md#birthday-notifications)                                                                                   |
 | `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
 
 `logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests.

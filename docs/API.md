@@ -1,6 +1,8 @@
-# KV API
+# Server
 
-`api/kv.ts` is one Vercel Edge Function at `POST /api/kv` in front of Upstash Redis (`UPSTASH_KV_GUARD_APP_KV_REST_API_URL`, `UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN`: the prefix Vercel gives the connected store). The client is `src/services/cloudStorage.ts`. Locally, `npm run dev:api` serves it on :3001 from `.env.local` and Vite proxies `/api/kv` there; `vercel.json` rewrites every other path to `index.html`.
+Two Vercel Functions in front of one Upstash Redis: `api/kv.ts`, which the app calls, and `api/birthday-push.ts`, the [daily run](#birthday-notifications) nobody can call.
+
+`api/kv.ts` is an Edge Function at `POST /api/kv` in front of Upstash Redis (`UPSTASH_KV_GUARD_APP_KV_REST_API_URL`, `UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN`: the prefix Vercel gives the connected store). The client is `src/services/cloudStorage.ts`. Locally, `npm run dev:api` serves it on :3001 from `.env.local` and Vite proxies `/api/kv` there; `vercel.json` rewrites every other path to `index.html`.
 
 ## Request checks, in order
 
@@ -8,7 +10,7 @@
 2. `guestSubmit` is handled here, before the origin check, because guests arrive from shared links; it has its own limit of 20/min per IP. Any future public action follows the same pattern.
 3. Origin must be in the set built from `ALLOWED_ORIGIN`, `https://$VERCEL_URL` and `https://$VERCEL_PROJECT_PRODUCTION_URL` (403); an empty set (local dev) allows all. Keep it a set — the stable alias and the deployment URL both serve the app.
 4. 60 requests/min per IP (429). The `sharedGroup*` actions branch off before it with [limits of their own](#shared-groups).
-5. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
+5. The [`birthdayPush*`](#birthday-notifications) actions take no username. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
 6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars (`\` is one), lowercased, and not a [reserved name](#reserved-names) (400). Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
 7. Errors return a generic 500 without Upstash details.
 
@@ -30,13 +32,14 @@
 | `invitationDecline`                                         | Deletes the caller's own `share:groupInvitation`; idempotent                                                                                                                                                                                |
 | `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix                                                                                                                                                                       |
 | `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
+| `birthdayPush*` (3 actions)                                 | A phone's birthday notifications, below                                                                                                                                                                                                     |
 | `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                          |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
 
 ## Reserved names
 
-A user's keys start with their username, so nobody can be called what the server's own keys start with, such as `col` or `device`: removing that user's backup would delete everyone's data under it. `RESERVED_USERNAMES` in `api/kv.ts` holds the names, refused in any letter case and wherever an action takes a username, a target's included. A test in `api/kv.test.ts` reads the source for keys and fails on one whose first part isn't reserved, so a new kind of key adds its name there.
+A user's keys start with their username, so nobody can be called what the server's own keys start with, such as `col` or `device`: removing that user's backup would delete everyone's data under it. `RESERVED_USERNAMES` in `api/kv.ts` holds the names, refused in any letter case and wherever an action takes a username, a target's included. A test in `api/kv.test.ts` reads the sources in `api/` for keys and fails on one whose first part isn't reserved, so a new kind of key adds its name there.
 
 ## Device claim
 
@@ -78,6 +81,26 @@ A malformed field answers 400, a limit 429, a failure 500; none of them changes 
 - **A deletion is final.** It is a mark that is only ever added, so no edit brings the item back, whatever its time; a new item needs a new id.
 - **Keys:** `sharedGroup:{shareId}:head` (hash: the revision, the open invite, a field per phone), `:items` (hash), `:log` (list of the changed keys; its length is the revision, so `since` is a position in it), and `sharedGroupInvite:{hash}` with its `:usedBy`. A change writes the first three in one `MULTI`, so a reader never sees a revision without its items. The capital letter keeps them all out of every lowercased user namespace.
 - **Cost:** a sync that finds nothing new is one Redis command, since phones ask every few seconds. Without changes it is limited in memory (120/min per IP in each instance), as the Redis limiter alone costs 4 commands; every other call has a Redis limit of 60/min per IP, apart from the backup's.
+
+## Birthday notifications
+
+A phone that wants them registers its push subscription together with every birthday it holds, so the daily run reads nothing else: some phones have no backup, and a [shared group](SHARED-GROUPS.md#backup) is in none. A phone is known by its subscription's `endpoint`, a secret address its browser got from the push service. Nobody else knows it, so a username opens, changes or removes nothing here.
+
+| Action                                       | Does                                                                                                                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `birthdayPushKey {}`                         | Answers `{publicKey}`, the `applicationServerKey` to subscribe with                                                                                                                                                                         |
+| `birthdayPushSave {subscription, birthdays}` | Registers the phone, or replaces all it sent before. `subscription` is the browser's `PushSubscription.toJSON()`; `birthdays` are up to 300 `{groupId, memberId, name, day, month}`, names cut to 60 characters. Any other field is dropped |
+| `birthdayPushRemove {endpoint}`              | Deletes the phone's subscription and birthdays; idempotent                                                                                                                                                                                  |
+
+A malformed field answers 400 and changes nothing.
+
+- **The endpoint** must be https on a browser's own push service (`isPushEndpoint()`), or the server could be made to call any address.
+- **The key pair** is made on the first ask, claimed with `SET NX` and kept in Redis, so it needs no setup. Every subscription is tied to it: losing it ends them all.
+- **The run:** `vercel.json` schedules `api/birthday-push.ts` at 08:00 and 09:00 Israel time, summer time included, and Vercel's Hobby plan starts each within 15 minutes of its hour. Vercel never repeats a failed run, so the second one is the retry; it sends only what the first didn't. The schedule's trigger leaves the function without a URL, so only Vercel's scheduler reaches it. It runs on Node, which `web-push` (the encryption and the signature) needs.
+- **One notification a day per phone.** The phone is marked as notified before the send, with `HSETNX`. A push service's refusal takes the mark off, for the second run; no answer doesn't, as the notification may have arrived. A 404 or 410 means the subscription ended, and deletes the phone.
+- **The notification** is JSON, `{title, body, url}`, its text written here so that a phone running an older service worker still shows today's wording. For one person `url` is their ready message, for several it is home, which lists them. It is dropped by the push service when the day ends. Someone in two of the phone's groups, by name, counts once, and 29 February is kept on the 28th in a common year, as on [the screens](SCREENS.md#birthdays).
+- **Keys:** `birthdayPush:phones` (hash: the endpoint's SHA-256 → subscription and birthdays), `birthdayPush:keyPair`, and `birthdayPush:sent:{date}` (hash of the marks, holding only those hashes, gone after two days).
+- **Cost:** one Redis command on a run with no birthday; otherwise 3, one per phone notified, and up to 2 when some are refused or gone.
 
 ## Redis rules
 

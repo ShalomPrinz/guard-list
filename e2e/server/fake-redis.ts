@@ -110,6 +110,11 @@ export class Redis {
     return (lists.get(key) ?? []).slice(start, end === -1 ? undefined : end + 1)
   }
 
+  // Kept for good: no test waits for a key to expire.
+  async expire(key: string, _seconds: number): Promise<0 | 1> {
+    return matchKeys(key).length > 0 ? 1 : 0
+  }
+
   // Nothing gets in between its calls, as every method but hsetnx does its work synchronously.
   multi() {
     return this.pipeline((queued) => Promise.all(queued.map((run) => run())))
