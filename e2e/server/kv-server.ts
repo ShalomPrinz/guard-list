@@ -20,7 +20,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
-// `/__store?key=` lets a spec read or seed one Redis key directly (GET reads, PUT writes the JSON
+// `/__store?key=` lets a spec read or seed one Redis key directly (GET reads, a hash too, PUT writes the JSON
 // body); every other path goes to the handler.
 const server = createServer(async (req, res) => {
   try {
@@ -30,7 +30,8 @@ const server = createServer(async (req, res) => {
       const key = url.searchParams.get('key') ?? ''
       if (req.method === 'PUT') await redis.set(key, JSON.parse(body.toString()))
       res.setHeader('content-type', 'application/json')
-      res.end(JSON.stringify({ value: await redis.get(key) }))
+      const value = (await redis.get(key)) ?? (await redis.hgetall(key))
+      res.end(JSON.stringify({ value }))
       return
     }
     const headers = new Headers()
