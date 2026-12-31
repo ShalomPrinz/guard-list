@@ -1,0 +1,2 @@
+# A test beside a function would be served as a function of its own
+api/*.test.ts

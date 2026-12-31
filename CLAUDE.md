@@ -6,7 +6,7 @@ Top-level guidance for Claude Code in this repo. Topic docs live in [`docs/`](do
 
 A mobile-first Hebrew (RTL) web app for building guard-duty rotations. The output is a WhatsApp-ready text of the schedule; there is no live dashboard. React 18 + TypeScript + Vite SPA, Tailwind (dark mode by `class`), React Router 6, `@dnd-kit` for drag and drop, `react-toastify` for notifications.
 
-localStorage is the source of truth. The only server code is one Vercel Edge Function, [`api/kv.ts`](api/kv.ts), which proxies a silent Upstash Redis backup and the citation-sharing actions. Deployed on Vercel (project `guard-list-vercel`) after CI passes on `main`.
+localStorage is the source of truth. The server code is two Vercel Functions: [`api/kv.ts`](api/kv.ts), which proxies a silent Upstash Redis backup and the sharing actions, and [`api/birthday-push.ts`](api/birthday-push.ts), which sends the birthday notifications every morning. Deployed on Vercel (project `guard-list-vercel`) after CI passes on `main`.
 
 ## Docs
 
@@ -19,7 +19,7 @@ localStorage is the source of truth. The only server code is one Vercel Edge Fun
 | [STORAGE](docs/STORAGE.md)               | localStorage keys, KV backup, startup sync, backup removal         |
 | [SHARED-GROUPS](docs/SHARED-GROUPS.md)   | A group shared by several phones: items, sync, hours, backup       |
 | [CITATIONS](docs/CITATIONS.md)           | Citations, sharing groups, guest submissions                       |
-| [API](docs/API.md)                       | The `/api/kv` actions, security checks and Redis rules             |
+| [API](docs/API.md)                       | The `/api/kv` actions, the daily birthday run, security and Redis  |
 | [TESTING](docs/TESTING.md)               | Test layout, mocks, coverage, CI                                   |
 | [CLOUD](docs/CLOUD.md)                   | Overrides for cloud sessions, pushing included                     |
 | [.claude/hooks](.claude/hooks/CLAUDE.md) | The format, lint, typecheck and git hooks                          |

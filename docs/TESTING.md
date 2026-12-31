@@ -8,6 +8,7 @@ Vitest + jsdom + Testing Library; config in `vite.config.ts`, setup in `src/test
 | --------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `src/**/*.test.ts`          | Unit tests of logic, storage, services and hooks, next to the code                                   |
 | `api/kv.test.ts`            | The Edge Function, with Redis mocked                                                                 |
+| `api/birthday-push.test.ts` | The daily birthday run on the fake Redis; it decrypts and verifies what a phone would get            |
 | `tests/features/<feature>/` | Screen and flow tests of one feature, mirroring `src/features/` (the wizard lives under `schedule/`) |
 | `tests/app/`                | The app shell: home screen, header, layout, gates and error screens                                  |
 | `tests/services/`           | Services seen through the screens (cloud backup modal and suspension)                                |

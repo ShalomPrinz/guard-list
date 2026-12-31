@@ -1233,7 +1233,9 @@ describe("usernames that would reach the app's own keys", () => {
   });
 
   // Every key literal in the source, so a new kind of key can't be added without reserving its name.
-  const source = readFileSync("api/kv.ts", "utf8");
+  const source = ["api/kv.ts", "api/_birthdayPush.ts", "api/birthday-push.ts"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
   const INSIDE_OTHER_KEYS = ["share", "phone"]; // `{username}:share:…` and a shared group's hash fields
   const literals = [...source.matchAll(/["'`](\w+):[\w$]|prefix: "(\w+)/g)].map(
     (m) => m[1] ?? m[2],
@@ -1242,6 +1244,7 @@ describe("usernames that would reach the app's own keys", () => {
 
   it("finds the app's own keys in the source", () => {
     expect(owned.sort()).toEqual([
+      "birthdayPush",
       "col",
       "device",
       "deviceMove",
@@ -1713,5 +1716,118 @@ describe("shared group actions", () => {
     it("refuses an action it doesn't know", async () => {
       expect((await call({ action: "sharedGroupNope", username: "alice" })).status).toBe(400);
     });
+  });
+});
+
+describe("birthday notification actions", () => {
+  useFakeRedis();
+
+  const PHONE = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/phone-a",
+    keys: {
+      // The receiver's key of RFC 8291's example
+      p256dh:
+        "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+      auth: "BTBZMqHH6r4Tts7J_aSIgg",
+    },
+  };
+  const DANA = { groupId: "g1", memberId: "m1", name: "דנה", day: 29, month: 2 };
+  const save = (extra: Record<string, unknown> = {}) =>
+    call({ action: "birthdayPushSave", subscription: PHONE, birthdays: [DANA], ...extra });
+  const savedPhones = async () =>
+    Object.values((await fake.hgetall<Record<string, unknown>>("birthdayPush:phones")) ?? {});
+
+  it("makes the key pair once and answers only its public half", async () => {
+    const first = await call({ action: "birthdayPushKey" });
+    const second = await call({ action: "birthdayPushKey" });
+
+    const publicKey = first.body.publicKey as string;
+    expect(Buffer.from(publicKey, "base64url")).toHaveLength(65);
+    expect(first.body).toEqual({ publicKey });
+    expect(second.body).toEqual(first.body);
+    const stored = await fake.get<{ privateKey: string }>("birthdayPush:keyPair");
+    expect(Buffer.from(stored!.privateKey, "base64url")).toHaveLength(32);
+  });
+
+  it("gives phones that ask first at the same moment one key", async () => {
+    const replies = await Promise.all([1, 2, 3].map(() => call({ action: "birthdayPushKey" })));
+    expect(new Set(replies.map((r) => r.body.publicKey)).size).toBe(1);
+  });
+
+  it("saves a phone with no username, and a later save replaces its whole list", async () => {
+    await save();
+    const yossi = { ...DANA, memberId: "m2", name: "יוסי" };
+    expect((await save({ birthdays: [yossi] })).body).toEqual({ ok: true });
+    expect(await savedPhones()).toEqual([{ subscription: PHONE, birthdays: [yossi] }]);
+  });
+
+  it("stores no field but those it needs", async () => {
+    await save({
+      subscription: { ...PHONE, expirationTime: null },
+      birthdays: [{ ...DANA, year: 1999, note: "פרטי" }],
+    });
+    expect(await savedPhones()).toEqual([{ subscription: PHONE, birthdays: [DANA] }]);
+  });
+
+  it("removes everything of the phone, and only of that one", async () => {
+    const other = { ...PHONE, endpoint: `${PHONE.endpoint}2` };
+    await save();
+    await save({ subscription: other });
+    const remove = { action: "birthdayPushRemove", endpoint: PHONE.endpoint };
+
+    expect((await call(remove)).body).toEqual({ ok: true });
+    expect((await call(remove)).body).toEqual({ ok: true });
+    expect(await savedPhones()).toEqual([{ subscription: other, birthdays: [DANA] }]);
+  });
+
+  it.each([
+    "https://web.push.apple.com/abc",
+    "https://updates.push.services.mozilla.com/wpush/v2/abc",
+    "https://wns2-par02p.notify.windows.com/w/?token=abc",
+  ])("takes the push service %s", async (endpoint) => {
+    expect((await save({ subscription: { ...PHONE, endpoint } })).status).toBe(200);
+  });
+
+  it.each([
+    "http://fcm.googleapis.com/fcm/send/a",
+    "https://fcm.googleapis.com:8443/a",
+    "https://user:pass@fcm.googleapis.com/a",
+    "https://fcm.googleapis.com.evil.com/a",
+    "https://evil.com/?https://fcm.googleapis.com/",
+    "https://evilpush.apple.com/a",
+    "https://169.254.169.254/latest",
+    "https://localhost/a",
+    "not a url",
+    `https://fcm.googleapis.com/${"a".repeat(1024)}`,
+    7,
+  ])("refuses to send to %s", async (endpoint) => {
+    expect((await save({ subscription: { ...PHONE, endpoint } })).status).toBe(400);
+    expect((await call({ action: "birthdayPushRemove", endpoint })).status).toBe(400);
+    expect(await savedPhones()).toEqual([]);
+  });
+
+  it.each([
+    { subscription: undefined },
+    { subscription: { endpoint: PHONE.endpoint } },
+    { subscription: { ...PHONE, keys: { ...PHONE.keys, auth: "short" } } },
+    // The right length, but no point of the curve
+    { subscription: { ...PHONE, keys: { ...PHONE.keys, p256dh: `B${"A".repeat(86)}` } } },
+    { birthdays: undefined },
+    { birthdays: Array(301).fill(DANA) },
+    { birthdays: [null] },
+    { birthdays: [{ ...DANA, day: 32 }] },
+    { birthdays: [{ ...DANA, month: 1.5 }] },
+    { birthdays: [{ ...DANA, name: "" }] },
+    { birthdays: [DANA, { ...DANA, groupId: undefined }] },
+  ])("refuses a malformed save %#", async (extra) => {
+    expect((await save(extra)).status).toBe(400);
+    expect(await savedPhones()).toEqual([]);
+  });
+
+  it("answers 500 without details when Redis fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    kvMock.hset.mockRejectedValue(new Error("upstash secret"));
+    expect(await save()).toEqual({ status: 500, body: { error: "Internal server error" } });
+    error.mockRestore();
   });
 });

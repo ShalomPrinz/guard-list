@@ -1,5 +1,14 @@
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import {
+  isPushEndpoint,
+  KEY_PAIR_KEY,
+  PHONES_KEY,
+  type PushBirthday,
+  type PushKeyPair,
+  type PushPhone,
+  type PushSubscriptionData,
+} from "./_birthdayPush.js";
 
 export const config = { runtime: "edge" };
 
@@ -34,6 +43,7 @@ const sharedGroupRatelimit = new Ratelimit({
 // SECURITY: First parts of the keys the server owns. A user with such a name would read, write and,
 // by removing their backup, delete everyone's; a test finds any key here that has no name in the list.
 const RESERVED_USERNAMES = [
+  "birthdayPush",
   "col",
   "device",
   "deviceMove",
@@ -465,13 +475,14 @@ interface SharedCitation {
   createdByUsername: string;
 }
 
-function newToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
+function base64url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 }
+
+const newToken = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -956,6 +967,83 @@ async function handleSharedGroup(
   return json({ error: "Unknown action" }, 400);
 }
 
+// ── Birthday notifications ──────────────────────────────────────────────────────
+// Each phone hands over its push subscription with the birthdays it holds, and birthday-push.ts sends
+// from that alone. A phone is known by its subscription's endpoint, a secret address of its own.
+
+const MAX_PUSH_BIRTHDAYS = 300;
+const MAX_PUSH_NAME = 60;
+
+// Made on the first ask and kept: a new pair would end every phone's subscription.
+async function handleBirthdayPushKey(): Promise<Response> {
+  let keyPair = await kv.get<PushKeyPair>(KEY_PAIR_KEY);
+  if (keyPair === null) {
+    const made = await newPushKeyPair();
+    const won = await kv.set(KEY_PAIR_KEY, made, { nx: true });
+    keyPair = won === null ? await kv.get<PushKeyPair>(KEY_PAIR_KEY) : made;
+  }
+  if (!keyPair) throw new Error("no push key pair");
+  return json({ publicKey: keyPair.publicKey });
+}
+
+async function newPushKeyPair(): Promise<PushKeyPair> {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+  ]);
+  const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const { d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  return { publicKey: base64url(publicKey), privateKey: d! };
+}
+
+async function parsePushSubscription(value: unknown): Promise<PushSubscriptionData | null> {
+  const { endpoint, keys } = (value ?? {}) as Record<string, unknown>;
+  const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>;
+  if (!isPushEndpoint(endpoint)) return null;
+  if (typeof p256dh !== "string" || !/^[\w-]{87}$/.test(p256dh)) return null;
+  if (typeof auth !== "string" || !/^[\w-]{22}$/.test(auth)) return null;
+  try {
+    // Throws on a key that isn't a point of the curve, which nothing could be encrypted for
+    const raw = Uint8Array.from(atob(p256dh.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+      c.charCodeAt(0),
+    );
+    await crypto.subtle.importKey("raw", raw, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  } catch {
+    return null;
+  }
+  return { endpoint, keys: { p256dh, auth } };
+}
+
+function parsePushBirthday(value: unknown): PushBirthday | null {
+  const { groupId, memberId, name, day, month } = (value ?? {}) as Record<string, unknown>;
+  const isId = (id: unknown): id is string => typeof id === "string" && !!id && id.length <= 128;
+  const isUpTo = (n: unknown, max: number): n is number =>
+    Number.isInteger(n) && (n as number) >= 1 && (n as number) <= max;
+  if (!isId(groupId) || !isId(memberId) || typeof name !== "string" || !name) return null;
+  if (!isUpTo(day, 31) || !isUpTo(month, 12)) return null;
+  return { groupId, memberId, name: name.slice(0, MAX_PUSH_NAME), day, month };
+}
+
+async function handleBirthdayPushSave(body: Record<string, unknown>): Promise<Response> {
+  const subscription = await parsePushSubscription(body.subscription);
+  if (!subscription) return json({ error: "Invalid subscription" }, 400);
+  const { birthdays: raw } = body;
+  if (!Array.isArray(raw) || raw.length > MAX_PUSH_BIRTHDAYS) {
+    return json({ error: `birthdays must be an array of up to ${MAX_PUSH_BIRTHDAYS}` }, 400);
+  }
+  const birthdays = raw.map(parsePushBirthday).filter((b) => b !== null);
+  if (birthdays.length < raw.length) return json({ error: "Invalid birthday" }, 400);
+  const phone: PushPhone = { subscription, birthdays };
+  await kv.hset(PHONES_KEY, { [await sha256(subscription.endpoint)]: phone });
+  return json({ ok: true });
+}
+
+async function handleBirthdayPushRemove(body: Record<string, unknown>): Promise<Response> {
+  const { endpoint } = body;
+  if (!isPushEndpoint(endpoint)) return json({ error: "Invalid endpoint" }, 400);
+  await kv.hdel(PHONES_KEY, await sha256(endpoint));
+  return json({ ok: true });
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -1016,6 +1104,9 @@ export default async function handler(req: Request): Promise<Response> {
   try {
     if (action === "rawGet") return handleRawGet(body);
     if (action === "rawSet") return handleRawSet(body);
+    if (action === "birthdayPushKey") return await handleBirthdayPushKey();
+    if (action === "birthdayPushSave") return await handleBirthdayPushSave(body);
+    if (action === "birthdayPushRemove") return await handleBirthdayPushRemove(body);
 
     // SECURITY: All other actions require a valid username. The server enforces that every
     // key/prefix starts with the declared username — the client-supplied key is never trusted
