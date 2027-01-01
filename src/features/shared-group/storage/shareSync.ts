@@ -13,7 +13,7 @@ import { notifyStorageChange } from '../../../shared/store/store'
 import { deleteGroup, getGroupById, getGroups, saveGroups } from '../../groups/storage/groups'
 import { getSchedules, saveSchedules } from '../../schedule/storage/savedSchedules'
 import { listsWithoutHours, storeReceivedShifts } from '../../statistics/storage/statistics'
-import { nextBatch, type Batch } from '../logic/batch'
+import { markedPart, nextBatch, type Batch } from '../logic/batch'
 import { mergeLists, takeItems, toItems, withPlaces, type GroupCopy } from '../logic/items'
 import { getPhoneKey, getShare, getShares, newToken, putShare } from './shares'
 
@@ -322,7 +322,7 @@ export function inviteToGroup(
 
 /**
  * Opens a shared group by its link. Over a copy already here (from the backup, or after being out) the
- * server's items win, and what only this phone has is sent.
+ * server's items win, and what only this phone has is sent. Calls off a delete that waits.
  */
 export function joinGroup(
   invite: string,
@@ -335,6 +335,8 @@ export function joinGroup(
     if (reply.status !== 'joined' && reply.status !== 'alreadyIn') return { status: reply.status }
 
     const { status, shareId, groupId } = reply
+    const isCallingOff = getShares(storage)[groupId]?.leaving !== undefined
+    if (isCallingOff && !(await sendLastChanges(groupId, storage))) return { status: 'unreachable' }
     const old = getShares(storage)[groupId]
     if (!old || old.left || old.shareId !== shareId) {
       dropSharedFlag(groupId, storage)
@@ -364,42 +366,73 @@ export function joinGroup(
     }
     fullReads.set(groupId, Date.now())
     setStatus(groupId, 'synced')
-    return { status, groupId }
+    // The answer is from before this phone's last changes were sent
+    if (isCallingOff) await syncAndReport(groupId, storage)
+    return { status: isCallingOff ? 'joined' : status, groupId }
   })
 }
 
 /**
- * Deletes a shared group from this phone alone; the others keep it. Changes nothing with no answer. Its
- * lists and hours stay here, as when any group is deleted.
+ * Deletes a group from this phone alone, at once; the others keep it, and the server is told when there
+ * is a connection. Its lists and hours stay here, as when any group is deleted.
  */
-export function leaveSharedGroup(
+export function leaveSharedGroup(groupId: string, storage: Storage = window.localStorage): void {
+  const share = getShare(groupId, storage)
+  if (share) {
+    // Nobody else is in a group that was never created, so nothing of it is worth sending
+    const pending = share.creating ? {} : share.pending
+    const copy = readCopy(groupId, share, storage)
+    const { invite: _invite, out: _out, ...rest } = share
+    const leaving = markedPart(pending, copy)
+    const next = { ...rest, people: [], pending, places: copy.places, left: true as const, leaving }
+    // First, or the next sync would bring the group back
+    putShare(groupId, next, storage)
+    states.delete(groupId)
+    fullReads.delete(groupId)
+  }
+  deleteGroup(groupId, storage)
+  if (share) void finishLeaving(groupId, storage)
+}
+
+/** Sends what was changed here before the group was deleted; the answer's news are for nobody here. */
+async function sendLastChanges(groupId: string, storage: Storage): Promise<'sent' | 'out' | null> {
+  for (;;) {
+    const share = getShares(storage)[groupId]
+    if (!share?.leaving) return 'sent'
+    const { shareId, rev, pending, places, uncounted, leaving } = share
+    const copy = { ...leaving, places, uncounted }
+    const { changes, settles } = nextBatch(pending, copy, Date.now(), Infinity)
+    if (changes.length === 0) return 'sent'
+    const access = { shareId, key: getPhoneKey(storage) }
+    const answer = await answerOf(syncSharedGroup(access, rev, changes))
+    if (!answer) return null
+    if (!answer.value) return 'out'
+    const now = getShares(storage)[groupId]
+    if (now?.shareId !== shareId || !now.leaving) return 'sent' // another tab went on
+    const left = { ...now.pending }
+    for (const { key } of settles) delete left[key]
+    putShare(groupId, { ...now, pending: left, leaving: markedPart(left, copy) }, storage)
+  }
+}
+
+/** Tells the server about a group that was deleted here; false while it gives no answer. */
+export function finishLeaving(
   groupId: string,
   storage: Storage = window.localStorage,
-): Promise<'left' | 'unreachable'> {
+): Promise<boolean> {
   return enqueue(async () => {
-    const share = getShare(groupId, storage)
-    if (share) {
-      const isWaiting = !share.creating && Object.keys(share.pending).length > 0
-      if (isWaiting && (await syncAndReport(groupId, storage)) === 'unreachable') {
-        return 'unreachable'
-      }
-      const access = { shareId: share.shareId, key: getPhoneKey(storage) }
-      if (!(await answerOf(leaveSharedGroupOnServer(access)))) return 'unreachable'
-      const left: GroupShare = {
-        shareId: share.shareId,
-        joined: true,
-        rev: 0,
-        people: [],
-        pending: {},
-        places: {},
-        uncounted: [],
-        left: true,
-      }
-      putShare(groupId, share.joined ? left : null, storage)
-      states.delete(groupId)
-      fullReads.delete(groupId)
-    }
-    deleteGroup(groupId, storage)
-    return 'left'
+    const share = getShares(storage)[groupId]
+    if (!share?.leaving) return true
+    const { shareId, joined } = share
+    const sent = await sendLastChanges(groupId, storage)
+    if (!sent) return false
+    const access = { shareId, key: getPhoneKey(storage) }
+    if (sent !== 'out' && !(await answerOf(leaveSharedGroupOnServer(access)))) return false
+    const now = getShares(storage)[groupId]
+    if (now?.shareId !== shareId || !now.leaving) return true // joined again in another tab
+    const nothing = { rev: 0, people: [], pending: {}, places: {}, uncounted: [] }
+    putShare(groupId, joined ? { shareId, joined, ...nothing, left: true } : null, storage)
+    notifyStorageChange()
+    return true
   })
 }

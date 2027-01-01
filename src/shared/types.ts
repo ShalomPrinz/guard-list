@@ -172,6 +172,8 @@ export interface GroupShare {
   creating?: true // the server hasn't confirmed the new shared group yet
   out?: true // the server doesn't know this phone; what is here stays as a private copy
   left?: true // the group was deleted here; kept so that its lists are still never backed up
+  // With `left`, until the server was told: the copy that the marks in `pending` are sent from
+  leaving?: { group: Group | null; lists: Schedule[] }
 }
 
 // ─── Error Reporting ──────────────────────────────────────────────────────────

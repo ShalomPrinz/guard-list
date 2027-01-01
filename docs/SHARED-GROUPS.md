@@ -46,7 +46,7 @@ The group and its lists stay in `groups` and `schedules`, so every screen works 
 - The revision is saved last, and an answer that another tab has overtaken is thrown away and asked for again.
 - Only "Not a member" from the server itself means that this phone is out (`out`); any other failure is no answer. A phone that is out keeps everything as a private copy.
 
-`watchSharedGroups.ts` asks every 5 seconds while the app is visible, every 15 after two minutes with no touch and no news or with no answer, and sends a change 0.8 seconds after the last one, or at once when the app is hidden. It asks because an Edge Function can't hold a connection open for hours; a check that finds nothing costs one Redis command. A phone that shares no group sets none of this up.
+`watchSharedGroups.ts` asks every 5 seconds while the app is visible, every 15 after two minutes with no touch and no news or with no answer, and sends a change 0.8 seconds after the last one, or at once when the app is hidden. It asks because an Edge Function can't hold a connection open for hours; a check that finds nothing costs one Redis command. A phone that shares no group, and has none left to [leave](#sharing-and-joining), sets none of this up.
 
 ## Hours
 
@@ -66,7 +66,10 @@ What each screen shows is in [SCREENS](SCREENS.md#shared-groups).
 
 - **The link** is `/join-group#<invite>`: what follows the `#` never reaches a server log, and `ErrorBoundary` drops it. It is for one person, so the join screen waits for a tap.
 - The same link is given until someone new comes in, as a new one cancels it. The old one is forgotten before a new one is asked for: when that answer is lost, the server may have cancelled it already.
-- **Deleting a shared group** goes through `leaveSharedGroup()`, which leaves and then deletes. `deleteGroup()` alone doesn't leave, and the next sync brings the group back. With no answer nothing is deleted.
+- **Deleting a shared group** goes through `leaveSharedGroup()`; `deleteGroup()` alone doesn't leave, and the next sync brings the group back. It is gone from the phone at once, with or without a connection, and the others keep it.
+  - **Until the server was told**, its share is `left` with a `leaving`: what the waiting marks are sent from, as the group itself is gone. `finishLeaving()` sends them and then leaves, tried with every sync. "Not a member" ends it too.
+  - Only what was changed before the delete is sent. What is done afterwards to its lists, which stay here, is this phone's alone.
+  - Joining again by a link calls off a delete that still waits.
 - **A copy from the backup** is connected by a new link from someone in the group. It can also be shared anew, for when nobody else ever joined; whoever is in the old one stays there until they open the new link.
 - Nobody can remove someone else, as all are equal. The way out is to delete the group and share a new one.
 

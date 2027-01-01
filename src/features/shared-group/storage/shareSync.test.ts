@@ -162,6 +162,12 @@ const hours = (p: Phone) =>
       Object.entries(app.getStatistics().participants).map(([name, s]) => [name, s.totalMinutes]),
     ),
   )
+/** Deletes the group from one phone; resolves false when the server couldn't be told yet. */
+const leave = (p: Phone) =>
+  on(p, (app) => {
+    app.leaveSharedGroup('g1')
+    return app.finishLeaving('g1')
+  })
 const share = (p: Phone) => on(p, (app) => app.getShare('g1')!)
 const waitingKeys = (p: Phone) => Object.keys(share(p).pending)
 const backedUpKeys = async (username: string) => (await redis.keys(`${username}:*`)).sort()
@@ -672,7 +678,7 @@ describe('the backup', () => {
       app.resetStatistics()
       saveList(app, list('l3', ['חייל b']))
     })
-    await on(avi, (app) => app.leaveSharedGroup('g1'))
+    await leave(avi)
     await backUp(avi)
     await on(avi, (app) => app.pushLocalToCloud())
     const sets = calls.filter((c) => c.action === 'set' && c.username === 'avi')
@@ -739,11 +745,7 @@ describe('leaving', () => {
   it('deletes the group from this phone alone, after sending what waits', async () => {
     const { dana, avi } = await twoPhones()
     edit(avi, 'a', { name: 'אחרון' })
-    offline = true
-    expect(await on(avi, (app) => app.leaveSharedGroup('g1'))).toBe('unreachable')
-    expect(memberIds(avi)).toEqual(['a', 'b', 'c'])
-    offline = false
-    expect(await on(avi, (app) => app.leaveSharedGroup('g1'))).toBe('left')
+    expect(await leave(avi)).toBe(true)
     expect(on(avi, (app) => app.getGroups())).toEqual([])
     expect(listIds(avi)).toEqual(['l1'])
     expect(await sync(avi)).toBe('notShared')
@@ -752,14 +754,144 @@ describe('leaving', () => {
     expect(find(dana, 'a')!.name).toBe('אחרון')
     expect(share(dana).people).toEqual(['dana'])
     // The one who shared can go too, and the server keeps nothing
-    expect(await on(dana, (app) => app.leaveSharedGroup('g1'))).toBe('left')
+    expect(await leave(dana)).toBe(true)
     expect((await redis.keys('sharedGroup:*')).length).toBe(0)
+    expect(on(dana, (app) => app.getShares())).toEqual({})
     await vi.waitFor(async () => expect(await redis.get('dana:groups:g1')).toBeNull())
+  })
+
+  it('goes at once with no connection, and the server is told after the app was closed', async () => {
+    const { dana, avi } = await twoPhones()
+    offline = true
+    edit(avi, 'a', { name: 'אחרון', availability: 'home' })
+    remove(avi, 'c')
+    on(avi, (app) => saveList(app, list('l2', ['חייל b'])))
+    on(avi, (app) => app.leaveSharedGroup('g1'))
+    expect(on(avi, (app) => app.getGroups())).toEqual([])
+    expect(share(avi)).toBeUndefined()
+    // What is done to the lists from here on is this phone's alone
+    on(avi, (app) => {
+      app.deleteSchedule('l1')
+      app.updateScheduleName('l2', 'רק אצלי')
+      app.resetStatistics()
+    })
+    const later = await reopened(avi)
+    expect(await on(later, (app) => app.finishLeaving('g1'))).toBe(false)
+    await sync(dana).catch(() => undefined)
+
+    offline = false
+    edit(dana, 'b', { name: 'מדנה' })
+    await sync(dana)
+    expect(await sync(later)).toBe('notShared')
+    expect(await on(later, (app) => app.finishLeaving('g1'))).toBe(true)
+    await sync(later)
+    expect(on(later, (app) => app.getGroups())).toEqual([])
+    expect(listIds(later)).toEqual(['l2'])
+    expect(hours(later)).toEqual({})
+    await sync(dana)
+    expect(memberIds(dana)).toEqual(['a', 'b'])
+    expect(find(dana, 'a')).toMatchObject({ name: 'אחרון', availability: 'home' })
+    expect(find(dana, 'b')!.name).toBe('מדנה')
+    expect(listIds(dana)).toEqual(['l1', 'l2'])
+    expect(on(dana, (app) => app.getScheduleById('l2')!.name)).toBe('רשימה l2')
+    expect(hours(dana)).toEqual({ 'חייל a': 60, 'חייל b': 60 })
+    expect(share(dana).people).toEqual(['dana'])
+    // Still marked as one that came by a link, and nothing of the group is kept
+    expect(on(later, (app) => app.getShares().g1)).toEqual({
+      shareId: share(dana).shareId,
+      joined: true,
+      rev: 0,
+      people: [],
+      pending: {},
+      places: {},
+      uncounted: [],
+      left: true,
+    })
+  })
+
+  it('takes nothing from a sync that was on its way when the group was deleted', async () => {
+    const { dana, avi } = await twoPhones()
+    edit(dana, 'a', { name: 'חדש' })
+    await sync(dana)
+    edit(avi, 'b', { name: 'אחרון' })
+    beforeAnswer = ({ action }) => {
+      if (action !== 'sharedGroupSync') return
+      beforeAnswer = null
+      on(avi, (app) => app.leaveSharedGroup('g1'))
+    }
+    expect(await sync(avi)).toBe('notShared')
+    expect(await on(avi, (app) => app.finishLeaving('g1'))).toBe(true)
+    expect(on(avi, (app) => app.getGroups())).toEqual([])
+    await sync(dana)
+    expect(find(dana, 'b')!.name).toBe('אחרון')
+    expect(share(dana).people).toEqual(['dana'])
+  })
+
+  it('tries again when only the last answer is lost', async () => {
+    const { dana, avi } = await twoPhones()
+    beforeAnswer = ({ action }) => {
+      if (action === 'sharedGroupLeave') throw new TypeError('Failed to fetch')
+    }
+    expect(await leave(avi)).toBe(false)
+    beforeAnswer = null
+    expect(await on(avi, (app) => app.finishLeaving('g1'))).toBe(true)
+    await sync(dana)
+    expect(share(dana).people).toEqual(['dana'])
+  })
+
+  it('stops waiting once the server says that this phone is already out', async () => {
+    const { avi } = await twoPhones()
+    edit(avi, 'a', { name: 'אחרון' })
+    offline = true
+    expect(await leave(avi)).toBe(false)
+    offline = false
+    await redis.del(...(await redis.keys('sharedGroup:*')))
+    calls = []
+    expect(await on(avi, (app) => app.finishLeaving('g1'))).toBe(true)
+    expect(calls.map((c) => c.action)).toEqual(['sharedGroupSync'])
+    expect(on(avi, (app) => app.getShares().g1)).not.toHaveProperty('leaving')
+  })
+
+  it.each(['the friend', 'whoever shared'])('is called off by a new link, for %s', async (who) => {
+    const phones = await twoPhones()
+    const [p, other] = who === 'the friend' ? [phones.avi, phones.dana] : [phones.dana, phones.avi]
+    const wasJoined = share(p).joined
+    offline = true
+    edit(p, 'a', { name: 'אחרון' })
+    expect(await leave(p)).toBe(false)
+    offline = false
+    edit(other, 'b', { name: 'מהשני' })
+    await sync(other)
+    const link = await invite(other)
+    expect((await on(p, (app) => app.joinGroup(link))).status).toBe('joined')
+    expect(find(p, 'a')!.name).toBe('אחרון')
+    expect(find(p, 'b')!.name).toBe('מהשני')
+    expect(share(p).joined).toBe(wasJoined)
+    calls = []
+    expect(await on(p, (app) => app.finishLeaving('g1'))).toBe(true)
+    expect(calls).toEqual([])
+    await sync(other)
+    expect(everything(other)).toEqual(everything(p))
+    expect(share(other).people).toHaveLength(2)
+  })
+
+  it('leaves nothing on the server of a group that was never fully created', async () => {
+    const dana = await phone('dana')
+    on(dana, (app) => app.upsertGroup(group([member('a')])))
+    beforeAnswer = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    expect(await on(dana, (app) => app.inviteToGroup('g1'))).toBe('unreachable')
+    beforeAnswer = null
+    expect(await redis.keys('sharedGroup:*')).toHaveLength(1)
+    expect(await leave(dana)).toBe(true)
+    expect(await redis.keys('sharedGroup:*')).toEqual([])
+    expect(calls.map((c) => c.action)).not.toContain('sharedGroupSync')
   })
 
   it('comes back in by the same link, still with no backup', async () => {
     const { dana, avi, link } = await twoPhones()
-    await on(avi, (app) => app.leaveSharedGroup('g1'))
+    await leave(avi)
     expect((await on(avi, (app) => app.joinGroup(link))).status).toBe('joined')
     await sync(dana)
     expect(everything(avi)).toEqual(everything(dana))
@@ -775,7 +907,7 @@ describe('leaving', () => {
     expect(everything(avi)).toEqual(before)
     expect(on(avi, (app) => app.getShareState('g1').status)).toBe('out')
     expect(await on(avi, (app) => app.inviteToGroup('g1'))).toBe('out')
-    expect(await on(avi, (app) => app.leaveSharedGroup('g1'))).toBe('left')
+    expect(await leave(avi)).toBe(true)
   })
 })
 

@@ -3,10 +3,10 @@ import { getUsername } from '../../../services/userStorage'
 import { subscribeStorage } from '../../../shared/store/store'
 import { useStoredValue } from '../../../shared/store/useStoredValue'
 import { parseShares, SHARES_KEY } from '../storage/shares'
-import { getShareState, inviteToGroup, leaveSharedGroup, syncShare } from '../storage/shareSync'
+import { getShareState, inviteToGroup, syncShare } from '../storage/shareSync'
 import { watchSharedGroups } from './watchSharedGroups'
 
-export type ShareAction = 'invite' | 'leave' | null
+export type ShareAction = 'invite' | null
 
 /** Shorter silences are a call that got lost, which the next one makes up for. */
 const STUCK_AFTER_MS = 10_000
@@ -68,13 +68,12 @@ export function useSharedGroup(groupId: string) {
     sync: () => syncShare(groupId),
     makeInvite: (options?: { renew?: boolean }) =>
       run('invite', () => inviteToGroup(groupId, options)),
-    leave: () => run('leave', () => leaveSharedGroup(groupId)),
   }
 }
 
 /** Keeps every shared group in sync while the app is open; does nothing on a phone that shares none. */
 export function useSharedGroupSync(): void {
   const shares = useStoredValue(SHARES_KEY, parseShares)
-  const isSharing = Object.values(shares).some((share) => !share.left)
+  const isSharing = Object.values(shares).some((share) => !share.left || share.leaving)
   useEffect(() => (isSharing ? watchSharedGroups() : undefined), [isSharing])
 }

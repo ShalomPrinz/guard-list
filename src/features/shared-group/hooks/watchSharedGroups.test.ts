@@ -4,17 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../storage/shareSync', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   syncShare: vi.fn(),
+  finishLeaving: vi.fn(),
   requestFullReads: vi.fn(),
 }))
 
 import type { GroupShare } from '../../../shared/types'
+import { notifyStorageChange } from '../../../shared/store/store'
 import { updateGroup, upsertGroup } from '../../groups/storage/groups'
 import { getShare, putShare } from '../storage/shares'
-import { requestFullReads, syncShare } from '../storage/shareSync'
+import { finishLeaving, requestFullReads, syncShare } from '../storage/shareSync'
 import { useSharedGroupSync } from './useSharedGroup'
 import { watchSharedGroups } from './watchSharedGroups'
 
 const sync = vi.mocked(syncShare)
+const finish = vi.mocked(finishLeaving)
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
@@ -42,6 +45,7 @@ let stop: () => void
 beforeEach(() => {
   vi.useFakeTimers()
   sync.mockReset().mockResolvedValue('synced')
+  finish.mockReset().mockResolvedValue(true)
   vi.mocked(requestFullReads).mockClear()
   upsertGroup({ id: 'g1', name: 'א', members: [], createdAt: '' })
 })
@@ -135,6 +139,22 @@ describe('watchSharedGroups', () => {
     expect(sync.mock.calls).toEqual([['g1'], ['g2']])
   })
 
+  it('tells of a deleted group until there is an answer, and never syncs it', async () => {
+    put('g1', share({ left: true, leaving: { group: null, lists: [] } }))
+    finish.mockResolvedValue(false)
+    await wait(5 * SECOND)
+    expect(finish.mock.calls).toEqual([['g1']])
+    await wait(15 * SECOND)
+    expect(finish).toHaveBeenCalledTimes(2)
+    window.dispatchEvent(new Event('online'))
+    await wait(0)
+    expect(finish).toHaveBeenCalledTimes(3)
+    put('g1', share({ left: true }))
+    await wait(MINUTE)
+    expect(finish).toHaveBeenCalledTimes(3)
+    expect(sync).not.toHaveBeenCalled()
+  })
+
   it('reads everything again after another tab saved groups or lists', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }))
     expect(requestFullReads).not.toHaveBeenCalled()
@@ -171,5 +191,20 @@ describe('useSharedGroupSync', () => {
     sync.mockClear()
     await wait(MINUTE)
     expect(sync).not.toHaveBeenCalled()
+  })
+
+  it('starts on a phone whose only shared group was deleted, until the server was told', async () => {
+    put('g1', share({ left: true, leaving: { group: null, lists: [] } }))
+    finish.mockImplementation(async () => {
+      put('g1', null)
+      notifyStorageChange()
+      return true
+    })
+    const { unmount } = renderHook(() => useSharedGroupSync())
+    await act(() => wait(0))
+    expect(finish).toHaveBeenCalledTimes(1)
+    await act(() => wait(MINUTE))
+    expect(finish).toHaveBeenCalledTimes(1)
+    unmount()
   })
 })

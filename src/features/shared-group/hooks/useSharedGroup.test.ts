@@ -5,6 +5,7 @@ vi.mock('../../../services/sharedGroup')
 
 import * as server from '../../../services/sharedGroup'
 import { updateGroup, upsertGroup } from '../../groups/storage/groups'
+import { leaveSharedGroup } from '../storage/shareSync'
 import { useSharedGroup } from './useSharedGroup'
 
 const LINK = 'a'.repeat(43)
@@ -49,6 +50,6 @@ it('goes from not shared, through a link and a change that waits, to deleted', a
   vi.mocked(server.syncSharedGroup).mockResolvedValue(null)
   await act(async () => expect(await result.current.sync()).toBe('out'))
   expect(result.current.isOut).toBe(true)
-  await act(async () => expect(await result.current.leave()).toBe('left'))
+  act(() => leaveSharedGroup('g1'))
   expect(result.current.isShared).toBe(false)
 })

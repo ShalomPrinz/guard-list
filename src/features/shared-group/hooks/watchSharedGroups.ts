@@ -1,6 +1,6 @@
 import { notifyStorageChange, subscribeStorage } from '../../../shared/store/store'
 import { getShares, SHARES_KEY } from '../storage/shares'
-import { requestFullReads, syncShare } from '../storage/shareSync'
+import { finishLeaving, requestFullReads, syncShare } from '../storage/shareSync'
 
 /** After the last change, so that typing a name is one call. */
 const SEND_AFTER_MS = 800
@@ -16,9 +16,9 @@ function liveShares() {
 }
 
 /**
- * Keeps the shared groups in sync while the app is open, until the function it returns is called. Asks
- * rather than being told, as a Vercel Edge Function can't hold a connection open for hours; a hidden
- * app asks nothing.
+ * Keeps the shared groups in sync while the app is open, and tells the server of deleted ones, until the
+ * function it returns is called. Asks rather than being told, as a Vercel Edge Function can't hold a
+ * connection open for hours; a hidden app asks nothing.
  */
 export function watchSharedGroups(): () => void {
   let isStopped = false
@@ -40,6 +40,9 @@ export function watchSharedGroups(): () => void {
     clearTimeout(sendTimer)
     const before = revisions()
     let isAnswered = true
+    for (const [groupId, share] of Object.entries(getShares())) {
+      if (share.leaving && !(await finishLeaving(groupId))) isAnswered = false
+    }
     for (const [groupId, share] of liveShares()) {
       if (share.out && !withOut) continue
       if ((await syncShare(groupId)) === 'unreachable') isAnswered = false

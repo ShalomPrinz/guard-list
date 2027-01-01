@@ -19,7 +19,7 @@ How it works is in [SHARED-GROUPS](SHARED-GROUPS.md).
 - **ShareGroupSheet:** what sharing means and "יצירת קישור"; then the link, with "קישור חדש במקום הזה" behind a question, and everyone in the group once someone joined. A phone that is out, or holds a copy from the backup, is told to ask for a new link.
 - **JoinGroupScreen:** `/join-group#<invite>` says what the invitation is and joins on a tap, then opens the group with the link out of the history. A used, cancelled, unknown or broken link each says so; with no answer the link stays for another try.
 - **PasteLinkModal:** takes a link, or the whole message around it, in the installed app alone: "הצטרפות עם קישור" in CreateGroupModal and in the sheet.
-- On Home a shared group's line ends with "משותפת", "ממתינה לחיבור" or "השיתוף נותק". Deleting it says who keeps it, and the question stays open until the server answers.
+- On Home a shared group's line ends with "משותפת", "ממתינה לחיבור" or "השיתוף נותק". Deleting it says who keeps it, and needs no connection.
 
 ### Birthdays
 
