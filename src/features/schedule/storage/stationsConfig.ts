@@ -22,7 +22,7 @@ export function saveStationsConfig(
   storage: Storage = window.localStorage,
 ): void {
   storeStationsConfig(configs, storage)
-  configs.forEach((c) => void backupStationConfig(c))
+  for (const { id } of configs) backupStationConfig(id, storage)
 }
 
 /** Saves on the device only, for configs that came from the cloud. */

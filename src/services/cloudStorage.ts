@@ -15,7 +15,7 @@
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
  * kvGroupGetMembers, kvListGuestCitationsLatest), kvGetNoBackup, kvDeviceClaim, kvCollection*, kvSharedGroup, kvBirthdayPush
  * and kvDelAll, whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
- * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
+ * kvSet and kvDel resolve what became of the write, and kvClearUserData false when it may not have happened.
  * If no username is set, all helpers but kvBirthdayPush bail out silently without calling KV.
  */
 
@@ -106,39 +106,50 @@ export async function kvGet<T>(key: string): Promise<T | null> {
   }
 }
 
-/** Resolves true when written, or skipped because the user opted out of backup. */
-export async function kvSet(key: string, value: unknown): Promise<boolean> {
-  if (localStorage.getItem('noBackup')) return true
+/**
+ * done: written, or skipped because the user opted out of backup. refused: the server will never take
+ * this item, as it is too large. unreachable: no answer, or none about this item, such as the rate limit.
+ */
+export type KvWrite = 'done' | 'refused' | 'unreachable'
+
+function failedWrite(e: unknown): KvWrite {
+  // A 400 with no reason of ours is from something else on the way, such as a hotel's network.
+  const isRefused = e instanceof KvHttpError && (e.status === 413 || (e.status === 400 && e.reason))
+  return isRefused ? 'refused' : 'unreachable'
+}
+
+export async function kvSet(key: string, value: unknown): Promise<KvWrite> {
+  if (localStorage.getItem('noBackup')) return 'done'
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
     console.warn('[kv] set skipped: no username set')
-    return false
+    return 'unreachable'
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
     await callKv({ action: 'set', key: prefixed, value, username })
-    return true
+    return 'done'
   } catch (e) {
     console.error('[kv] set failed:', e)
-    return false
+    return failedWrite(e)
   }
 }
 
-export async function kvDel(key: string): Promise<boolean> {
+export async function kvDel(key: string): Promise<KvWrite> {
   const username = getUsername()
   const prefixed = scopedKey(key)
   if (!prefixed || !username) {
     console.warn('[kv] del skipped: no username set')
-    return false
+    return 'unreachable'
   }
   try {
     // SECURITY: Pass username separately so the server can enforce namespace ownership.
     await callKv({ action: 'del', key: prefixed, username })
-    return true
+    return 'done'
   } catch (e) {
     console.error('[kv] del failed:', e)
-    return false
+    return failedWrite(e)
   }
 }
 
@@ -296,13 +307,6 @@ export async function kvListGuestCitationsLatest(
 }
 
 /**
- * Delete a pending guest citation submission by id. Fire-and-forget.
- */
-export async function kvDeleteGuestCitation(id: string): Promise<void> {
-  await kvDel(`guestCitations:${id}`)
-}
-
-/**
  * Check whether the user has set the noBackup opt-out flag in KV (`{username}:prefs:noBackup` is true).
  * Every sync and upload starts with it, so it throws KvUnreachableError with no answer: one wait tells
  * that there is no connection, rather than one for each item.
@@ -319,7 +323,8 @@ export async function kvGetNoBackup(): Promise<boolean> {
 
 /**
  * Delete all user-namespaced KV keys and write the noBackup opt-out flag.
- * Server-side: deletes all `{username}:*` keys then sets `{username}:prefs:noBackup = true`.
+ * Server-side: deletes all `{username}:*` keys, then sets `{username}:prefs:noBackup = true` and the
+ * 24 hours in which backup can't be turned on again.
  */
 export async function kvClearUserData(): Promise<boolean> {
   const username = getUsername()
@@ -353,14 +358,6 @@ export async function kvGetBackupSuspension(): Promise<number | null> {
     console.error('[kv] checkBackupSuspension failed:', e)
     return null
   }
-}
-
-/**
- * Set the backup suspension timestamp in KV.
- * Must be called before noBackup is written to localStorage so kvSet's guard passes.
- */
-export async function kvSetBackupSuspension(until: number): Promise<void> {
-  await kvSet('backupSuspendedUntil', until)
 }
 
 /**

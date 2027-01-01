@@ -1,5 +1,5 @@
 import type { Citation } from '../../../shared/types'
-import { backupCitation, removeCitationBackup } from '../../../services/backup'
+import { backupCitation } from '../../../services/backup'
 import { isMine } from '../logic/collection'
 import { logCollectionDelete, markSharedCitationUsed } from './collection'
 import { getUsername } from '../../../services/userStorage'
@@ -34,7 +34,7 @@ export function upsertCitation(citation: Citation, storage: Storage = window.loc
     citations.push(citation)
   }
   saveCitations(citations, storage)
-  void backupCitation(citation)
+  backupCitation(citation.id, storage)
 }
 
 export function deleteCitation(id: string, storage: Storage = window.localStorage): void {
@@ -45,7 +45,7 @@ export function deleteCitation(id: string, storage: Storage = window.localStorag
     getCitations(storage).filter((c) => c.id !== id),
     storage,
   )
-  void removeCitationBackup(id)
+  backupCitation(id, storage)
 }
 
 export function markCitationUsed(
@@ -62,6 +62,6 @@ export function markCitationUsed(
       usedInListIds: [...citations[idx].usedInListIds, scheduleId],
     }
     saveCitations(citations, storage)
-    void backupCitation(citations[idx])
+    backupCitation(id, storage)
   }
 }

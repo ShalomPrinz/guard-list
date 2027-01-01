@@ -7,7 +7,7 @@ import type { GuestCitationSubmission } from '../../../shared/types'
 
 const MAX_SHOWN = 20
 
-// Answered in this session. Their deletion on the server isn't awaited, so a read may still list them.
+// Answered in this session. A read that began before it may still list them.
 const answeredIds = new Set<string>()
 
 /** What guests sent through the form, read when the screen opens, to accept or reject one by one or all at once. */
@@ -32,7 +32,7 @@ export function useGuestInbox(currentUser: string, enabled: boolean) {
   function answered(submissions: GuestCitationSubmission[]) {
     for (const { id } of submissions) {
       answeredIds.add(id)
-      void deleteGuestCitation(id)
+      deleteGuestCitation(id)
     }
     const left = waiting.filter((s) => !answeredIds.has(s.id))
     setWaiting(left)

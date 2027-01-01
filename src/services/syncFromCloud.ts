@@ -1,12 +1,6 @@
 import {
-  backupCitation,
-  backupGroup,
-  backupParticipantStats,
-  backupSchedule,
-  backupStationConfig,
-  backupTheme,
   isNoBackupSet,
-  listBackedUpIds,
+  listBackedUpKeys,
   readMissingCitationBackups,
   readMissingGroupBackups,
   readMissingParticipantStatsBackups,
@@ -14,6 +8,8 @@ import {
   readMissingStationConfigBackups,
   readThemeBackup,
 } from './backup'
+import { queueBackup } from './backupQueue'
+import { backedUpItems, sendBackup } from './backupSync'
 import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, saveGroups } from '../features/groups/storage/groups'
@@ -22,7 +18,6 @@ import { getSchedules, saveSchedules } from '../features/schedule/storage/schedu
 import { getCitations, saveCitations } from '../features/citations/storage/citations'
 import {
   finishStatisticsReset,
-  getBackedUpStats,
   getStatistics,
   isStatisticsResetPending,
   saveStatistics,
@@ -166,65 +161,38 @@ export async function syncFromCloud(): Promise<boolean> {
 }
 
 /**
- * What a login does with the data: brings the cloud backup down, then uploads the local items it
- * lacks. An item in both keeps its cloud copy, which may be the fuller one. Never throws; what got
- * no answer is left to the startup sync.
+ * What a login does with the data: brings the cloud backup down, then queues the local items it lacks.
+ * An item in both keeps its cloud copy, which may be the fuller one. Never throws; what got no answer
+ * is left to the startup sync.
  */
 export async function restoreAtLogin(): Promise<void> {
   // Left from another login on this device, it would skip the restore.
   localStorage.removeItem('synced')
   await syncFromCloud()
   try {
-    const inCloud = await listBackedUpIds()
-    await uploadLocal((id) => !inCloud.has(id))
+    const inCloud = await listBackedUpKeys()
+    for (const key of backedUpItems().keys()) if (!inCloud.has(key)) queueBackup(key)
   } catch {
     /* no answer: uploading blind could overwrite the backup */
   }
 }
 
 /**
- * Uploads all existing localStorage data to KV under the current username, from the cloud menu.
- * With `only`, uploads just those items (the ids an earlier call returned), as they are now.
- * Resolves the ids of the items whose upload failed; [] when all went through. With no connection
- * that is all of them, at once.
+ * Uploads everything on the phone that the backup holds, from the cloud menu. With `only`, just those
+ * keys (the ones an earlier call returned). Resolves the keys that failed; [] when all went through. With
+ * no connection that is all of them, at once.
  */
 export async function pushLocalToCloud(only?: readonly string[]): Promise<string[]> {
   if (getUsername() === null) return []
-  const wanted = only ? new Set(only) : null
-  const isWanted = (id: string) => wanted === null || wanted.has(id)
+  const wanted = only && new Set(only)
+  const keys = [...backedUpItems().keys()].filter((key) => !wanted || wanted.has(key))
   try {
     await isNoBackupSet()
   } catch {
-    return localUploads()
-      .map(([id]) => id)
-      .filter(isWanted)
+    return keys
   }
-  return uploadLocal(isWanted)
-}
-
-/** Everything on the device that the backup holds, by id, and how to send it. */
-function localUploads(): [id: string, run: () => Promise<boolean>][] {
-  const uploads: [id: string, run: () => Promise<boolean>][] = []
-  for (const g of getGroups()) uploads.push([`group:${g.id}`, () => backupGroup(g)])
-  for (const c of getStationsConfig()) {
-    uploads.push([`stationConfig:${c.id}`, () => backupStationConfig(c)])
-  }
-  for (const s of getSchedules()) uploads.push([`schedule:${s.id}`, () => backupSchedule(s)])
-  for (const c of getCitations()) uploads.push([`citation:${c.id}`, () => backupCitation(c)])
-  for (const [name, stats] of getBackedUpStats()) {
-    uploads.push([`statistics:${name}`, () => backupParticipantStats(name, stats)])
-  }
-  const theme = getTheme()
-  if (theme) uploads.push(['theme', () => backupTheme(theme)])
-  return uploads
-}
-
-async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]> {
   const failed: string[] = []
   // One at a time, and no retry: a failure past the server's rate limit is reported, not resent.
-  for (const [id, run] of localUploads()) {
-    if (!isWanted(id)) continue
-    if (!(await run())) failed.push(id)
-  }
+  for (const key of keys) if ((await sendBackup(key)) !== 'done') failed.push(key)
   return failed
 }

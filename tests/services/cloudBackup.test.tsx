@@ -18,10 +18,9 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   return {
     ...actual,
     kvClearUserData: vi.fn().mockResolvedValue(true),
-    kvDel: vi.fn().mockResolvedValue(true),
+    kvDel: vi.fn().mockResolvedValue('done'),
     kvGetNoBackup: vi.fn().mockResolvedValue(false),
     kvGetBackupSuspension: vi.fn().mockResolvedValue(null),
-    kvSetBackupSuspension: vi.fn().mockResolvedValue(undefined),
     kvClearBackupSuspension: vi.fn().mockResolvedValue(undefined),
   }
 })
@@ -53,7 +52,6 @@ beforeEach(() => {
   vi.mocked(cloudStorage.kvDel).mockClear()
   vi.mocked(cloudStorage.kvGetNoBackup).mockResolvedValue(false)
   vi.mocked(cloudStorage.kvGetBackupSuspension).mockResolvedValue(null)
-  vi.mocked(cloudStorage.kvSetBackupSuspension).mockClear()
   vi.mocked(cloudStorage.kvClearBackupSuspension).mockClear()
   vi.mocked(syncFromCloudModule.syncFromCloud).mockClear()
   vi.mocked(syncFromCloudModule.pushLocalToCloud).mockClear()
@@ -219,7 +217,6 @@ describe('Cloud Backup Modal', () => {
       'הסרת הגיבוי נכשלה — הנתונים עדיין בענן. לחץ שוב על "הסר גיבוי" כדי לנסות שוב.',
     )
     expect(localStorage.getItem('noBackup')).toBeNull()
-    expect(vi.mocked(cloudStorage.kvSetBackupSuspension)).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'שמור לענן' })).toHaveProperty('disabled', false)
   })
 
@@ -227,7 +224,7 @@ describe('Cloud Backup Modal', () => {
     const user = userEvent.setup()
     localStorage.setItem('noBackup', '1')
     const push = vi.mocked(syncFromCloudModule.pushLocalToCloud)
-    push.mockResolvedValueOnce(['schedule:s1'])
+    push.mockResolvedValueOnce(['schedules:g1:s1'])
     renderHeader()
     await user.click(screen.getByLabelText('גיבוי ענן'))
     await user.click(await screen.findByRole('button', { name: 'חדש גיבוי' }))
@@ -241,7 +238,21 @@ describe('Cloud Backup Modal', () => {
     await user.click(screen.getByRole('button', { name: 'חדש גיבוי' }))
     await user.click(screen.getByText('הפעל'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(push).toHaveBeenLastCalledWith(['schedule:s1'])
+    expect(push).toHaveBeenLastCalledWith(['schedules:g1:s1'])
+  })
+
+  it('"חדש גיבוי" changes nothing when the server still holds the removal', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('noBackup', '1')
+    vi.mocked(cloudStorage.kvDel).mockResolvedValueOnce('unreachable')
+    renderHeader()
+    await user.click(screen.getByLabelText('גיבוי ענן'))
+    await user.click(await screen.findByRole('button', { name: 'חדש גיבוי' }))
+    await user.click(screen.getByText('הפעל'))
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^חידוש הגיבוי נכשל/)
+    expect(localStorage.getItem('noBackup')).toBe('1')
+    expect(syncFromCloudModule.pushLocalToCloud).not.toHaveBeenCalled()
   })
 
   it('"סנכרן מהענן" and "שמור לענן" are disabled when noBackup is set', async () => {

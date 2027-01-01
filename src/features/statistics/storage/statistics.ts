@@ -1,14 +1,10 @@
 import type { ParticipantStats, Schedule, ShiftRecord, Statistics } from '../../../shared/types'
-import {
-  backupParticipantStats,
-  removeAllParticipantStatsBackups,
-  removeParticipantStatsBackup,
-} from '../../../services/backup'
+import { backupParticipantStats, removeAllParticipantStatsBackups } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 import { joinedListIds, markHoursCounted, markHoursReset } from '../../shared-group/storage/shares'
 
 export const STATISTICS_KEY = 'statistics'
-/** Set from a reset until the cloud backup is cleared too. */
+/** Set from a reset until the cloud backup is cleared too, which backupSync.ts sees to. */
 const RESET_PENDING_KEY = 'statisticsResetPending'
 
 const EMPTY: Statistics = { participants: {} }
@@ -36,7 +32,6 @@ export function resetStatistics(storage: Storage = window.localStorage): void {
   storage.removeItem(STATISTICS_KEY)
   storage.setItem(RESET_PENDING_KEY, '1')
   notifyStorageChange()
-  void finishStatisticsReset(storage)
 }
 
 /** Whether the cloud may still hold the numbers from before a reset. */
@@ -53,7 +48,7 @@ export async function finishStatisticsReset(storage: Storage = window.localStora
     return
   }
   storage.removeItem(RESET_PENDING_KEY)
-  for (const [name, p] of getBackedUpStats(storage)) void backupParticipantStats(name, p)
+  for (const [name] of getBackedUpStats(storage)) backupParticipantStats(name, storage)
 }
 
 /** What the backup holds: everyone's hours, without those of lists that came with a joined group. */
@@ -181,11 +176,7 @@ function swapShifts(
   if (changed.length === 0) return
   saveStatistics(stats, storage)
   if (joinedListIds(storage).has(scheduleId)) return
-  const backedUp = new Map(getBackedUpStats(storage))
-  for (const name of changed) {
-    const p = backedUp.get(name)
-    void (p ? backupParticipantStats(name, p) : removeParticipantStatsBackup(name))
-  }
+  for (const name of changed) backupParticipantStats(name, storage)
 }
 
 function toParticipantStats(history: ShiftRecord[]): ParticipantStats {

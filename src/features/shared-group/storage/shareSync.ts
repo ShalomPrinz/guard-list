@@ -1,5 +1,5 @@
 import type { Group, GroupShare, Schedule } from '../../../shared/types'
-import { backupGroup, backupSchedule, removeScheduleBackup } from '../../../services/backup'
+import { backupGroup, backupSchedule } from '../../../services/backup'
 import {
   createSharedGroup,
   joinSharedGroupByInvite,
@@ -184,11 +184,8 @@ function takeReply(
     notifyStorageChange()
   }
 
-  if (copy.group && copy.group !== before.group) void backupGroup(copy.group)
-  for (const id of changedLists) {
-    const list = listsById.get(id)
-    void (list ? backupSchedule(list) : removeScheduleBackup(groupId, id))
-  }
+  if (copy.group && copy.group !== before.group) backupGroup(groupId, storage)
+  for (const id of changedLists) backupSchedule(groupId, id, storage)
   return true
 }
 
@@ -290,7 +287,7 @@ function startSharing(group: Group, storage: Storage): void {
   fullReads.set(group.id, at)
   notifyStorageChange()
   // Now marked as shared
-  void backupGroup(getGroupById(group.id, storage) ?? group)
+  backupGroup(group.id, storage)
 }
 
 /**

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('./cloudStorage', () => ({
-  kvDeleteGuestCitation: vi.fn().mockResolvedValue(undefined),
   kvGet: vi.fn().mockResolvedValue(null),
   kvGroupGetMembers: vi.fn().mockResolvedValue(['a']),
   kvGroupLeave: vi.fn().mockResolvedValue('ok'),
@@ -9,6 +8,7 @@ vi.mock('./cloudStorage', () => ({
 }))
 
 import * as kv from './cloudStorage'
+import { queuedKeys } from './backupQueue'
 import * as s from './sharing'
 
 describe('sharing service', () => {
@@ -25,10 +25,13 @@ describe('sharing service', () => {
     expect(kv.kvGet).toHaveBeenCalledWith('share:groupId')
   })
 
-  it('wraps the guest inbox', async () => {
-    expect(await s.listLatestGuestCitations(5)).toEqual([])
-    await s.deleteGuestCitation('x')
+  it('leaves out a guest submission that was answered and is still on the server', async () => {
+    localStorage.setItem('username', 'dana')
+    const sent = ['x', 'y'].map((id) => ({ id, text: id, author: 'אבי', submittedAt: 1 }))
+    vi.mocked(kv.kvListGuestCitationsLatest).mockResolvedValue(sent)
+    s.deleteGuestCitation('x')
+    expect(queuedKeys()).toEqual(['guestCitations:x'])
+    expect(await s.listLatestGuestCitations(5)).toEqual([sent[1]])
     expect(kv.kvListGuestCitationsLatest).toHaveBeenCalledWith(5)
-    expect(kv.kvDeleteGuestCitation).toHaveBeenCalledWith('x')
   })
 })

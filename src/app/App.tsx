@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { ToastContainer } from 'react-toastify'
 import { WizardProvider } from '../features/schedule/WizardContext'
 import { ShortListWizardProvider } from '../features/short-list/ShortListWizardContext'
+import { watchBackup } from '../services/backupSync'
 import { syncFromCloud } from '../services/syncFromCloud'
 import { getUsername } from '../services/userStorage'
 import { isPhoneBrowser, offerIdentity } from '../services/installHandoff'
@@ -53,6 +54,7 @@ function BackgroundSync() {
   useCollectionAutoSync()
   useSharedGroupSync()
   useBirthdayPushSync()
+  useEffect(watchBackup, [])
   // Again on entering a shared group, or an app added right after it would come without it
   const sharedIds = useStoredValue(SHARES_KEY, idsOfShares)
   useEffect(offerIdentity, [sharedIds])

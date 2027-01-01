@@ -13,7 +13,7 @@ export function getTheme(storage: Storage = window.localStorage): 'dark' | 'ligh
 
 export function saveTheme(theme: 'dark' | 'light', storage: Storage = window.localStorage): void {
   storage.setItem(THEME_KEY, theme)
-  void backupTheme(theme)
+  backupTheme(storage)
 }
 
 /** Puts the theme on the page and on the phone's status bar. */

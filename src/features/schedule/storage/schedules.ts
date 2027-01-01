@@ -1,5 +1,5 @@
 import type { Schedule } from '../../../shared/types'
-import { backupSchedule, removeScheduleBackup } from '../../../services/backup'
+import { backupSchedule } from '../../../services/backup'
 import {
   recordScheduleShifts,
   removeScheduleShifts,
@@ -20,7 +20,7 @@ export function getScheduleById(
 export function addSchedule(schedule: Schedule, storage: Storage = window.localStorage): void {
   markListSaved(schedule, storage)
   saveSchedules([...getSchedules(storage), schedule], storage)
-  void backupSchedule(schedule)
+  backupSchedule(schedule.groupId, schedule.id, storage)
 }
 
 export function deleteSchedule(id: string, storage: Storage = window.localStorage): void {
@@ -32,7 +32,7 @@ export function deleteSchedule(id: string, storage: Storage = window.localStorag
     getSchedules(storage).filter((s) => s.id !== id),
     storage,
   )
-  if (schedule) void removeScheduleBackup(schedule.groupId, id)
+  if (schedule) backupSchedule(schedule.groupId, id, storage)
 }
 
 export function updateScheduleName(
@@ -82,5 +82,5 @@ export function upsertSchedule(schedule: Schedule, storage: Storage = window.loc
   }
   markListSaved(schedule, storage)
   saveSchedules(schedules, storage)
-  void backupSchedule(schedule)
+  backupSchedule(schedule.groupId, schedule.id, storage)
 }

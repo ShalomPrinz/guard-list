@@ -18,10 +18,9 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   return {
     ...actual,
     kvClearUserData: vi.fn().mockResolvedValue(true),
-    kvDel: vi.fn().mockResolvedValue(true),
+    kvDel: vi.fn().mockResolvedValue('done'),
     kvGetNoBackup: vi.fn().mockResolvedValue(false),
     kvGetBackupSuspension: vi.fn().mockResolvedValue(null),
-    kvSetBackupSuspension: vi.fn().mockResolvedValue(undefined),
     kvClearBackupSuspension: vi.fn().mockResolvedValue(undefined),
   }
 })
@@ -57,7 +56,6 @@ beforeEach(() => {
   vi.mocked(cloudStorage.kvClearUserData).mockClear()
   vi.mocked(cloudStorage.kvDel).mockClear()
   vi.mocked(cloudStorage.kvGetBackupSuspension).mockResolvedValue(null)
-  vi.mocked(cloudStorage.kvSetBackupSuspension).mockClear()
   vi.mocked(cloudStorage.kvClearBackupSuspension).mockClear()
   vi.mocked(syncFromCloudModule.syncFromCloud).mockClear()
   vi.mocked(syncFromCloudModule.pushLocalToCloud).mockClear()
@@ -70,22 +68,6 @@ afterEach(() => {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('Cloud Backup Suspension', () => {
-  it('calls kvSetBackupSuspension with a timestamp ~24h from now after handleRemoveBackup', async () => {
-    const user = userEvent.setup()
-    renderHeader()
-    await openBackupModal(user)
-    await user.click(screen.getByText('הסר גיבוי'))
-    await user.click(screen.getByText('מחיקה'))
-
-    await waitFor(() => {
-      expect(vi.mocked(cloudStorage.kvSetBackupSuspension)).toHaveBeenCalledOnce()
-    })
-    const [until] = vi.mocked(cloudStorage.kvSetBackupSuspension).mock.calls[0]
-    const expectedUntil = Date.now() + 24 * 60 * 60 * 1000
-    expect(until).toBeGreaterThan(expectedUntil - 5000)
-    expect(until).toBeLessThan(expectedUntil + 5000)
-  })
-
   it('disables "חדש גיבוי" and shows suspension message when KV returns a future timestamp', async () => {
     const user = userEvent.setup()
     const futureTs = Date.now() + 12 * 60 * 60 * 1000 // 12 hours from now

@@ -1,4 +1,5 @@
 import type { GuestCitationSubmission } from '../shared/types'
+import { answeredGuestCitations, removeGuestCitation } from './backup'
 import {
   type CollectionChanges,
   type CollectionReply,
@@ -7,7 +8,6 @@ import {
   kvCollectionLeave,
   kvCollectionMigrate,
   kvCollectionSync,
-  kvDeleteGuestCitation,
   kvGet,
   kvGroupGetMembers,
   kvGroupLeave,
@@ -61,10 +61,12 @@ export function getCloudGroupId(): Promise<string | null> {
 }
 
 // Guest citation inbox
-export function listLatestGuestCitations(limit?: number): Promise<GuestCitationSubmission[]> {
-  return kvListGuestCitationsLatest(limit)
+export async function listLatestGuestCitations(limit?: number): Promise<GuestCitationSubmission[]> {
+  // Before the read, as the deletion may be sent and leave the queue during it
+  const answered = answeredGuestCitations()
+  return (await kvListGuestCitationsLatest(limit)).filter((s) => !answered.has(s.id))
 }
 
-export function deleteGuestCitation(id: string): Promise<void> {
-  return kvDeleteGuestCitation(id)
+export function deleteGuestCitation(id: string): void {
+  removeGuestCitation(id)
 }

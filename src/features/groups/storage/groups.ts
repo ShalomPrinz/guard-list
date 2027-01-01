@@ -1,5 +1,5 @@
 import type { Group, Member } from '../../../shared/types'
-import { backupGroup, removeGroupBackup } from '../../../services/backup'
+import { backupGroup } from '../../../services/backup'
 import { notifyStorageChange } from '../../../shared/store/store'
 import { markGroupEdit } from '../../shared-group/storage/shares'
 import { keepMessagesOf } from './birthdayMessages'
@@ -47,7 +47,7 @@ export function upsertGroup(group: Group, storage: Storage = window.localStorage
     groups.push(group)
   }
   saveGroups(groups, storage)
-  void backupGroup(group)
+  backupGroup(group.id, storage)
 }
 
 /**
@@ -87,5 +87,5 @@ export function deleteGroup(id: string, storage: Storage = window.localStorage):
     getGroups(storage).filter((g) => g.id !== id),
     storage,
   )
-  void removeGroupBackup(id)
+  backupGroup(id, storage)
 }

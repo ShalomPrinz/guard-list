@@ -63,6 +63,7 @@ async function loadModules() {
     ...(await import('../../schedule/storage/schedules')),
     ...(await import('../../statistics/storage/statistics')),
     ...(await import('../../../services/syncFromCloud')),
+    ...(await import('../../../services/backupSync')),
     ...(await import('./shares')),
     ...(await import('./shareSync')),
   }
@@ -135,6 +136,7 @@ function saveList(app: Modules, saved: Schedule) {
   app.recordScheduleShifts(saved)
 }
 
+const backUp = (p: Phone) => on(p, (app) => app.sendQueuedBackups())
 const sync = (p: Phone, id = 'g1') => on(p, (app) => app.syncShare(id))
 const edit = (p: Phone, id: string, change: Partial<Member>) =>
   on(p, (app) => app.updateMember('g1', id, (m) => ({ ...m, ...change })))
@@ -653,8 +655,10 @@ describe('the backup', () => {
     edit(dana, 'b', { name: 'גם' })
     await sync(dana)
     await sync(avi)
+    await backUp(avi)
     await on(avi, (app) => app.pushLocalToCloud())
     await on(avi, (app) => app.restoreAtLogin())
+    await backUp(avi)
     const own = ['avi:groups:own', 'avi:schedules:own:o1', 'avi:statistics:חייל a']
     const keys = (await backedUpKeys('avi')).filter((k) => !/:(prefs|device)/.test(k))
     expect(keys).toEqual(own)
@@ -669,6 +673,7 @@ describe('the backup', () => {
       saveList(app, list('l3', ['חייל b']))
     })
     await on(avi, (app) => app.leaveSharedGroup('g1'))
+    await backUp(avi)
     await on(avi, (app) => app.pushLocalToCloud())
     const sets = calls.filter((c) => c.action === 'set' && c.username === 'avi')
     expect(sets.length).toBeGreaterThan(5)
@@ -684,12 +689,11 @@ describe('the backup', () => {
     })
     await sync(avi)
     await sync(dana)
-    await vi.waitFor(async () => {
-      const saved = await redis.get<Group>('dana:groups:g1')
-      expect(saved!.members[0].name).toBe('מאבי')
-      expect(saved!.shared).toBe(true)
-      expect(await redis.keys('dana:schedules:*')).toEqual(['dana:schedules:g1:l2'])
-    })
+    await backUp(dana)
+    const saved = await redis.get<Group>('dana:groups:g1')
+    expect(saved!.members[0].name).toBe('מאבי')
+    expect(saved!.shared).toBe(true)
+    expect(await redis.keys('dana:schedules:*')).toEqual(['dana:schedules:g1:l2'])
     expect(on(dana, (app) => app.getGroupById('g1'))).not.toHaveProperty('shared')
     const { shareId, invite: link } = share(dana)
     const backup = JSON.stringify(calls.filter((c) => c.action === 'set'))
@@ -700,7 +704,8 @@ describe('the backup', () => {
 
   it('gives whoever shared a private copy, which a new link of the friend connects again', async () => {
     const { dana, avi } = await twoPhones()
-    await vi.waitFor(async () => expect(await redis.get('dana:groups:g1')).toHaveProperty('shared'))
+    await backUp(dana)
+    expect(await redis.get('dana:groups:g1')).toHaveProperty('shared')
     const newPhone = await phone('dana')
     await on(newPhone, (app) => app.syncFromCloud())
     expect(on(newPhone, (app) => app.getGroupById('g1'))).toHaveProperty('shared', true)

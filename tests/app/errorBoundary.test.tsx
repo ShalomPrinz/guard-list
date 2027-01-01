@@ -10,7 +10,7 @@ import ErrorBoundary from '@/app/ErrorBoundary'
 import ErrorScreen from '@/app/ErrorScreen'
 
 vi.mock('@/services/cloudStorage', () => ({
-  kvSet: vi.fn().mockResolvedValue(undefined),
+  kvSet: vi.fn().mockResolvedValue('done'),
 }))
 
 import { kvSet } from '@/services/cloudStorage'
