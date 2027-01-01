@@ -15,8 +15,9 @@ const team = (...names: string[]) =>
     'g1',
   )
 
-/** Asks for news now, as the app does when the network is back, instead of within 5 seconds. */
-const askForNews = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')))
+/** Leaves for another app and comes back, which is when an open app asks for news. */
+const comeBack = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
 const waitingChanges = (page: Page) =>
   page.evaluate(() =>
@@ -27,9 +28,9 @@ const waitingChanges = (page: Page) =>
 
 /** Brings what was changed on one phone to another. */
 async function pass(from: Page, to: Page): Promise<void> {
-  await askForNews(from)
+  await comeBack(from)
   await expect.poll(() => waitingChanges(from)).toEqual([])
-  await askForNews(to)
+  await comeBack(to)
 }
 
 const row = (page: Page, name: string) =>
@@ -53,7 +54,7 @@ async function shareWith(page: Page, partner: Peer, names = ['אבי', 'בני',
   const link = await makeLink(page)
   await join(partner.page, link)
   await expect(partner.page.getByText('הצטרפת לקבוצה')).toBeVisible()
-  await askForNews(page)
+  await comeBack(page)
   await expect(page.getByText(`משותפת עם ${partner.username}`)).toBeVisible()
   return link
 }
@@ -103,8 +104,8 @@ test('someone new joins by the link, and each sees what the other does', async (
   await expect(friend.getByText(`משותפת עם ${user}`)).toBeVisible()
   await expect(button(friend, 'גדי')).toBeVisible()
 
-  // Without being asked, within seconds
-  await expect(page.getByText(`משותפת עם ${friendName}`)).toBeVisible({ timeout: 12_000 })
+  await page.reload()
+  await expect(page.getByText(`משותפת עם ${friendName}`)).toBeVisible()
 
   // Different people, and different things about one person
   await row(friend, 'אבי').getByRole('button', { name: /בסיס/ }).click()
@@ -171,7 +172,7 @@ test('the link is for one person, who can open it again', async ({
   await expect(visitor.getByText('הקישור הזה בוטל', { exact: false })).toBeVisible()
   await join(visitor, renewed)
   await expect(visitor.getByText('הצטרפת לקבוצה')).toBeVisible()
-  await askForNews(page)
+  await comeBack(page)
   await expect(page.getByRole('region', { name: 'מי בקבוצה' }).getByRole('listitem')).toHaveCount(3)
 })
 
@@ -334,7 +335,7 @@ test('deleting the group leaves it with the other, and the link brings it back',
   await p.reload()
   await expect(p.getByText('ברוך הבא!', { exact: false })).toBeVisible()
 
-  await askForNews(page)
+  await comeBack(page)
   await expect(page.getByText('עוד אף אחד לא הצטרף')).toBeVisible()
   await expect(button(page, 'גדי')).toBeVisible()
 
@@ -418,7 +419,7 @@ test.describe('on an iPhone', () => {
     await app.goto('/')
     await expect(app.getByText('2 חברים · 2 בסיס · משותפת')).toBeVisible()
     await expect(app.getByText('סבב')).toBeVisible()
-    await askForNews(page)
+    await comeBack(page)
     await expect(page.getByText(`משותפת עם ${name}`)).toBeVisible()
     await safari.close()
     await installed.close()
@@ -448,6 +449,34 @@ test('a phone that lost its data gets a copy that a new link connects', async ({
   await join(phone, await makeLink(partner.page))
   await expect(phone.getByText(`משותפת עם ${partner.username}`)).toBeVisible()
   await context.close()
+})
+
+test('each opening of the app, a group or its list asks once, and nothing is asked in between', async ({
+  page,
+  user: _,
+  partner,
+}) => {
+  await shareWith(page, partner)
+  await page.goto('/')
+  await toStep4(page, { end: '23:00' })
+  await button(page, 'צור לוח שמירה').click()
+  await whatsAppText(page)
+  await expect.poll(() => waitingChanges(page)).toEqual([])
+
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.postData()?.includes('sharedGroupSync')) asked++
+  })
+  const list = page.url()
+  await openGroup(page)
+  expect(asked).toBe(2)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'עריכת קבוצה' })).toBeVisible()
+  await page.goto(list)
+  await whatsAppText(page)
+  expect(asked).toBe(4)
+  await page.waitForTimeout(6000)
+  expect(asked).toBe(4)
 })
 
 test('a user who never shares asks the server for nothing about it', async ({ page, user: _ }) => {

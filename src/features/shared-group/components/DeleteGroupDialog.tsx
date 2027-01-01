@@ -18,7 +18,9 @@ export default function DeleteGroupDialog({ group, onDeleted, onCancel }: Props)
     if (!isShared || isOut) return ''
     if (others.length > 0) return ` היא תימחק רק מהטלפון הזה, ותישאר אצל ${others.join(', ')}.`
     if (!invite) return ''
-    return ` הקישור ששלחת יפסיק לעבוד${status === 'unreachable' ? ' כשהחיבור יחזור' : ''}.`
+    // The last answer may be from before the connection was lost
+    const isOffline = status === 'unreachable' || !navigator.onLine
+    return ` הקישור ששלחת יפסיק לעבוד${isOffline ? ' כשהחיבור יחזור' : ''}.`
   }
 
   function handleConfirm() {

@@ -911,11 +911,14 @@ describe('leaving', () => {
   })
 })
 
-it('tells since when the server has not answered', async () => {
+it('tells since when a change made here gets no answer', async () => {
   const { avi } = await twoPhones()
   const state = () => on(avi, (app) => app.getShareState('g1'))
   expect(state()).toEqual({ status: 'synced', unansweredSince: null })
   offline = true
+  await sync(avi)
+  expect(state()).toEqual({ status: 'unreachable', unansweredSince: null })
+  add(avi, member('new'))
   await sync(avi)
   const { unansweredSince } = state()
   expect(unansweredSince).toBeGreaterThan(0)

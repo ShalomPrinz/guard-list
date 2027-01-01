@@ -12,6 +12,7 @@ import MemberDetailsSheet from '../components/MemberDetailsSheet'
 import MemberRow from '../components/MemberRow'
 import { toast } from 'react-toastify'
 import ShareGroupRow from '../../shared-group/components/ShareGroupRow'
+import { useNewsOnOpening } from '../../shared-group/hooks/useSharedGroup'
 import { Cake, Check, Crown, Plus, UserPlus } from 'lucide-react'
 import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
@@ -39,6 +40,7 @@ export default function GroupEditScreen() {
   const [params] = useSearchParams()
 
   const group = useGroup(groupId)
+  useNewsOnOpening(groupId)
   // What is typed shows until the field is left, also when someone who shares the group renames it
   const [typedName, setTypedName] = useState<string | null>(null)
   const [newMemberName, setNewMemberName] = useState('')
