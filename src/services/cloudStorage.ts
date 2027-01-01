@@ -13,7 +13,7 @@
  *   group:{groupId}:members                           → string[] (all member usernames — managed server-side)
  *
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
- * kvGroupGetMembers, kvListGuestCitationsLatest), kvDeviceClaim, kvCollection*, kvSharedGroup, kvBirthdayPush
+ * kvGroupGetMembers, kvListGuestCitationsLatest), kvGetNoBackup, kvDeviceClaim, kvCollection*, kvSharedGroup, kvBirthdayPush
  * and kvDelAll, whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
  * kvSet, kvDel and kvClearUserData resolve false when the write may not have reached the server.
  * If no username is set, all helpers but kvBirthdayPush bail out silently without calling KV.
@@ -303,12 +303,18 @@ export async function kvDeleteGuestCitation(id: string): Promise<void> {
 }
 
 /**
- * Check whether the user has set the noBackup opt-out flag in KV.
- * Returns true if `{username}:prefs:noBackup` is set to true.
+ * Check whether the user has set the noBackup opt-out flag in KV (`{username}:prefs:noBackup` is true).
+ * Every sync and upload starts with it, so it throws KvUnreachableError with no answer: one wait tells
+ * that there is no connection, rather than one for each item.
  */
 export async function kvGetNoBackup(): Promise<boolean> {
-  const val = await kvGet<boolean>('prefs:noBackup')
-  return val === true
+  const username = getUsername()
+  if (!username) return false
+  const key = `${username}:prefs:noBackup`
+  const data = (await callKvForScreen({ action: 'get', key, username })) as {
+    value: boolean | null
+  } | null
+  return data?.value === true
 }
 
 /**

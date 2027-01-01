@@ -51,7 +51,12 @@ export async function syncFromCloud(): Promise<boolean> {
   if (getUsername() === null) return true
   // Check opt-out: fast path via localStorage, durable path via KV
   if (localStorage.getItem('noBackup')) return true
-  const noBackup = await isNoBackupSet()
+  let noBackup
+  try {
+    noBackup = await isNoBackupSet()
+  } catch {
+    return false // no connection, so there is nothing to ask for
+  }
   if (noBackup) {
     localStorage.setItem('noBackup', '1')
     return true
@@ -180,15 +185,25 @@ export async function restoreAtLogin(): Promise<void> {
 /**
  * Uploads all existing localStorage data to KV under the current username, from the cloud menu.
  * With `only`, uploads just those items (the ids an earlier call returned), as they are now.
- * Resolves the ids of the items whose upload failed; [] when all went through.
+ * Resolves the ids of the items whose upload failed; [] when all went through. With no connection
+ * that is all of them, at once.
  */
 export async function pushLocalToCloud(only?: readonly string[]): Promise<string[]> {
   if (getUsername() === null) return []
   const wanted = only ? new Set(only) : null
-  return uploadLocal((id) => wanted === null || wanted.has(id))
+  const isWanted = (id: string) => wanted === null || wanted.has(id)
+  try {
+    await isNoBackupSet()
+  } catch {
+    return localUploads()
+      .map(([id]) => id)
+      .filter(isWanted)
+  }
+  return uploadLocal(isWanted)
 }
 
-async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]> {
+/** Everything on the device that the backup holds, by id, and how to send it. */
+function localUploads(): [id: string, run: () => Promise<boolean>][] {
   const uploads: [id: string, run: () => Promise<boolean>][] = []
   for (const g of getGroups()) uploads.push([`group:${g.id}`, () => backupGroup(g)])
   for (const c of getStationsConfig()) {
@@ -201,10 +216,13 @@ async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]>
   }
   const theme = getTheme()
   if (theme) uploads.push(['theme', () => backupTheme(theme)])
+  return uploads
+}
 
+async function uploadLocal(isWanted: (id: string) => boolean): Promise<string[]> {
   const failed: string[] = []
   // One at a time, and no retry: a failure past the server's rate limit is reported, not resent.
-  for (const [id, run] of uploads) {
+  for (const [id, run] of localUploads()) {
     if (!isWanted(id)) continue
     if (!(await run())) failed.push(id)
   }

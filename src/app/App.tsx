@@ -6,6 +6,7 @@ import { ShortListWizardProvider } from '../features/short-list/ShortListWizardC
 import { syncFromCloud } from '../services/syncFromCloud'
 import { getUsername } from '../services/userStorage'
 import { isPhoneBrowser, offerIdentity } from '../services/installHandoff'
+import { keepAppOffline } from '../services/worker'
 import UsernameGate from './UsernameGate'
 import WizardsFollowGroup from './WizardsFollowGroup'
 import OpenTappedBirthday from './OpenTappedBirthday'
@@ -67,6 +68,8 @@ const INVITATIONS: Record<string, string | undefined> = {
 function AuthenticatedApp() {
   const { pathname } = useLocation()
   const [hasUsername, setHasUsername] = useState(() => getUsername() !== null)
+
+  useEffect(keepAppOffline, [])
 
   useEffect(() => {
     if (hasUsername) {

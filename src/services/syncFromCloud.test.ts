@@ -20,6 +20,7 @@ vi.mock('./cloudStorage', () => ({
 import {
   kvDelAll,
   kvGet,
+  kvGetNoBackup,
   kvList,
   kvMGet,
   kvSet,
@@ -284,6 +285,17 @@ describe('syncFromCloud', () => {
 
     // The parts that answered are still kept.
     expect(JSON.parse(storage.getItem('groups') ?? '[]')).toEqual([group])
+    expect(storage.getItem('synced')).toBeNull()
+  })
+
+  it('with no connection stops at the first call, and does not count this device as registered', async () => {
+    storage.removeItem('deviceKeyHealed')
+    vi.mocked(kvGetNoBackup).mockRejectedValueOnce(new Error('no answer'))
+
+    expect(await syncFromCloud()).toBe(false)
+    expect(mockedKvList).not.toHaveBeenCalled()
+    expect(mockedKvGetRaw).not.toHaveBeenCalled()
+    expect(storage.getItem('deviceKeyHealed')).toBeNull()
     expect(storage.getItem('synced')).toBeNull()
   })
 
@@ -619,6 +631,17 @@ describe('pushLocalToCloud', () => {
 
     mockedKvSet.mockResolvedValue(true)
     await expect(pushLocalToCloud()).resolves.toEqual([])
+  })
+
+  it('with no connection fails every item at once, without trying each', async () => {
+    storage.setItem('groups', JSON.stringify([makeGroup(), makeGroup({ id: 'g2' })]))
+    storage.setItem('theme', 'dark')
+    vi.mocked(kvGetNoBackup).mockRejectedValue(new Error('no answer'))
+
+    expect(await pushLocalToCloud()).toEqual(['group:g1', 'group:g2', 'theme'])
+    expect(await pushLocalToCloud(['group:g2'])).toEqual(['group:g2'])
+    expect(mockedKvSet).not.toHaveBeenCalled()
+    vi.mocked(kvGetNoBackup).mockResolvedValue(false)
   })
 
   it('with `only`, sends just those items, as they are now', async () => {

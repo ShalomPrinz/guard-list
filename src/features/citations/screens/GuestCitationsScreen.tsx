@@ -5,6 +5,10 @@ import Button from '../../../shared/ui/Button'
 import Field, { inputClass } from '../../../shared/ui/Field'
 import Screen from '../../../shared/ui/Screen'
 import { cn } from '../../../shared/ui/cn'
+import { SERVER_UNREACHABLE_MESSAGE } from '../logic/sharing'
+
+/** A weak signal may never answer. */
+const SEND_TIMEOUT_MS = 10_000
 
 const errorNote = 'animate-fadein text-sm font-medium text-danger-text'
 
@@ -14,7 +18,7 @@ export default function GuestCitationsScreen() {
   const [author, setAuthor] = useState('')
   const textId = useId()
   const [status, setStatus] = useState<
-    'idle' | 'submitting' | 'success' | 'rateLimit' | 'validation' | 'error'
+    'idle' | 'submitting' | 'success' | 'rateLimit' | 'validation' | 'error' | 'unreachable'
   >('idle')
 
   useEffect(() => {
@@ -28,6 +32,8 @@ export default function GuestCitationsScreen() {
       return
     }
     setStatus('submitting')
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS)
     try {
       const res = await fetch('/api/kv', {
         method: 'POST',
@@ -38,6 +44,7 @@ export default function GuestCitationsScreen() {
           text: text.trim(),
           author: author.trim(),
         }),
+        signal: controller.signal,
       })
       if (res.status === 429) {
         setStatus('rateLimit')
@@ -51,7 +58,9 @@ export default function GuestCitationsScreen() {
       setText('')
       setAuthor('')
     } catch {
-      setStatus('error')
+      setStatus('unreachable')
+    } finally {
+      clearTimeout(timer)
     }
   }
 
@@ -95,6 +104,11 @@ export default function GuestCitationsScreen() {
           {status === 'error' && (
             <p role="alert" className={errorNote}>
               שגיאה בשליחה — נסה שוב
+            </p>
+          )}
+          {status === 'unreachable' && (
+            <p role="alert" className={errorNote}>
+              {SERVER_UNREACHABLE_MESSAGE}
             </p>
           )}
           {status === 'success' && (

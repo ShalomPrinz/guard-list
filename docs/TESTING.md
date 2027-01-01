@@ -38,6 +38,7 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 - Query by role, placeholder or Hebrew text, never CSS. Assert what the user sees, and the KV key where the feature is a backup.
 - A headless browser has no on-screen keyboard: `e2e/keyboard.spec.ts` shrinks the page, or only a faked `visualViewport`, by a keyboard's height. Its `fields` table holds every control that opens the keyboard, so a new one gets a row there, and a line in `openedByTap` when a tap opens it. It can't show what a phone's browser scrolls by itself.
 - `e2e/install.spec.ts` opens the full Chromium in its own profile, as the headless shell and a private window never check whether an app can be installed.
+- `e2e/offline.spec.ts` builds the app and serves it from a stand-in for the live site (`e2e/helpers/release.ts`), which can lose the signal, hang or move to another release. The dev server of the other specs is never kept on the phone.
 - `e2e/birthday-push.spec.ts` delivers a push to the real worker through DevTools. A headless browser can't subscribe to a push service, tell its permission or show a notification, so the spec fakes those three.
 - A known bug is a spec of the correct behaviour marked `test.fail(true, '<the bug>')`; CI prints why each one failed, so a spec failing for the wrong reason shows. Fixing the bug turns it red: drop the mark then.
 - After a dnd-kit drop, wait out its click suppression before the next click (`helpers/wizard.ts` `drag`).

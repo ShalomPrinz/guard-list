@@ -58,20 +58,32 @@ Getters are still fine for a read at the moment of an action (a click, a random 
 
 ## Installing
 
-The browser installs the site as an app from `public/manifest.webmanifest`: it opens at `/` with no browser bars (`display: standalone`), under its own icon.
+The browser installs the site as an app from `public/manifest.webmanifest`: it opens at `/` with no browser bars (`display: standalone`), under its own icon. Browsers install it from their menu, and it opens [with no connection](#offline) either way.
 
-- No service worker answers for the network: browsers install from their menu without one, and this way every start loads the current release. The app therefore needs a connection to open. The one worker, `public/push-worker.js`, only shows [birthday notifications](#birthday-notifications); it has no `fetch` handler and no cache, and never gets one.
 - `id` is what a phone knows an installed app by, so it never changes.
 - Icons are the black figure of `app-icon.png` on white: `guard-192`/`guard-512` with rounded corners and a thin grey edge, so they show on a white page, `guard-maskable-512` full-bleed with the figure inside the central 80% that Android may crop to, `apple-touch-icon` full-bleed for iPhone. A changed picture gets a new file name in the manifest: Chrome compares the `icons` field, not the files, to offer installed apps the update. An iPhone keeps the icon it was added with.
 - The manifest's colors are white. Android paints its opening screen and the strip behind the phone's own bottom bar with them until the page shows.
 - `theme-color` paints the status bar in the header's color: `index.html` sets it before the first paint and `showTheme()` on a toggle.
 - On Android the installed app shares Chrome's storage. On iPhone it has its own, which starts empty; the username [comes over from Safari](STORAGE.md#app-added-from-safari).
 
+## Offline
+
+The app opens on any address with no connection, and everything it does on the phone alone works; what needs the server says at once that there is no connection. The one service worker, `public/push-worker.js`, keeps the last release that loaded whole. `AuthenticatedApp` registers it from the first start on, so a guest's page brings no app to a stranger's phone, and never in development.
+
+- **A release is its page.** The build writes the list of its files (scripts, styles, fonts, icons) into `index.html` (`listAppFiles` in `vite.config.ts`), so one answer of the server names a release and all of its files together. Pages that differ are different releases.
+- **A start asks the server first.** The release it has opens, downloaded before it opens, so a page never starts with some of its files missing. With no answer in 3 seconds, or the files not here 8 seconds later, the kept release opens; the download goes on, and the next start opens it.
+- **The page is saved last**, after every file of its release, so a download cut off leaves the release before it whole. The next one goes on from the files that are here.
+- **An open page is never touched or reloaded**, and the files of the release before the kept one stay, for a page that still runs it. Older ones are deleted.
+- **A missing file is no file:** Vercel answers any unknown path with the page (`vercel.json`), so a file that comes as HTML fails the download.
+- **`/api` is never answered from the phone**, nor is anything that isn't a file of the release.
+- **The server always wins.** An answer that is no release of this kind (a redirect, a page with no list) goes to the browser as if there were no worker, so a rollback to any release works.
+- **The worker's address never changes**, name included: every phone looks there for its next version on every start, and a [push subscription](#birthday-notifications) belongs to the one worker of the site. A bad worker is replaced by the next release, as installing one waits for no other page and never fails for a download; if the files it kept are bad too, a new `CACHE` name drops them.
+
 ## Birthday notifications
 
 A phone that switches them on gets one notification on the morning of its birthdays, also with the app closed. The server's side, the text included, is in [API](API.md#birthday-notifications); the switch is in [SCREENS](SCREENS.md#birthdays).
 
-- **The switch belongs to the phone**, not to the username or the backup: changing the username or removing the backup leaves it on. It covers every group on the phone, shared ones included. The worker is registered only when it goes on.
+- **The switch belongs to the phone**, not to the username or the backup: changing the username or removing the backup leaves it on. It covers every group on the phone, shared ones included. The [worker](#offline) is there with the switch off too, so only a push subscription means that it is on.
 - **`pushSync.ts` runs one operation at a time.** `watchBirthdays` asks it for a sync when the app opens or comes back, when the connection returns, and 2 seconds after a change in the groups. A sync sends the birthdays only when they differ from the last ones sent, or a week has passed: the server drops a phone whose subscription ended, and nothing else tells the app.
 - **Only the name and the day are sent**, never the year, the habits or the note.
 - **A lost answer:** `birthdayPush` is saved as off, with the subscription's endpoint, before the phone is first sent. So a phone that the server may hold while the switch shows off is always removed later.

@@ -11,6 +11,7 @@ import {
   kvDelAll,
   kvList,
   kvDeviceClaim,
+  kvGetNoBackup,
   kvGetRaw,
   kvSetRaw,
   isKvAvailable,
@@ -272,6 +273,20 @@ describe('cloudStorage', () => {
       const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
       expect(body.action).toBe('del')
       expect(body.key).toBe('testuser:share:rejectionNotification')
+    })
+  })
+
+  describe('kvGetNoBackup', () => {
+    it('is true only when the flag is set', async () => {
+      mockFetch({ value: true })
+      expect(await kvGetNoBackup()).toBe(true)
+      mockFetch({ value: null })
+      expect(await kvGetNoBackup()).toBe(false)
+    })
+
+    it('throws KvUnreachableError with no answer, which is not "not set"', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+      await expect(kvGetNoBackup()).rejects.toBeInstanceOf(KvUnreachableError)
     })
   })
 

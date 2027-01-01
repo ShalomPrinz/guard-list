@@ -192,7 +192,7 @@ describe('GuestCitationsScreen error states', () => {
     })
   })
 
-  it('shows generic error on network failure', async () => {
+  it('says there is no connection when the server gives no answer', async () => {
     const user = userEvent.setup()
     mockFetch.mockRejectedValue(new Error('network error'))
     renderGuest()
@@ -202,7 +202,7 @@ describe('GuestCitationsScreen error states', () => {
     await user.click(screen.getByRole('button', { name: 'שלח ציטוט' }))
 
     await waitFor(() => {
-      expect(screen.getByText('שגיאה בשליחה — נסה שוב')).toBeTruthy()
+      expect(screen.getByText('אין כרגע חיבור לשרת — נסה שוב')).toBeTruthy()
     })
   })
 })
