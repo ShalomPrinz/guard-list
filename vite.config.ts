@@ -1,5 +1,7 @@
-import { defineConfig, createLogger } from 'vite'
+import { defineConfig, createLogger, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHash } from 'crypto'
+import { readFileSync, readdirSync } from 'fs'
 import path from 'path'
 
 const logger = createLogger()
@@ -9,9 +11,41 @@ logger.error = (msg, options) => {
   loggerError(msg, options)
 }
 
+/**
+ * Writes the list of a build's files into its page, for the service worker to keep them together
+ * (docs/ARCHITECTURE.md, "Offline"). The hash makes a changed icon or manifest a new release too.
+ */
+function listAppFiles(): Plugin {
+  return {
+    name: 'list-app-files',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const built = Object.keys(bundle ?? {}).filter((file) => !/\.(html|map)$/.test(file))
+        const fixed = readdirSync('public').filter((file) => file !== 'push-worker.js')
+        const hash = createHash('sha256')
+        for (const file of fixed) hash.update(readFileSync(path.join('public', file)))
+        return [
+          {
+            tag: 'script',
+            attrs: {
+              type: 'application/json',
+              id: 'app-files',
+              'data-public': hash.digest('hex').slice(0, 12),
+            },
+            children: JSON.stringify([...built, ...fixed].map((file) => `/${file}`)),
+            injectTo: 'head',
+          },
+        ]
+      },
+    },
+  }
+}
+
 export default defineConfig({
   customLogger: logger,
-  plugins: [react()],
+  plugins: [react(), listAppFiles()],
   server: {
     proxy: {
       '/api/kv': 'http://localhost:3001',

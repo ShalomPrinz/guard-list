@@ -1,4 +1,5 @@
 import { getPushKey, removePushPhone, savePushPhone } from '../../../services/birthdayPush'
+import { registerWorker } from '../../../services/worker'
 import { visiblyBusy } from '../../../shared/logic/busy'
 import { localToday } from '../../../shared/logic/formatting'
 import { notifyStorageChange } from '../../../shared/store/store'
@@ -8,7 +9,6 @@ import { getBirthdayPush, saveBirthdayPush } from './birthdayPush'
 
 /** A push service that never answers would leave the switch on its way for good. */
 const SUBSCRIBE_TIMEOUT_MS = 20_000
-const WORKER_URL = '/push-worker.js'
 /** The server drops a phone whose subscription ended and can't tell it, so the list is sent again. */
 const SEND_AGAIN_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -61,7 +61,7 @@ function toBase64url(buffer: ArrayBuffer | null | undefined): string {
 
 /** The phone's subscription to the server's key; one made for an older key is replaced. */
 async function subscribe(key: string): Promise<PushSubscription> {
-  await navigator.serviceWorker.register(WORKER_URL)
+  await registerWorker()
   const { pushManager } = await navigator.serviceWorker.ready
   const current = await pushManager.getSubscription()
   if (current) {
