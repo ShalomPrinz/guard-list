@@ -75,11 +75,12 @@ From then on the two are separate copies over one backup. Each backs up item by 
 
 `syncFromCloud()` runs once per app load from `AuthenticatedApp`:
 
-1. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
-2. Finishes a pending statistics [reset](#statistics).
-3. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone: sending each back up would pass the server's rate limit and cut the restore short. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
+1. Asks whether the backup was [removed](#backup-removal). With no answer it stops there, so a phone with no connection waits for one call and not for each.
+2. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
+3. Finishes a pending statistics [reset](#statistics).
+4. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone: sending each back up would pass the server's rate limit and cut the restore short. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
 
-`pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the ids of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those ids, it sends only them.
+`pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the ids of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those ids, it sends only them. With no connection it fails them all after one call.
 
 ## Backup menu
 

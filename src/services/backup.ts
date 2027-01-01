@@ -153,7 +153,7 @@ export async function listBackedUpIds(): Promise<Set<string>> {
   return ids
 }
 
-/** Whether the durable noBackup flag is set in the cloud. */
+/** Whether the durable noBackup flag is set in the cloud; throws KvUnreachableError with no answer. */
 export function isNoBackupSet(): Promise<boolean> {
   return kvGetNoBackup()
 }
