@@ -243,6 +243,14 @@ describe('deleting a group', () => {
     expect(dialog.getByText(/הקישור ששלחת יפסיק לעבוד כשהחיבור יחזור\./)).toBeTruthy()
   })
 
+  it('with a link, says so also when the connection was lost since the last answer', async () => {
+    share({ people: ['dana'], invite: LINK })
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const { dialog } = await askToDelete()
+    expect(dialog.getByText(/הקישור ששלחת יפסיק לעבוד כשהחיבור יחזור\./)).toBeTruthy()
+    onLine.mockRestore()
+  })
+
   it('that is not shared asks the server for nothing', async () => {
     const { dialog, confirm } = await askToDelete()
     expect(dialog.getByText('למחוק את "מחלקה"?')).toBeTruthy()

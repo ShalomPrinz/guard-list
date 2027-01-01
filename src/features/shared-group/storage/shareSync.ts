@@ -22,7 +22,7 @@ export type ShareStatus = 'synced' | 'unreachable' | 'out'
 
 export interface ShareState {
   status: ShareStatus | 'unknown' // no sync has ended since the app opened
-  unansweredSince: number | null
+  unansweredSince: number | null // since when changes made here wait for an answer
 }
 
 export type InviteResult = { invite: string } | 'unreachable' | 'out' | 'noGroup'
@@ -52,12 +52,15 @@ export function getShareState(groupId: string): ShareState {
   return states.get(groupId) ?? UNKNOWN
 }
 
-/** Notifies only on a change, as a group is checked every few seconds. */
-function setStatus(groupId: string, status: ShareStatus): ShareStatus {
-  const { status: before, unansweredSince } = getShareState(groupId)
-  if (status !== before) {
-    const since = status === 'unreachable' ? (unansweredSince ?? Date.now()) : null
-    states.set(groupId, { status, unansweredSince: since })
+/** Notifies only on a change, as most answers hold nothing new. */
+function setStatus(groupId: string, status: ShareStatus, storage: Storage): ShareStatus {
+  const before = getShareState(groupId)
+  const { pending = {} } = getShare(groupId, storage) ?? {}
+  // A question for news that failed says nothing about a change made long after it
+  const isLate = status === 'unreachable' && Object.keys(pending).length > 0
+  const unansweredSince = isLate ? (before.unansweredSince ?? Date.now()) : null
+  if (status !== before.status || unansweredSince !== before.unansweredSince) {
+    states.set(groupId, { status, unansweredSince })
     notifyStorageChange()
   }
   return status
@@ -236,11 +239,11 @@ async function syncAndReport(
 ): Promise<ShareStatus | 'notShared'> {
   try {
     const status = await syncNow(groupId, storage)
-    return status === 'notShared' ? status : setStatus(groupId, status)
+    return status === 'notShared' ? status : setStatus(groupId, status, storage)
   } catch (e) {
     // Not the server's doing (a full localStorage), but a retry is the same remedy.
     console.error('[shared group] sync failed:', e)
-    return setStatus(groupId, 'unreachable')
+    return setStatus(groupId, 'unreachable', storage)
   }
 }
 
@@ -365,7 +368,7 @@ export function joinGroup(
       return { status: 'unreachable' }
     }
     fullReads.set(groupId, Date.now())
-    setStatus(groupId, 'synced')
+    setStatus(groupId, 'synced', storage)
     // The answer is from before this phone's last changes were sent
     if (isCallingOff) await syncAndReport(groupId, storage)
     return { status: isCallingOff ? 'joined' : status, groupId }

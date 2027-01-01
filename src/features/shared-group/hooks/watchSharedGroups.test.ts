@@ -64,31 +64,27 @@ describe('watchSharedGroups', () => {
     sync.mockClear()
   })
 
-  it('asks every 5 seconds, and every 15 after two quiet minutes until a touch', async () => {
-    await wait(MINUTE)
-    expect(sync).toHaveBeenCalledTimes(12)
-    await wait(MINUTE + 5 * SECOND)
-    sync.mockClear()
-    await wait(MINUTE)
-    expect(sync).toHaveBeenCalledTimes(4)
-    sync.mockClear()
+  it('never asks again by itself, also after a touch or news', async () => {
+    await wait(10 * MINUTE)
     document.dispatchEvent(new Event('pointerdown'))
-    await wait(0)
-    expect(sync).toHaveBeenCalledTimes(1)
-    await wait(10 * SECOND)
-    expect(sync).toHaveBeenCalledTimes(3)
+    put('g1', share({ rev: 2 }))
+    notifyStorageChange()
+    await wait(60 * MINUTE)
+    expect(sync).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('stays quick while news come in', async () => {
-    sync.mockImplementation(async () => {
-      const current = getShare('g1')!
-      put('g1', { ...current, rev: current.rev + 1 })
-      return 'synced'
-    })
-    await wait(5 * MINUTE)
-    sync.mockClear()
+  it('asks on coming back to the app and when the connection returns', async () => {
+    show('hidden')
+    window.dispatchEvent(new Event('online'))
     await wait(MINUTE)
-    expect(sync).toHaveBeenCalledTimes(12)
+    expect(sync).not.toHaveBeenCalled()
+    show('visible')
+    await wait(0)
+    expect(sync).toHaveBeenCalledTimes(1)
+    window.dispatchEvent(new Event('online'))
+    await wait(MINUTE)
+    expect(sync).toHaveBeenCalledTimes(2)
   })
 
   it('sends once, 0.8 seconds after the last of several changes', async () => {
@@ -101,56 +97,82 @@ describe('watchSharedGroups', () => {
     expect(sync).toHaveBeenCalledTimes(1)
   })
 
-  it('asks less often while the server does not answer, and at once when the network is back', async () => {
+  it('sends a change of one group without asking about the others', async () => {
+    put('g2', share())
+    rename('ב')
+    await wait(SECOND)
+    expect(sync.mock.calls).toEqual([['g1']])
+  })
+
+  it('tries a change that waits again every minute until it has gone through', async () => {
     sync.mockResolvedValue('unreachable')
-    await wait(5 * SECOND)
-    sync.mockClear()
-    await wait(14 * SECOND)
-    expect(sync).not.toHaveBeenCalled()
-    window.dispatchEvent(new Event('online'))
-    await wait(0)
+    rename('ב')
+    await wait(SECOND)
+    expect(sync).toHaveBeenCalledTimes(1)
+    await wait(2 * MINUTE)
+    expect(sync).toHaveBeenCalledTimes(3)
+    sync.mockImplementation(async () => {
+      put('g1', share())
+      return 'synced'
+    })
+    await wait(10 * MINUTE)
+    expect(sync).toHaveBeenCalledTimes(4)
+  })
+
+  it('sends what the server never takes once, and not again on a timer', async () => {
+    rename('ב')
+    await wait(60 * MINUTE)
+    expect(Object.keys(getShare('g1')!.pending)).toEqual(['group'])
     expect(sync).toHaveBeenCalledTimes(1)
   })
 
-  it('asks nothing while hidden, sends what waits on hiding, and asks at once when shown', async () => {
-    show('hidden')
-    await wait(MINUTE)
-    expect(sync).not.toHaveBeenCalled()
+  it('sends a change also when the clock was set back', async () => {
+    rename('ב')
+    await wait(SECOND)
+    put('g1', share())
+    vi.setSystemTime(Date.now() - 60 * MINUTE)
+    rename('ג')
+    await wait(SECOND)
+    expect(sync).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not ask again for news that got no answer', async () => {
+    sync.mockResolvedValue('unreachable')
     show('visible')
-    await wait(0)
+    await wait(10 * MINUTE)
     expect(sync).toHaveBeenCalledTimes(1)
-    sync.mockClear()
+  })
+
+  it('sends what waits on hiding, and then nothing until it is shown', async () => {
     rename('ב')
     show('hidden')
     expect(sync).toHaveBeenCalledTimes(1)
-    await wait(MINUTE)
-    expect(sync.mock.calls.length).toBeLessThanOrEqual(2)
+    await wait(10 * MINUTE)
+    expect(sync).toHaveBeenCalledTimes(1)
   })
 
-  it('asks for a group it is out of only when the app opens or is shown', async () => {
+  it('asks for a group it is out of, and for none that was deleted here', async () => {
     put('g1', share({ out: true }))
     put('g2', share())
     put('g3', share({ left: true }))
-    await wait(5 * SECOND)
-    expect(sync.mock.calls).toEqual([['g2']])
-    sync.mockClear()
     show('visible')
     await wait(0)
     expect(sync.mock.calls).toEqual([['g1'], ['g2']])
   })
 
   it('tells of a deleted group until there is an answer, and never syncs it', async () => {
-    put('g1', share({ left: true, leaving: { group: null, lists: [] } }))
     finish.mockResolvedValue(false)
-    await wait(5 * SECOND)
+    put('g1', share({ left: true, leaving: { group: null, lists: [] } }))
+    notifyStorageChange()
+    await wait(MINUTE)
     expect(finish.mock.calls).toEqual([['g1']])
-    await wait(15 * SECOND)
+    await wait(MINUTE)
     expect(finish).toHaveBeenCalledTimes(2)
     window.dispatchEvent(new Event('online'))
     await wait(0)
     expect(finish).toHaveBeenCalledTimes(3)
     put('g1', share({ left: true }))
-    await wait(MINUTE)
+    await wait(10 * MINUTE)
     expect(finish).toHaveBeenCalledTimes(3)
     expect(sync).not.toHaveBeenCalled()
   })

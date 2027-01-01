@@ -5,6 +5,7 @@ import { useListGone } from '../hooks/useListGone'
 import { useSchedule } from '../hooks/useSchedules'
 import { getGroupById } from '../../groups/storage/groups'
 import { useGroup } from '../../groups/hooks/useGroups'
+import { useNewsOnOpening } from '../../shared-group/hooks/useSharedGroup'
 import { formatScheduleForWhatsApp } from '../logic/generateSchedule'
 import { contentKey } from '../logic/listContent'
 import { countUnassigned } from '../logic/orderBoard'
@@ -67,6 +68,7 @@ export default function ResultScreen() {
   const schedule = useSchedule(scheduleId)
   const group = useGroup(schedule?.groupId)
   useListGone(schedule !== undefined)
+  useNewsOnOpening(schedule?.groupId)
   // The name being typed, beside the one it was opened with; otherwise the saved one shows
   const [nameEdit, setNameEdit] = useState<{ from: string; to: string } | null>(null)
   const [showUniteModal, setShowUniteModal] = useState(false)

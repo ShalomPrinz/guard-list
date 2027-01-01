@@ -42,11 +42,18 @@ The group and its lists stay in `groups` and `schedules`, so every screen works 
 
 - A mark is cleared when its item was answered and hasn't changed again since. A received item that is marked again here is left alone.
 - **Nothing is removed here unless the answer says that it was deleted.** An empty, broken or missing answer changes nothing.
-- **Everything is read again** when the app opens, once a day while it stays open, and after another tab wrote. That repairs whatever an older version did here. What the server has never heard of is then sent rather than dropped, which is also how joining over a copy works: the server's items win, and what only this phone has is added.
+- **Everything is read again** when the app opens, on the first question after a day of staying open, and after another tab wrote. That repairs whatever an older version did here. What the server has never heard of is then sent rather than dropped, which is also how joining over a copy works: the server's items win, and what only this phone has is added.
 - The revision is saved last, and an answer that another tab has overtaken is thrown away and asked for again.
 - Only "Not a member" from the server itself means that this phone is out (`out`); any other failure is no answer. A phone that is out keeps everything as a private copy.
 
-`watchSharedGroups.ts` asks every 5 seconds while the app is visible, every 15 after two minutes with no touch and no news or with no answer, and sends a change 0.8 seconds after the last one, or at once when the app is hidden. It asks because an Edge Function can't hold a connection open for hours; a check that finds nothing costs one Redis command. A phone that shares no group, and has none left to [leave](#sharing-and-joining), sets none of this up.
+**Nothing asks for news on a timer**, as the free Redis plan is small ([cost](API.md#shared-groups)). What the others did is loaded:
+
+- when the app opens or the page is refreshed, when it comes back from another app, and when the connection returns (`watchSharedGroups.ts`);
+- when a page of the group opens: its edit screen or one of its lists (`useNewsOnOpening()`), so that an edit starts from what the others did. Opening the app straight on such a page is one question.
+
+A change is sent 0.8 seconds after the last one, or at once when the app is hidden, for its group alone, and the answer brings that group's news too. Only what got no answer, a change or a [delete](#sharing-and-joining), is tried again every minute while the app is visible, until it goes through. News that got no answer wait for the next moment above. A phone that shares no group, and has none left to leave, sets none of this up.
+
+An open screen may therefore be behind for as long as it stays open. Changes to different items still merge, and a deletion still wins. Two edits of one list made meanwhile don't merge: the later one replaces the whole list.
 
 ## Hours
 
@@ -67,7 +74,7 @@ What each screen shows is in [SCREENS](SCREENS.md#shared-groups).
 - **The link** is `/join-group#<invite>`: what follows the `#` never reaches a server log, and `ErrorBoundary` drops it. It is for one person, so the join screen waits for a tap.
 - The same link is given until someone new comes in, as a new one cancels it. The old one is forgotten before a new one is asked for: when that answer is lost, the server may have cancelled it already.
 - **Deleting a shared group** goes through `leaveSharedGroup()`; `deleteGroup()` alone doesn't leave, and the next sync brings the group back. It is gone from the phone at once, with or without a connection, and the others keep it.
-  - **Until the server was told**, its share is `left` with a `leaving`: what the waiting marks are sent from, as the group itself is gone. `finishLeaving()` sends them and then leaves, tried with every sync. "Not a member" ends it too.
+  - **Until the server was told**, its share is `left` with a `leaving`: what the waiting marks are sent from, as the group itself is gone. `finishLeaving()` sends them and then leaves, tried at the same moments as a change that waits. "Not a member" ends it too.
   - Only what was changed before the delete is sent. What is done afterwards to its lists, which stay here, is this phone's alone.
   - Joining again by a link calls off a delete that still waits.
 - **A copy from the backup** is connected by a new link from someone in the group. It can also be shared anew, for when nobody else ever joined; whoever is in the old one stays there until they open the new link.

@@ -1,96 +1,85 @@
+import type { GroupShare } from '../../../shared/types'
 import { notifyStorageChange, subscribeStorage } from '../../../shared/store/store'
 import { getShares, SHARES_KEY } from '../storage/shares'
 import { finishLeaving, requestFullReads, syncShare } from '../storage/shareSync'
 
 /** After the last change, so that typing a name is one call. */
 const SEND_AFTER_MS = 800
-const CHECK_EVERY_MS = 5_000
-/** With nobody touching the phone and no news, or with no answer. */
-const SLOW_CHECK_EVERY_MS = 15_000
-const IDLE_AFTER_MS = 2 * 60_000
+const RETRY_AFTER_MS = 60_000
 
 const isHidden = () => document.visibilityState === 'hidden'
 
-function liveShares() {
-  return Object.entries(getShares()).filter(([, share]) => !share.left)
-}
+/** Whether something of this phone's own hasn't reached the server: a change, or that the group was deleted here. */
+const isWaiting = ({ left, leaving, out, pending }: GroupShare) =>
+  leaving !== undefined || (!left && !out && Object.keys(pending).length > 0)
+
+const groupsThat = (isMeant: (share: GroupShare) => boolean) =>
+  Object.entries(getShares()).filter(([, share]) => isMeant(share))
 
 /**
  * Keeps the shared groups in sync while the app is open, and tells the server of deleted ones, until the
- * function it returns is called. Asks rather than being told, as a Vercel Edge Function can't hold a
- * connection open for hours; a hidden app asks nothing.
+ * function it returns is called. Every question costs Redis commands, so news are asked for only when the
+ * app opens, when it is shown again and when the connection returns, never on a timer. Only what waits on
+ * this phone is tried again, until it has gone through.
  */
 export function watchSharedGroups(): () => void {
   let isStopped = false
-  let checkTimer: ReturnType<typeof setTimeout> | undefined
   let sendTimer: ReturnType<typeof setTimeout> | undefined
-  let activeAt = Date.now()
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
   let lastRaw: string | null = null
-  let newestMark = 0
+  /** When each item that waits was marked, as of the last look. */
+  let seenMarks = new Map<string, number>()
 
-  const isIdle = () => Date.now() - activeAt > IDLE_AFTER_MS
-  const revisions = () =>
-    liveShares()
-      .map(([, share]) => share.rev)
-      .join()
-
-  /** A phone that is out is asked about only on opening the app: a link brings it back, not waiting. */
-  async function check(withOut = false) {
-    clearTimeout(checkTimer)
+  async function sync(isMeant: (share: GroupShare) => boolean): Promise<void> {
     clearTimeout(sendTimer)
-    const before = revisions()
-    let isAnswered = true
-    for (const [groupId, share] of Object.entries(getShares())) {
-      if (share.leaving && !(await finishLeaving(groupId))) isAnswered = false
-    }
-    for (const [groupId, share] of liveShares()) {
-      if (share.out && !withOut) continue
-      if ((await syncShare(groupId)) === 'unreachable') isAnswered = false
-    }
-    if (revisions() !== before) activeAt = Date.now()
-    clearTimeout(checkTimer)
-    if (isStopped || isHidden()) return
-    const wait = isAnswered && !isIdle() ? CHECK_EVERY_MS : SLOW_CHECK_EVERY_MS
-    checkTimer = setTimeout(() => void check(), wait)
+    clearTimeout(retryTimer)
+    retryTimer = undefined
+    // All at once, so that a screen that opens at the same moment joins these calls
+    const answers = await Promise.all(
+      groupsThat(isMeant).map(([id, { leaving }]) => (leaving ? finishLeaving(id) : syncShare(id))),
+    )
+    if (answers.some((a) => a === false || a === 'unreachable')) retryLater()
   }
 
-  function sendMarked() {
-    clearTimeout(sendTimer)
-    for (const [groupId, share] of liveShares()) {
-      if (!share.out && Object.keys(share.pending).length > 0) void syncShare(groupId)
-    }
+  /** A hidden app leaves its changes to the tab in use, or to when it is shown again. */
+  function sendWaiting() {
+    if (!isHidden()) void sync(isWaiting)
+  }
+
+  function retryLater() {
+    if (isStopped || retryTimer !== undefined || groupsThat(isWaiting).length === 0) return
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined
+      sendWaiting()
+    }, RETRY_AFTER_MS)
+  }
+
+  function askForNews() {
+    if (!isHidden()) void sync((share) => !share.left || share.leaving !== undefined)
   }
 
   function onStorageChange() {
     const raw = window.localStorage.getItem(SHARES_KEY)
     if (raw === lastRaw) return
     lastRaw = raw
-    const marks = liveShares().flatMap(([, share]) => Object.values(share.pending))
-    const newest = marks.reduce((max, { at }) => Math.max(max, at), 0)
-    if (newest <= newestMark) return
-    newestMark = newest
+    // The delete itself tells the server at once, and only what becomes of it isn't known here
+    if (groupsThat((s) => s.leaving !== undefined).length > 0) retryLater()
+    const before = seenMarks
+    seenMarks = new Map(
+      groupsThat((s) => !s.left).flatMap(([id, { pending }]) =>
+        Object.entries(pending).map(([key, { at }]) => [`${id} ${key}`, at] as const),
+      ),
+    )
+    if (![...seenMarks].some(([mark, at]) => before.get(mark) !== at)) return
     clearTimeout(sendTimer)
-    sendTimer = setTimeout(() => void check(), SEND_AFTER_MS)
+    sendTimer = setTimeout(sendWaiting, SEND_AFTER_MS)
   }
 
   function onVisibilityChange() {
-    if (isHidden()) {
-      clearTimeout(checkTimer)
-      sendMarked()
-    } else {
-      activeAt = Date.now()
-      void check(true)
-    }
-  }
-
-  function onActivity() {
-    const wasIdle = isIdle()
-    activeAt = Date.now()
-    if (wasIdle) void check()
-  }
-
-  function onOnline() {
-    void check()
+    if (!isHidden()) return askForNews()
+    // The app may be closed now, so what waits goes at once
+    clearTimeout(sendTimer)
+    for (const [id] of groupsThat((s) => !s.left && isWaiting(s))) void syncShare(id)
   }
 
   function onOtherTabWrite({ key }: StorageEvent) {
@@ -100,21 +89,17 @@ export function watchSharedGroups(): () => void {
 
   const unsubscribe = subscribeStorage(onStorageChange)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  document.addEventListener('pointerdown', onActivity)
-  document.addEventListener('keydown', onActivity)
-  window.addEventListener('online', onOnline)
+  window.addEventListener('online', askForNews)
   window.addEventListener('storage', onOtherTabWrite)
-  void check(true)
+  askForNews()
 
   return () => {
     isStopped = true
-    clearTimeout(checkTimer)
     clearTimeout(sendTimer)
+    clearTimeout(retryTimer)
     unsubscribe()
     document.removeEventListener('visibilitychange', onVisibilityChange)
-    document.removeEventListener('pointerdown', onActivity)
-    document.removeEventListener('keydown', onActivity)
-    window.removeEventListener('online', onOnline)
+    window.removeEventListener('online', askForNews)
     window.removeEventListener('storage', onOtherTabWrite)
   }
 }
