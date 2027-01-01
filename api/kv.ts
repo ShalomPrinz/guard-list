@@ -707,17 +707,17 @@ const isToken = (value: unknown): value is string =>
 
 const phoneField = async (key: string) => `phone:${await sha256(key)}`;
 
-// Open phones ask for news every few seconds, so that is counted in memory, per instance: the Redis
-// limiter would cost four times the commands of the question itself.
-const POLLS_PER_MINUTE = 120;
-let pollWindow = { minute: 0, counts: new Map<string, number>() };
+// A question for news, at every opening of the app, is counted in memory, per instance: the Redis
+// limiter would cost several times the commands of the question itself. Phones on one network share it.
+const ASKS_PER_MINUTE = 120;
+let askWindow = { minute: 0, counts: new Map<string, number>() };
 
-function isPollAllowed(ip: string): boolean {
+function isAskAllowed(ip: string): boolean {
   const minute = Math.floor(Date.now() / 60_000);
-  if (pollWindow.minute !== minute) pollWindow = { minute, counts: new Map() };
-  const count = (pollWindow.counts.get(ip) ?? 0) + 1;
-  pollWindow.counts.set(ip, count);
-  return count <= POLLS_PER_MINUTE;
+  if (askWindow.minute !== minute) askWindow = { minute, counts: new Map() };
+  const count = (askWindow.counts.get(ip) ?? 0) + 1;
+  askWindow.counts.set(ip, count);
+  return count <= ASKS_PER_MINUTE;
 }
 
 // Join order; a person with two phones is listed once.
@@ -737,19 +737,20 @@ function replyItem(key: string, items: Record<string, unknown>) {
 }
 
 // `rev` is read before the items, so what changes in between is only sent again, never missed.
-async function readWholeGroup(keys: SharedGroupKeys) {
+async function readGroup(keys: SharedGroupKeys) {
   const read = kv.pipeline();
   read.hgetall(keys.head);
   read.hgetall(keys.items);
   const [head, itemsRaw] = (await read.exec()) as (Record<string, unknown> | null)[];
   const items = itemsRaw ?? {};
   const itemKeys = new Set(Object.keys(items).map((field) => field.replace(/^-/, "")));
-  return {
+  const reply = {
     rev: Number(head?.rev ?? 0),
     full: true,
     items: [...itemKeys].map((key) => replyItem(key, items)),
     people: peopleOf(head),
   };
+  return { head, reply };
 }
 
 function parseGroupChange(value: unknown, now: number): GroupChange | null {
@@ -833,7 +834,7 @@ async function handleSharedGroupJoin(
   if (!head?.group) return json({ status: "notFound" });
   const groupId = (head.group as { id: string }).id;
   if (head[phone]) {
-    return json({ status: "alreadyIn", shareId, groupId, ...(await readWholeGroup(keys)) });
+    return json({ status: "alreadyIn", shareId, groupId, ...(await readGroup(keys)).reply });
   }
 
   let owner = usedBy;
@@ -849,7 +850,7 @@ async function handleSharedGroupJoin(
   write.rpush(keys.log, PEOPLE_CHANGED);
   write.hincrby(keys.head, "rev", 1);
   await write.exec();
-  return json({ status: "joined", shareId, groupId, ...(await readWholeGroup(keys)) });
+  return json({ status: "joined", shareId, groupId, ...(await readGroup(keys)).reply });
 }
 
 async function handleSharedGroupLeave(body: Record<string, unknown>): Promise<Response> {
@@ -889,6 +890,11 @@ async function handleSharedGroupSync(body: Record<string, unknown>): Promise<Res
 
   const keys = sharedGroupKeys(shareId);
   const phone = await phoneField(key);
+  // Opening the app: membership is checked on the same read that brings the group, to save a command
+  if (since === undefined && changes.length === 0) {
+    const { head, reply } = await readGroup(keys);
+    return head?.[phone] ? json(reply) : json({ error: "Not a member" }, 403);
+  }
   const check = kv.pipeline();
   check.hmget(keys.head, "rev", phone);
   if (changes.length > 0) {
@@ -929,7 +935,12 @@ async function handleSharedGroupSync(body: Record<string, unknown>): Promise<Res
   } else if (from !== null && from < rev) {
     log = await kv.lrange(keys.log, from, -1);
   }
-  if (from === null) return json(await readWholeGroup(keys));
+  if (from === null) return json((await readGroup(keys)).reply);
+  // Nobody else changed anything since, so what was just written is the answer, with no need to read it
+  if (applied.length > 0 && log.length === applied.length && kept.length === 0) {
+    const items = applied.map((k) => replyItem(k, toSet));
+    return json({ rev: from + log.length, full: false, items });
+  }
 
   const changed = [...new Set([...log.filter((k) => k !== PEOPLE_CHANGED), ...kept])];
   const read = kv.pipeline();
@@ -954,10 +965,10 @@ async function handleSharedGroup(
   body: Record<string, unknown>,
   ip: string,
 ): Promise<Response> {
-  const isPoll =
+  const isAsk =
     action === "sharedGroupSync" &&
     (body.changes === undefined || (Array.isArray(body.changes) && body.changes.length === 0));
-  const isAllowed = isPoll ? isPollAllowed(ip) : (await sharedGroupRatelimit.limit(ip)).success;
+  const isAllowed = isAsk ? isAskAllowed(ip) : (await sharedGroupRatelimit.limit(ip)).success;
   if (!isAllowed) return json({ error: "Too many requests" }, 429);
 
   // The phone's key is what lets it in; a username is only the name the others see.

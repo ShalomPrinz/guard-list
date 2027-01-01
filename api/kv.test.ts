@@ -921,6 +921,22 @@ function useFakeRedis() {
   });
 }
 
+/** A pipeline of the fake Redis that notes the name of every command it is given. */
+function counted(pipe: Record<string, unknown>, commands: string[]) {
+  const noting: Record<string, unknown> = new Proxy(pipe, {
+    get: (target, name: string) => {
+      const command = target[name] as (...args: unknown[]) => unknown;
+      if (name === "exec") return command;
+      return (...args: unknown[]) => {
+        commands.push(name);
+        command(...args);
+        return noting;
+      };
+    },
+  });
+  return noting;
+}
+
 async function call(body: Record<string, unknown>) {
   const res = await handler(makeReq(body));
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
@@ -1685,7 +1701,7 @@ describe("shared group actions", () => {
         ),
       );
 
-    it("stops an address that polls without end, for that minute alone", async () => {
+    it("stops an address that asks without end, for that minute alone", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-30T10:00:00Z") });
       try {
         await create();
@@ -1697,6 +1713,30 @@ describe("shared group actions", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    // Upstash bills each of these, and with changes the limiter's own too
+    it("spends few Redis commands", async () => {
+      await shared();
+      const commands: string[] = [];
+      kvMock.pipeline.mockImplementation(() => counted(fake.pipeline(), commands));
+      kvMock.multi.mockImplementation(() => counted(fake.multi(), commands));
+      const spent = async (phone: string, extra: Record<string, unknown>) => {
+        commands.length = 0;
+        kvMock.lrange.mockClear();
+        ratelimitMock.limit.mockClear();
+        await sync(phone, extra);
+        const direct = kvMock.lrange.mock.calls.map(() => "lrange");
+        return [...commands, ...direct].join(" ");
+      };
+      expect(await spent(PHONE_A, {})).toBe("hgetall hgetall");
+      const { rev } = (await sync(PHONE_A)).body as { rev: number };
+      expect(await spent(PHONE_A, { since: rev })).toBe("hmget");
+      expect(ratelimitMock.limit).not.toHaveBeenCalled();
+      expect(await spent(PHONE_A, { since: rev, changes: [member("m1", "דנה")] })).toBe(
+        "hmget hmget hset rpush hincrby lrange",
+      );
+      expect(await spent(PHONE_B, { since: rev })).toBe("hmget hmget lrange");
     });
 
     it("counts changes in the Redis limiter", async () => {

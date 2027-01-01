@@ -80,7 +80,7 @@ A malformed field answers 400, a limit 429, a failure 500; none of them changes 
 - **The later edit of one item wins.** `age` is how many ms ago it was edited, so a phone that was offline can't undo a newer edit and phones' clocks don't matter. A refused change comes back in `items` with what the server has.
 - **A deletion is final.** It is a mark that is only ever added, so no edit brings the item back, whatever its time; a new item needs a new id.
 - **Keys:** `sharedGroup:{shareId}:head` (hash: the revision, the open invite, a field per phone), `:items` (hash), `:log` (list of the changed keys; its length is the revision, so `since` is a position in it), and `sharedGroupInvite:{hash}` with its `:usedBy`. A change writes the first three in one `MULTI`, so a reader never sees a revision without its items. The capital letter keeps them all out of every lowercased user namespace.
-- **Cost:** a sync that finds nothing new is one Redis command, since phones ask every few seconds. Without changes it is limited in memory (120/min per IP in each instance), as the Redis limiter alone costs 4 commands; every other call has a Redis limit of 60/min per IP, apart from the backup's.
+- **Cost, in Redis commands:** opening the app 2 for each group, the whole of it; a question that finds nothing new 1, and 3 with news; a change 10, of which the Redis limiter is 4, and 1 more when it brings news. So phones [ask only at certain moments](SHARED-GROUPS.md#sync), never on a timer. Questions without changes are limited in memory (120/min per IP in each instance), as the Redis limiter would cost more than they do; every other call has a Redis limit of 60/min per IP, apart from the backup's.
 
 ## Birthday notifications
 
