@@ -994,6 +994,18 @@ describe("deviceClaim action", () => {
     expect(await claim("phone-c", true)).toBe("blocked");
   });
 
+  it("holds the backup off for 24 hours in the call that removes it", async () => {
+    await fake.set("dana:groups:g1", {});
+    await call({ action: "clearUserData", username: "dana" });
+    expect((await fake.keys("dana:*")).sort()).toEqual([
+      "dana:backupSuspendedUntil",
+      "dana:prefs:noBackup",
+    ]);
+    const { body } = await call({ action: "checkBackupSuspension", username: "dana" });
+    expect(body.suspended).toBe(true);
+    expect(body.suspendedUntil).toBeGreaterThan(Date.now() + 23.9 * 60 * 60 * 1000);
+  });
+
   it.each([[undefined], [""], [7], ["x".repeat(129)]])("rejects the device id %s", async (id) => {
     expect(await claim(id)).toBe(400);
     expect(await fake.keys("*")).toEqual([]);

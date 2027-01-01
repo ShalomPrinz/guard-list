@@ -357,6 +357,9 @@ async function handleCheckBackupSuspension(username: string): Promise<Response> 
   return json({ suspended: true, suspendedUntil: val });
 }
 
+/** How long after removing the backup it can't be turned on again. */
+const BACKUP_SUSPENSION_MS = 24 * 60 * 60 * 1000;
+
 async function handleClearUserData(username: string): Promise<Response> {
   // Delete all user-namespaced keys in bulk
   const allKeys = await kv.keys(`${username}:*`);
@@ -365,6 +368,8 @@ async function handleClearUserData(username: string): Promise<Response> {
   }
   // Write opt-out preference back so it survives a localStorage wipe
   await kv.set(`${username}:prefs:noBackup`, true);
+  // Here and not in a call of its own, which could get lost after the deletion
+  await kv.set(`${username}:backupSuspendedUntil`, Date.now() + BACKUP_SUSPENSION_MS);
   return json({ ok: true });
 }
 
