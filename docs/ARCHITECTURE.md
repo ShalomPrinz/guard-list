@@ -4,20 +4,20 @@
 
 Code is grouped by feature. A feature folder holds its `screens/`, `components/`, `hooks/`, `logic/` and `storage/`, each only where it has some, with unit tests next to the code and its screen and flow tests in the matching `tests/` folder ([TESTING](TESTING.md)). A screen renders and wires: its sub-components go in `components/` (one per file), related state and handlers in a `use…` hook in `hooks/`, and decisions in `logic/`, so no screen file grows past a few hundred lines.
 
-| Path                                     | Holds                                                                                                                                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                               | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                                               |
-| `src/features/groups/`                   | Group edit, member details, birthdays and their message, commanders, the create-group modal, member parsing                                                                 |
-| `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                  |
-| `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                     |
-| `src/features/shared-group/`             | Sharing a group and keeping it the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                               |
-| `src/features/birthday-push/`            | The switch of the [birthday notifications](#birthday-notifications) and keeping the server's list current                                                                   |
-| `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                 |
-| `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/` |
-| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, `device`, `sharing`, `sharedGroup`, `birthdayPush`), startup sync, username, theme             |
-| `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                           |
-| `api/birthday-push.ts`                   | The scheduled function that sends [birthday notifications](API.md#birthday-notifications)                                                                                   |
-| `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                        |
+| Path                                     | Holds                                                                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                               | `App` (router), `Layout`, `Header`, `UsernameGate`, `ErrorBoundary`, and the Home, Error and Fallback screens                                                                                            |
+| `src/features/groups/`                   | Group edit, member details, birthdays and their message, commanders, the create-group modal, member parsing                                                                                              |
+| `src/features/schedule/`                 | The four wizard steps and `WizardContext`, result, continue round, unite; scheduling logic                                                                                                               |
+| `src/features/short-list/`               | The name draw and the short list made from it, `ShortListWizardContext`                                                                                                                                  |
+| `src/features/shared-group/`             | Sharing a group and keeping it the same on several phones ([SHARED-GROUPS](SHARED-GROUPS.md))                                                                                                            |
+| `src/features/birthday-push/`            | The switch of the [birthday notifications](#birthday-notifications) and keeping the server's list current                                                                                                |
+| `src/features/statistics/`, `citations/` | Those screens, with their logic and storage (citations includes sharing and the guest page)                                                                                                              |
+| `src/shared/`                            | `types.ts` (every persisted type), `store/` (the data layer), `ui/` primitives (check here before writing one), `hooks/`, `logic/` (formatting, WhatsApp links), `testing/`                              |
+| `src/services/`                          | The KV client (`cloudStorage.ts`) and the domain services over it (`backup`, with its `backupQueue` and `backupSync`, `device`, `sharing`, `sharedGroup`, `birthdayPush`), startup sync, username, theme |
+| `api/kv.ts`                              | The Edge Function ([API](API.md))                                                                                                                                                                        |
+| `api/birthday-push.ts`                   | The scheduled function that sends [birthday notifications](API.md#birthday-notifications)                                                                                                                |
+| `scripts/`                               | `local-api.ts`, which serves `api/kv.ts` on :3001 for the Vite proxy                                                                                                                                     |
 
 `logic/` holds pure functions with no React. `storage/` holds typed localStorage helpers, which take an optional `storage` argument for tests.
 
@@ -68,7 +68,7 @@ The browser installs the site as an app from `public/manifest.webmanifest`: it o
 
 ## Offline
 
-The app opens on any address with no connection, and everything it does on the phone alone works; what needs the server says at once that there is no connection. The one service worker, `public/push-worker.js`, keeps the last release that loaded whole. `AuthenticatedApp` registers it from the first start on, so a guest's page brings no app to a stranger's phone, and never in development.
+The app opens on any address with no connection, and everything it does on the phone alone works; what needs the server says at once that there is no connection. What changed meanwhile reaches the backup [later](STORAGE.md#backup-queue). The one service worker, `public/push-worker.js`, keeps the last release that loaded whole. `AuthenticatedApp` registers it from the first start on, so a guest's page brings no app to a stranger's phone, and never in development.
 
 - **A release is its page.** The build writes the list of its files (scripts, styles, fonts, icons) into `index.html` (`listAppFiles` in `vite.config.ts`), so one answer of the server names a release and all of its files together. Pages that differ are different releases.
 - **A start asks the server first.** The release it has opens, downloaded before it opens, so a page never starts with some of its files missing. With no answer in 3 seconds, or the files not here 8 seconds later, the kept release opens; the download goes on, and the next start opens it.

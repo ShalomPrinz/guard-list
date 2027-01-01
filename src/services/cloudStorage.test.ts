@@ -17,7 +17,6 @@ import {
   isKvAvailable,
   KvUnreachableError,
   kvListGuestCitationsLatest,
-  kvDeleteGuestCitation,
   kvMGet,
   kvGroupLeave,
   kvGroupGetMembers,
@@ -208,28 +207,41 @@ describe('cloudStorage', () => {
       )
     })
 
-    it('resolves true once the server took it', async () => {
+    it('is done once the server took it', async () => {
       mockFetch({ ok: true })
-      await expect(kvSet('groups:g1', {})).resolves.toBe(true)
+      await expect(kvSet('groups:g1', {})).resolves.toBe('done')
     })
 
-    it('resolves false, without throwing, when the server refuses it over the rate limit', async () => {
+    it('can be tried again after the rate limit', async () => {
       mockFetch({}, false, 429)
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvSet('groups:g1', {})).resolves.toBe(false)
+      await expect(kvSet('groups:g1', {})).resolves.toBe('unreachable')
     })
 
-    it('resolves false, without throwing, on network failure', async () => {
+    it.each([
+      [413, {}, 'refused'],
+      [400, { error: 'Invalid username' }, 'refused'],
+      // Not the server's own words, so it says nothing about the item
+      [400, {}, 'unreachable'],
+      [403, { error: 'Forbidden' }, 'unreachable'],
+      [500, { error: 'Internal server error' }, 'unreachable'],
+    ])('tells an item the server will never take: %s %j is %s', async (status, body, result) => {
+      mockFetch(body, false, status)
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      await expect(kvSet('groups:g1', {})).resolves.toBe(result)
+    })
+
+    it('can be tried again, without throwing, after a network failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvSet('groups:g1', {})).resolves.toBe(false)
+      await expect(kvSet('groups:g1', {})).resolves.toBe('unreachable')
     })
 
-    it('resolves true without a call when the user opted out of backup', async () => {
+    it('is done without a call when the user opted out of backup', async () => {
       const fetchMock = vi.fn()
       vi.stubGlobal('fetch', fetchMock)
       localStorage.setItem('noBackup', '1')
-      await expect(kvSet('groups:g1', {})).resolves.toBe(true)
+      await expect(kvSet('groups:g1', {})).resolves.toBe('done')
       expect(fetchMock).not.toHaveBeenCalled()
     })
   })
@@ -251,10 +263,10 @@ describe('cloudStorage', () => {
       )
     })
 
-    it('resolves false, without throwing, on failure', async () => {
+    it('can be tried again, without throwing, after a failure', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvDel('groups:g1')).resolves.toBe(false)
+      await expect(kvDel('groups:g1')).resolves.toBe('unreachable')
     })
 
     it('still calls fetch when noBackup is set (deletions always propagate to cloud)', async () => {
@@ -714,27 +726,6 @@ describe('cloudStorage', () => {
 
       expect(result).toBeNull()
       expect(fetchMock).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('kvDeleteGuestCitation', () => {
-    it('calls kvDel with the correct guest citations key', async () => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true }) })
-      vi.stubGlobal('fetch', fetchMock)
-
-      await kvDeleteGuestCitation('abc-123')
-
-      const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
-      expect(body.action).toBe('del')
-      expect(body.key).toBe('testuser:guestCitations:abc-123')
-    })
-
-    it('does not throw on error', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')))
-      vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(kvDeleteGuestCitation('abc-123')).resolves.not.toThrow()
     })
   })
 })

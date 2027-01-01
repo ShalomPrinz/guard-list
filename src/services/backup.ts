@@ -6,7 +6,8 @@ import type {
   Schedule,
   StationConfig,
 } from '../shared/types'
-import { getShare, isJoinedGroup } from '../features/shared-group/storage/shares'
+import { isJoinedGroup } from '../features/shared-group/storage/shares'
+import { forgetQueue, inTurn, queueBackup, queuedKeys } from './backupQueue'
 import {
   kvClearBackupSuspension,
   kvClearUserData,
@@ -18,78 +19,81 @@ import {
   kvList,
   kvMGet,
   kvSet,
-  kvSetBackupSuspension,
 } from './cloudStorage'
 
-/** Per-entity KV backup writes. Key names live here; callers never see them. */
+/** The backup's keys, and what changes them. Key names live here; callers never see them. */
+
+// A write is queued under its key (backupQueue.ts) and sent by backupSync.ts as the item is by then, so
+// a deletion is queued the same way as an edit. Call these once the change is saved on the phone.
 
 // A group that came by a link is never backed up, its lists included: a username alone would open it.
-// The others' phones do keep it, so skipping it counts as done.
+// The others' phones do keep it, so nothing of it is queued.
 
-/** A shared group is marked as such, so a copy restored from the backup knows that a link connects it again. */
-export function backupGroup(group: Group): Promise<boolean> {
-  if (isJoinedGroup(group.id)) return Promise.resolve(true)
-  return kvSet('groups:' + group.id, getShare(group.id) ? { ...group, shared: true } : group)
+export const groupKey = (id: string) => `groups:${id}`
+export const scheduleKey = (groupId: string, id: string) => `schedules:${groupId}:${id}`
+export const stationConfigKey = (id: string) => `stationConfigs:${id}`
+export const citationKey = (id: string) => `citations:${id}`
+export const statisticsKey = (name: string) => `statistics:${name}`
+export const THEME_KEY = 'prefs:global'
+const GUEST_CITATIONS = 'guestCitations:'
+
+export function backupGroup(id: string, storage?: Storage): void {
+  if (!isJoinedGroup(id, storage)) queueBackup(groupKey(id), storage)
 }
 
-export function removeGroupBackup(id: string): Promise<boolean> {
-  if (isJoinedGroup(id)) return Promise.resolve(true)
-  return kvDel('groups:' + id)
+export function backupSchedule(groupId: string, id: string, storage?: Storage): void {
+  if (!isJoinedGroup(groupId, storage)) queueBackup(scheduleKey(groupId, id), storage)
 }
 
-export function backupStationConfig(config: StationConfig): Promise<boolean> {
-  return kvSet('stationConfigs:' + config.id, config)
+export function backupStationConfig(id: string, storage?: Storage): void {
+  queueBackup(stationConfigKey(id), storage)
 }
 
-export function backupSchedule(schedule: Schedule): Promise<boolean> {
-  if (isJoinedGroup(schedule.groupId)) return Promise.resolve(true)
-  return kvSet('schedules:' + schedule.groupId + ':' + schedule.id, schedule)
+export function backupCitation(id: string, storage?: Storage): void {
+  queueBackup(citationKey(id), storage)
 }
 
-export function removeScheduleBackup(groupId: string, id: string): Promise<boolean> {
-  if (isJoinedGroup(groupId)) return Promise.resolve(true)
-  return kvDel('schedules:' + groupId + ':' + id)
+export function backupParticipantStats(name: string, storage?: Storage): void {
+  queueBackup(statisticsKey(name), storage)
 }
 
-export function backupCitation(citation: Citation): Promise<boolean> {
-  return kvSet('citations:' + citation.id, citation)
+export function backupTheme(storage?: Storage): void {
+  queueBackup(THEME_KEY, storage)
 }
 
-export function removeCitationBackup(id: string): Promise<boolean> {
-  return kvDel('citations:' + id)
+/** A guest's submission that was accepted or rejected goes from the server; the phone holds none. */
+export function removeGuestCitation(id: string): void {
+  queueBackup(GUEST_CITATIONS + id)
 }
 
-/** Takes only what getBackedUpStats() gives, which leaves out a joined group's lists. */
-export function backupParticipantStats(name: string, stats: ParticipantStats): Promise<boolean> {
-  return kvSet('statistics:' + name, stats)
-}
-
-export function removeParticipantStatsBackup(name: string): Promise<boolean> {
-  return kvDel('statistics:' + name)
+/** The submissions answered on this phone that the server may still list. */
+export function answeredGuestCitations(): Set<string> {
+  const keys = queuedKeys().filter((key) => key.startsWith(GUEST_CITATIONS))
+  return new Set(keys.map((key) => key.slice(GUEST_CITATIONS.length)))
 }
 
 /** Unlike the other writes it throws when the server gives no answer, so a reset can be finished later. */
 export function removeAllParticipantStatsBackups(): Promise<void> {
-  return kvDelAll('statistics:')
+  return inTurn(() => kvDelAll(statisticsKey('')))
 }
 
-export function backupTheme(theme: 'dark' | 'light'): Promise<boolean> {
-  return kvSet('prefs:global', { theme })
-}
-
-export function backupErrorReport(report: AppErrorReport): Promise<boolean> {
+/** Sent at once and never queued: the app that would send it later has crashed. */
+export function backupErrorReport(report: AppErrorReport): Promise<unknown> {
   return kvSet(`errors:${Date.now()}`, report)
 }
 
 // Restore reads: each returns the backups whose id is not in the local set, batch-read in one kvMGet,
-// and throws KvUnreachableError when the server gives no answer.
+// and throws KvUnreachableError when the server gives no answer. One that was deleted here and is still
+// to be deleted there is not missing.
 
 async function readMissingBackups<T>(
   prefix: string,
   localIds: Set<string>,
   idOf: (key: string) => string = (key) => key.slice(prefix.length),
 ): Promise<{ id: string; value: T }[]> {
-  const keys = (await kvList(prefix)).filter((key) => !localIds.has(idOf(key)))
+  // Before the read, as the deletion may be sent and leave the queue during it
+  const queued = new Set(queuedKeys())
+  const keys = (await kvList(prefix)).filter((key) => !localIds.has(idOf(key)) && !queued.has(key))
   if (keys.length === 0) return []
   const values = await kvMGet<T>(keys)
   return keys.flatMap((key, i) => {
@@ -101,13 +105,13 @@ async function readMissingBackups<T>(
 const valuesOf = <T>(entries: { value: T }[]): T[] => entries.map((e) => e.value)
 
 export async function readMissingGroupBackups(localIds: Set<string>): Promise<Group[]> {
-  return valuesOf(await readMissingBackups<Group>('groups:', localIds))
+  return valuesOf(await readMissingBackups<Group>(groupKey(''), localIds))
 }
 
 export async function readMissingStationConfigBackups(
   localIds: Set<string>,
 ): Promise<StationConfig[]> {
-  return valuesOf(await readMissingBackups<StationConfig>('stationConfigs:', localIds))
+  return valuesOf(await readMissingBackups<StationConfig>(stationConfigKey(''), localIds))
 }
 
 export async function readMissingScheduleBackups(localIds: Set<string>): Promise<Schedule[]> {
@@ -117,40 +121,24 @@ export async function readMissingScheduleBackups(localIds: Set<string>): Promise
 }
 
 export async function readMissingCitationBackups(localIds: Set<string>): Promise<Citation[]> {
-  return valuesOf(await readMissingBackups<Citation>('citations:', localIds))
+  return valuesOf(await readMissingBackups<Citation>(citationKey(''), localIds))
 }
 
 /** Per-participant stats missing locally, keyed by participant name. */
 export function readMissingParticipantStatsBackups(
   localNames: Set<string>,
 ): Promise<{ id: string; value: ParticipantStats }[]> {
-  return readMissingBackups<ParticipantStats>('statistics:', localNames)
+  return readMissingBackups<ParticipantStats>(statisticsKey(''), localNames)
 }
 
 export async function readThemeBackup(): Promise<'dark' | 'light' | null> {
-  const prefs = await kvGet<{ theme: 'dark' | 'light' }>('prefs:global')
+  const prefs = await kvGet<{ theme: 'dark' | 'light' }>(THEME_KEY)
   return prefs?.theme ?? null
 }
 
-const UPLOAD_KINDS: Record<string, string> = {
-  groups: 'group',
-  stationConfigs: 'stationConfig',
-  schedules: 'schedule',
-  citations: 'citation',
-  statistics: 'statistics',
-}
-
-/** What the cloud already holds, by the ids pushLocalToCloud() gives its items. */
-export async function listBackedUpIds(): Promise<Set<string>> {
-  const ids = new Set<string>()
-  for (const key of await kvList('')) {
-    const [namespace, ...rest] = key.split(':')
-    const kind = UPLOAD_KINDS[namespace]
-    if (key === 'prefs:global') ids.add('theme')
-    else if (kind)
-      ids.add(`${kind}:${namespace === 'schedules' ? rest[rest.length - 1] : rest.join(':')}`)
-  }
-  return ids
+/** The keys the cloud already holds. */
+export async function listBackedUpKeys(): Promise<Set<string>> {
+  return new Set(await kvList(''))
 }
 
 /** Whether the durable noBackup flag is set in the cloud; throws KvUnreachableError with no answer. */
@@ -158,23 +146,27 @@ export function isNoBackupSet(): Promise<boolean> {
   return kvGetNoBackup()
 }
 
-/** Deletes every cloud key of the user and sets the durable noBackup flag. */
+/**
+ * Deletes every cloud key of the user, sets the durable noBackup flag and stops the backup here, in one
+ * turn, so that no queued write gets in after the deletion. Resolves false when nothing changed.
+ */
 export function removeAllBackup(): Promise<boolean> {
-  return kvClearUserData()
+  return inTurn(async () => {
+    if (!(await kvClearUserData())) return false
+    forgetQueue()
+    localStorage.setItem('noBackup', '1')
+    return true
+  })
 }
 
 /** Removes the durable noBackup flag from the cloud. */
-export function clearNoBackupFlag(): Promise<boolean> {
-  return kvDel('prefs:noBackup')
+export async function clearNoBackupFlag(): Promise<boolean> {
+  return (await kvDel('prefs:noBackup')) === 'done'
 }
 
 /** Timestamp until which backup is suspended (checked server-side), or null. */
 export function getBackupSuspension(): Promise<number | null> {
   return kvGetBackupSuspension()
-}
-
-export function suspendBackupUntil(until: number): Promise<void> {
-  return kvSetBackupSuspension(until)
 }
 
 export function clearBackupSuspension(): Promise<void> {

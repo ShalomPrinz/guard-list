@@ -5,8 +5,8 @@ import type { Group, Citation, ParticipantStats, StationConfig, Schedule } from 
 // Override the global setup mock with a controllable version for this file.
 vi.mock('./cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
-  kvSet: vi.fn().mockResolvedValue(true),
-  kvDel: vi.fn().mockResolvedValue(true),
+  kvSet: vi.fn().mockResolvedValue('done'),
+  kvDel: vi.fn().mockResolvedValue('done'),
   kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvList: vi.fn().mockResolvedValue([]),
   kvMGet: vi.fn().mockResolvedValue([]),
@@ -28,6 +28,7 @@ import {
   kvGetRaw,
   kvSetRaw,
 } from './cloudStorage'
+import { queuedKeys } from './backupQueue'
 import { syncFromCloud, pushLocalToCloud, restoreAtLogin } from './syncFromCloud'
 
 const mockedKvList = vi.mocked(kvList)
@@ -507,7 +508,7 @@ describe('restoreAtLogin', () => {
     mockedKvMGet.mockImplementation((async (keys: string[]) =>
       keys.map((k) => cloud.get(k) ?? null)) as typeof kvMGet)
     mockedKvGet.mockResolvedValue(null)
-    mockedKvSet.mockResolvedValue(true)
+    mockedKvSet.mockResolvedValue('done')
   })
 
   it("restores the backup even with another login's synced flag on the device", async () => {
@@ -519,23 +520,20 @@ describe('restoreAtLogin', () => {
     expect(mockedKvSet).not.toHaveBeenCalled()
   })
 
-  it('uploads only what the cloud lacks, never over a fuller backup', async () => {
+  it('queues only what the cloud lacks, never over a fuller backup', async () => {
     const mine = makeGroup({ id: 'g2' })
     storage.setItem('groups', JSON.stringify([mine]))
     storage.setItem('theme', 'light')
     storage.setItem('statistics', JSON.stringify({ participants: { Dan: poor, Noa: poor } }))
     await restoreAtLogin()
-    expect(mockedKvSet.mock.calls).toEqual([
-      ['groups:g2', mine],
-      ['statistics:Noa', poor],
-    ])
+    expect(queuedKeys()).toEqual(['groups:g2', 'statistics:Noa'])
   })
 
-  it('uploads nothing when it cannot tell what the cloud holds', async () => {
+  it('queues nothing when it cannot tell what the cloud holds', async () => {
     storage.setItem('groups', JSON.stringify([makeGroup()]))
     mockedKvList.mockRejectedValue(new Error('no answer'))
     await expect(restoreAtLogin()).resolves.toBeUndefined()
-    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(queuedKeys()).toEqual([])
     expect(storage.getItem('synced')).toBeNull()
   })
 })
@@ -548,7 +546,7 @@ describe('pushLocalToCloud', () => {
     storage.setItem('username', 'testuser')
     vi.stubGlobal('localStorage', storage)
     vi.clearAllMocks()
-    mockedKvSet.mockResolvedValue(true)
+    mockedKvSet.mockResolvedValue('done')
   })
 
   it('uploads groups to KV', async () => {
@@ -618,18 +616,20 @@ describe('pushLocalToCloud', () => {
     expect(mockedKvSet).not.toHaveBeenCalled()
   })
 
-  it('resolves the ids of the items that failed, and [] when all went through', async () => {
+  it('resolves the keys of the items that failed, and [] when all went through', async () => {
     const g1 = makeGroup()
     const g2 = { ...makeGroup(), id: 'g2' }
     storage.setItem('groups', JSON.stringify([g1, g2]))
     storage.setItem('theme', 'dark')
-    mockedKvSet.mockImplementation(async (key: string) => key !== 'groups:g2')
+    mockedKvSet.mockImplementation(async (key: string) =>
+      key === 'groups:g2' ? 'unreachable' : 'done',
+    )
 
-    await expect(pushLocalToCloud()).resolves.toEqual(['group:g2'])
+    await expect(pushLocalToCloud()).resolves.toEqual(['groups:g2'])
     // No automatic retry: each item is sent once.
     expect(mockedKvSet).toHaveBeenCalledTimes(3)
 
-    mockedKvSet.mockResolvedValue(true)
+    mockedKvSet.mockResolvedValue('done')
     await expect(pushLocalToCloud()).resolves.toEqual([])
   })
 
@@ -638,8 +638,8 @@ describe('pushLocalToCloud', () => {
     storage.setItem('theme', 'dark')
     vi.mocked(kvGetNoBackup).mockRejectedValue(new Error('no answer'))
 
-    expect(await pushLocalToCloud()).toEqual(['group:g1', 'group:g2', 'theme'])
-    expect(await pushLocalToCloud(['group:g2'])).toEqual(['group:g2'])
+    expect(await pushLocalToCloud()).toEqual(['groups:g1', 'groups:g2', 'prefs:global'])
+    expect(await pushLocalToCloud(['groups:g2'])).toEqual(['groups:g2'])
     expect(mockedKvSet).not.toHaveBeenCalled()
     vi.mocked(kvGetNoBackup).mockResolvedValue(false)
   })
@@ -649,9 +649,9 @@ describe('pushLocalToCloud', () => {
     const g2 = { ...makeGroup(), id: 'g2', name: 'renamed' }
     storage.setItem('groups', JSON.stringify([g1, g2]))
     storage.setItem('theme', 'dark')
-    mockedKvSet.mockResolvedValue(true)
+    mockedKvSet.mockResolvedValue('done')
 
-    await expect(pushLocalToCloud(['group:g2'])).resolves.toEqual([])
+    await expect(pushLocalToCloud(['groups:g2'])).resolves.toEqual([])
 
     expect(mockedKvSet).toHaveBeenCalledOnce()
     expect(mockedKvSet).toHaveBeenCalledWith('groups:g2', g2)

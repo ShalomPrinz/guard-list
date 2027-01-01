@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createLocalStorageMock } from '../../../shared/testing/localStorageMock'
-import { kvDel, kvDelAll, kvSet } from '../../../services/cloudStorage'
+import { forgetQueue, queuedKeys } from '../../../services/backupQueue'
+import { kvDelAll } from '../../../services/cloudStorage'
 import {
   getStatistics,
   saveStatistics,
@@ -83,6 +84,9 @@ describe('saveStatistics / getStatistics round-trip', () => {
   })
 })
 
+// What changed is queued for the backup under the username.
+beforeEach(() => localStorage.setItem('username', 'dana'))
+
 describe('resetStatistics', () => {
   it('clears all statistics', () => {
     const storage = createLocalStorageMock()
@@ -94,8 +98,10 @@ describe('resetStatistics', () => {
   it('clears every participant from the backup, with nothing left pending', async () => {
     const storage = createLocalStorageMock()
     resetStatistics(storage)
+    expect(isStatisticsResetPending(storage)).toBe(true)
+    await finishStatisticsReset(storage)
     expect(kvDelAll).toHaveBeenCalledWith('statistics:')
-    await vi.waitFor(() => expect(isStatisticsResetPending(storage)).toBe(false))
+    expect(isStatisticsResetPending(storage)).toBe(false)
   })
 
   it('stays pending while the server gives no answer, then backs up what came after the reset', async () => {
@@ -108,13 +114,10 @@ describe('resetStatistics', () => {
 
     vi.clearAllMocks()
     vi.mocked(kvDelAll).mockResolvedValue(undefined)
+    forgetQueue(storage)
     await finishStatisticsReset(storage)
     expect(isStatisticsResetPending(storage)).toBe(false)
-    expect(kvSet).toHaveBeenCalledTimes(1)
-    expect(kvSet).toHaveBeenCalledWith(
-      'statistics:Alice',
-      expect.objectContaining({ totalShifts: 1, totalMinutes: 60 }),
-    )
+    expect(queuedKeys(storage)).toEqual(['statistics:Alice'])
 
     await finishStatisticsReset(storage)
     expect(kvDelAll).toHaveBeenCalledTimes(1)
@@ -200,7 +203,7 @@ describe('recordScheduleShifts', () => {
       ]),
       storage,
     )
-    vi.clearAllMocks()
+    forgetQueue(storage)
     recordScheduleShifts(
       makeSchedule([
         ['Alice', 90],
@@ -208,13 +211,7 @@ describe('recordScheduleShifts', () => {
       ]),
       storage,
     )
-    expect(kvSet).toHaveBeenCalledTimes(1)
-    expect(kvSet).toHaveBeenCalledWith(
-      'statistics:Dana',
-      expect.objectContaining({ totalShifts: 1, totalMinutes: 90 }),
-    )
-    expect(kvDel).toHaveBeenCalledTimes(1)
-    expect(kvDel).toHaveBeenCalledWith('statistics:Bob')
+    expect(queuedKeys(storage).sort()).toEqual(['statistics:Bob', 'statistics:Dana'])
   })
 })
 
@@ -233,18 +230,17 @@ describe('removeScheduleShifts', () => {
     const { participants } = getStatistics(storage)
     expect(Object.keys(participants)).toEqual(['Alice'])
     expect(participants['Alice']).toMatchObject({ totalShifts: 1, totalMinutes: 60 })
-    expect(kvDel).toHaveBeenCalledWith('statistics:Bob')
+    expect(queuedKeys(storage)).toContain('statistics:Bob')
   })
 
   it('leaves everything alone for a list with no records', () => {
     const storage = createLocalStorageMock()
     recordScheduleShifts(makeSchedule([['Alice', 90]]), storage)
     const before = getStatistics(storage)
-    vi.clearAllMocks()
+    forgetQueue(storage)
     removeScheduleShifts('ghost', storage)
     expect(getStatistics(storage)).toEqual(before)
-    expect(kvSet).not.toHaveBeenCalled()
-    expect(kvDel).not.toHaveBeenCalled()
+    expect(queuedKeys(storage)).toEqual([])
   })
 })
 

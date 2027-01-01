@@ -15,8 +15,8 @@ vi.mock('@/services/cloudStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/cloudStorage')>()
   return {
     ...actual,
-    kvDel: vi.fn().mockResolvedValue(undefined),
-    kvSet: vi.fn().mockResolvedValue(undefined),
+    kvDel: vi.fn().mockResolvedValue('done'),
+    kvSet: vi.fn().mockResolvedValue('done'),
   }
 })
 

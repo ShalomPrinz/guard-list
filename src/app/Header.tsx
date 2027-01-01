@@ -26,7 +26,6 @@ import {
   removeAllBackup,
   clearNoBackupFlag,
   getBackupSuspension,
-  suspendBackupUntil,
   clearBackupSuspension,
 } from '../services/backup'
 import { syncFromCloud, pushLocalToCloud } from '../services/syncFromCloud'
@@ -118,13 +117,7 @@ export default function Header() {
 
   async function handleRemoveBackup() {
     setShowRemoveConfirm(false)
-    const removed = await runCloudAction('remove', async () => {
-      if (!(await removeAllBackup())) return false
-      // Fire-and-forget: must be called before localStorage.setItem('noBackup') so kvSet's guard passes
-      void suspendBackupUntil(Date.now() + 24 * 60 * 60 * 1000)
-      localStorage.setItem('noBackup', '1')
-      return true
-    })
+    const removed = await runCloudAction('remove', removeAllBackup)
     if (!removed) {
       setStatus({
         tone: 'failure',
@@ -168,14 +161,12 @@ export default function Header() {
       // Server-side guard: re-fetch from KV to prevent bypass via React DevTools
       const suspension = await getBackupSuspension()
       if (suspension !== null) return { suspension }
+      // The server's flag first: with the phone's alone gone, edits would go into a removed backup.
+      if (!(await clearNoBackupFlag())) return { reenabled: false }
       localStorage.removeItem('noBackup')
-      const flagCleared = await clearNoBackupFlag()
       void clearBackupSuspension()
       // The confirmation promises an upload; kvSet only writes once the flag above is gone.
-      const uploaded = await upload()
-      // With only the flag left, a retry has nothing to upload but still clears it.
-      if (uploaded && !flagCleared) setPendingUploads([])
-      return { reenabled: flagCleared && uploaded }
+      return { reenabled: await upload() }
     })
     if (result.suspension !== undefined) {
       const hoursRemaining = Math.ceil((result.suspension - Date.now()) / (1000 * 60 * 60))

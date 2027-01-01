@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test'
-import { test as base, expect, group, member } from './fixtures'
+import type { Locator, Page } from '@playwright/test'
+import { test as base, expect, group, member, type SeedData } from './fixtures'
 import { buildRelease, makeNextRelease, makeOldRelease, Site } from './helpers/release'
 import {
   expectStep,
@@ -45,7 +45,7 @@ const DATA = {
 }
 
 const title = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
-const button = (page: Page, name: string | RegExp) =>
+const button = (page: Page | Locator, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true })
 
 /** The script of the release that the worker keeps whole. */
@@ -56,12 +56,12 @@ const keptScript = (page: Page) =>
   })
 
 /** One visit with a connection, until all of it is on the phone. */
-async function visit(page: Page, site: Site) {
+async function visit(page: Page, site: Site, data: SeedData = DATA) {
   await page.goto(site.url)
   await page.evaluate((data) => {
     for (const [key, value] of Object.entries(data))
       localStorage.setItem(key, JSON.stringify(value))
-  }, DATA)
+  }, data)
   await expect.poll(() => keptScript(page)).toBeTruthy()
 }
 
@@ -125,6 +125,58 @@ test('every screen opens with no connection, and its pictures with it', async ({
     expect(broken, path).toEqual([])
   }
   expect(errors).toEqual([])
+})
+
+test('what was changed with no connection reaches the backup once it returns', async ({
+  page,
+  site,
+  kv,
+  user,
+}) => {
+  const [spare, guest] = [group('מיותרת', ['אבי'], 'g2'), { id: 'q1', author: 'סבתא' }]
+  for (const g of [...DATA.groups, spare]) await kv.put(`${user}:groups:${g.id}`, g)
+  await kv.put(`${user}:schedules:g1:s-2`, DATA.schedules[1])
+  await kv.put(`${user}:guestCitations:q1`, { ...guest, text: 'מי שמתמיד', submittedAt: 1 })
+  const before = { ...DATA, groups: [...DATA.groups, spare] }
+  await visit(page, site, before)
+  await page.goto(`${site.url}/citations`)
+  const inbox = page.getByRole('button', { name: 'ציטוט אחד מאורח מחכה לך' })
+  await expect(inbox).toBeVisible()
+  await disconnect(page, site)
+
+  await inbox.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'דחה' }).click()
+  await expect(page.getByText('מי שמתמיד')).toBeHidden()
+  await page.goto(site.url)
+  const remove = async (name: string) => {
+    const row = page.getByRole('listitem').filter({ hasText: name })
+    await button(row, 'מחיקה').click()
+    await button(page.getByRole('dialog'), 'מחיקה').click()
+    await expect(row).toHaveCount(0)
+  }
+  await remove('מיותרת')
+  await remove('סבב שני')
+  await page.getByText('מחלקה א', { exact: true }).click()
+  await page.getByRole('textbox').first().fill('מחלקה ב')
+  await button(page, 'חזרה').click()
+  await expect(page.getByText('מחלקה ב', { exact: true })).toBeVisible()
+
+  // The app closed and opened again, still with no connection
+  const again = await page.context().newPage()
+  await page.close()
+  await again.goto(site.url)
+  await expect(again.getByText('מחלקה ב', { exact: true })).toBeVisible()
+  const backup = async () => ({
+    renamed: (await kv.get<{ name: string }>(`${user}:groups:g1`))?.name,
+    deleted: await Promise.all(
+      ['groups:g2', 'schedules:g1:s-2', 'guestCitations:q1'].map((k) => kv.get(`${user}:${k}`)),
+    ),
+  })
+  expect((await backup()).renamed).toBe('מחלקה א')
+
+  site.signal = 'up'
+  await again.context().setOffline(false)
+  await expect.poll(backup).toEqual({ renamed: 'מחלקה ב', deleted: [null, null, null] })
 })
 
 test('what needs the server says so at once', async ({ page, site }) => {
