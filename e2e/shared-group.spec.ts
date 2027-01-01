@@ -2,7 +2,7 @@ import type { Browser, Page } from '@playwright/test'
 import type { GroupShare } from '../src/shared/types'
 import { group, member, seed, signIn, uniqueName, NOW } from './fixtures'
 import { schedule, waitForStartupSync } from './helpers/home'
-import { expect, newAppContext, test, type Peer } from './helpers/sharing'
+import { button, expect, makeLink, newAppContext, test, type Peer } from './helpers/sharing'
 import { next, toStep4, whatsAppText } from './helpers/wizard'
 
 const NOT_CONNECTED = 'אין כרגע חיבור לשרת. השינויים שלך ממתינים כאן ויעברו כשהוא יחזור.'
@@ -32,7 +32,6 @@ async function pass(from: Page, to: Page): Promise<void> {
   await askForNews(to)
 }
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const row = (page: Page, name: string) =>
   page.getByRole('listitem').filter({ has: button(page, name) })
 
@@ -40,19 +39,6 @@ async function openGroup(page: Page): Promise<void> {
   await page.goto('/')
   await page.getByRole('button', { name: /^מחלקה 1/ }).click()
   await expect(page.getByRole('heading', { name: 'עריכת קבוצה' })).toBeVisible()
-}
-
-/** Shares the open group as a user would; returns the link that the copy button gives. */
-async function makeLink(page: Page): Promise<string> {
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.getByRole('button', { name: /שיתוף הקבוצה|^משותפת/ }).click()
-  await page.getByRole('button', { name: /יצירת קישור|הזמנת עוד מישהו/ }).click()
-  const sheet = page.getByRole('dialog')
-  await button(page, 'העתק').click()
-  await expect(button(page, 'הועתק!')).toBeVisible()
-  const link = await page.evaluate(() => navigator.clipboard.readText())
-  await sheet.getByRole('button', { name: 'סגור' }).click()
-  return link
 }
 
 async function join(page: Page, link: string): Promise<void> {
@@ -290,13 +276,8 @@ test('changes made with no connection wait, say so, and pass once it is back', a
   await expect(page.getByText(NOT_CONNECTED)).toBeVisible()
   await button(page, 'סגור').click()
 
-  // Nor can the group be deleted, as the others would never know
   await button(page, 'חזרה').click()
   await expect(page.getByText('ממתינה לחיבור', { exact: false })).toBeVisible()
-  await button(page, 'מחיקה').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'מחיקה' }).click()
-  await expect(page.getByText('ולכן הקבוצה לא נמחקה', { exact: false })).toBeVisible()
-  await button(page, 'ביטול').click()
 
   await page.context().setOffline(false)
   await expect(page.getByText('4 חברים · 3 בסיס · משותפת')).toBeVisible()

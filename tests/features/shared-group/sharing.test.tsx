@@ -16,6 +16,7 @@ import GroupEditScreen from '@/features/groups/screens/GroupEditScreen'
 import { getGroups, upsertGroup } from '@/features/groups/storage/groups'
 import JoinGroupScreen from '@/features/shared-group/screens/JoinGroupScreen'
 import { getShare, putShare } from '@/features/shared-group/storage/shares'
+import { syncShare } from '@/features/shared-group/storage/shareSync'
 import { upsertSchedule } from '@/features/schedule/storage/schedules'
 import { ShortListWizardProvider } from '@/features/short-list/ShortListWizardContext'
 import StatisticsScreen from '@/features/statistics/screens/StatisticsScreen'
@@ -209,7 +210,7 @@ describe('deleting a group', () => {
     }
   }
 
-  it('that is shared leaves it first, and says who keeps it', async () => {
+  it('that is shared says who keeps it, and tells the server', async () => {
     share()
     const { dialog, confirm } = await askToDelete()
     expect(dialog.getByText(/רק מהטלפון הזה, ותישאר אצל noam\./)).toBeTruthy()
@@ -221,15 +222,25 @@ describe('deleting a group', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('that is shared changes nothing with no answer, and says so', async () => {
+  it('that is shared goes with no answer too, and never comes back', async () => {
     share()
     vi.mocked(server.leaveSharedGroupOnServer).mockRejectedValue(new Error('no answer'))
     const { confirm } = await askToDelete()
     await confirm()
+    expect(getGroups()).toEqual([])
+    expect(screen.queryByRole('dialog')).toBeNull()
     await settle()
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('הקבוצה לא נמחקה'))
-    expect(getGroups()).toHaveLength(1)
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(getGroups()).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('that nobody joined yet says what becomes of its link, and when', async () => {
+    share({ people: ['dana'], invite: LINK })
+    const { dialog } = await askToDelete()
+    expect(dialog.getByText(/הקישור ששלחת יפסיק לעבוד\./)).toBeTruthy()
+    vi.mocked(server.syncSharedGroup).mockRejectedValue(new Error('no answer'))
+    await act(() => syncShare('g1'))
+    expect(dialog.getByText(/הקישור ששלחת יפסיק לעבוד כשהחיבור יחזור\./)).toBeTruthy()
   })
 
   it('that is not shared asks the server for nothing', async () => {

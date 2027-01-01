@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import { test as base, expect, group, member, type SeedData } from './fixtures'
+import { group, member, type SeedData } from './fixtures'
+import { expect, makeLink, test as base } from './helpers/sharing'
 import { buildRelease, makeNextRelease, makeOldRelease, Site } from './helpers/release'
 import {
   expectStep,
@@ -177,6 +178,49 @@ test('what was changed with no connection reaches the backup once it returns', a
   site.signal = 'up'
   await again.context().setOffline(false)
   await expect.poll(backup).toEqual({ renamed: 'מחלקה ב', deleted: [null, null, null] })
+})
+
+test('a shared group deleted with no connection is gone at once, and the other keeps it', async ({
+  page,
+  site,
+  user,
+  partner,
+}) => {
+  const people = ['אבי', 'בני'].map((name, i) => member(name, { id: `m${i}` }))
+  await visit(page, site, { groups: [group('מחלקה ב', people, 'g1')] })
+  await page.goto(`${site.url}/group/g1/edit`)
+  const friend = partner.page
+  await friend.goto(`/join-group${new URL(await makeLink(page)).hash}`)
+  await button(friend, 'הצטרפות לקבוצה').click()
+  await expect(friend.getByText(`משותפת עם ${user}`)).toBeVisible()
+  await expect(page.getByText(`משותפת עם ${partner.username}`)).toBeVisible({ timeout: 12_000 })
+  await disconnect(page, site)
+
+  await page.getByLabel('שם חבר חדש').fill('גדי')
+  await button(page, 'הוסף').click()
+  await button(page, 'חזרה').click()
+  await button(page, 'מחיקה').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText(`תישאר אצל ${partner.username}.`)
+  await button(dialog, 'מחיקה').click()
+  const welcome = (p: Page) => p.getByText('ברוך הבא!', { exact: false })
+  await expect(welcome(page)).toBeVisible({ timeout: 2000 })
+
+  // The app closed and opened again, still with no connection
+  const again = await page.context().newPage()
+  await page.close()
+  await again.goto(site.url)
+  await expect(welcome(again)).toBeVisible()
+  await expect(friend.getByText(`משותפת עם ${user}`)).toBeVisible()
+
+  site.signal = 'up'
+  await again.context().setOffline(false)
+  const shares = () => again.evaluate(() => localStorage.getItem('share:groups'))
+  await expect.poll(shares).toBe('{}')
+  await expect(friend.getByText('עוד אף אחד לא הצטרף')).toBeVisible({ timeout: 12_000 })
+  for (const name of ['אבי', 'בני', 'גדי']) await expect(button(friend, name)).toBeVisible()
+  await again.reload()
+  await expect(welcome(again)).toBeVisible()
 })
 
 test('what needs the server says so at once', async ({ page, site }) => {

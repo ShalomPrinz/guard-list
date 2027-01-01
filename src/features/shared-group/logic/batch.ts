@@ -21,6 +21,18 @@ export interface Batch {
 
 const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
 
+/** The part of a copy that its marks need, to send them once the group is gone from the phone. */
+export function markedPart(
+  pending: Record<string, PendingChange>,
+  { group, lists }: GroupCopy,
+): Pick<GroupCopy, 'group' | 'lists'> {
+  const ids = Object.keys(pending).map((key) => /^(?:list|hours):(.*)$/.exec(key)?.[1])
+  return {
+    group: ids.includes(undefined) ? group : null,
+    lists: lists.filter((l) => ids.includes(l.id)),
+  }
+}
+
 /**
  * The next changes to send, oldest mark first, so a person always gets there before their details. Marks
  * made after `until` wait for the next sync. What the server would refuse is skipped, so that it can't

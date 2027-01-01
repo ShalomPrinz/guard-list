@@ -54,6 +54,7 @@ export function syncSharedGroup(
   return kvSharedGroup('sharedGroupSync', body, hasChanges)
 }
 
+/** Outlives the page, as the app may be closed right after the group was deleted. */
 export async function leaveSharedGroupOnServer(access: SharedGroupAccess): Promise<void> {
-  await kvSharedGroup('sharedGroupLeave', { ...access })
+  await kvSharedGroup('sharedGroupLeave', { ...access }, true)
 }

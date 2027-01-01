@@ -133,3 +133,18 @@ export async function startCollection(page: Page): Promise<string> {
   await page.waitForLoadState('networkidle')
   return text.split('\n')[1]
 }
+
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+/** Shares the open group as a user would; returns the link that the copy button gives. */
+export async function makeLink(page: Page): Promise<string> {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: /שיתוף הקבוצה|^משותפת/ }).click()
+  await page.getByRole('button', { name: /יצירת קישור|הזמנת עוד מישהו/ }).click()
+  const sheet = page.getByRole('dialog')
+  await button(page, 'העתק').click()
+  await expect(button(page, 'הועתק!')).toBeVisible()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  await sheet.getByRole('button', { name: 'סגור' }).click()
+  return link
+}

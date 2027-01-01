@@ -1,40 +1,35 @@
-import { toast } from 'react-toastify'
 import type { Group } from '../../../shared/types'
 import ConfirmDialog from '../../../shared/ui/ConfirmDialog'
-import { deleteGroup } from '../../groups/storage/groups'
 import { useSharedGroup } from '../hooks/useSharedGroup'
+import { leaveSharedGroup } from '../storage/shareSync'
 
 interface Props {
   group: Pick<Group, 'id' | 'name'>
-  /** Called in the same event as the delete, or right after a shared group was left. */
+  /** Called in the same event as the delete. */
   onDeleted: () => void
   onCancel: () => void
 }
 
-/** Asks before deleting a group; a shared one is left first, and stays with the others. */
+/** Asks before deleting a group; a shared one goes from this phone alone, and stays with the others. */
 export default function DeleteGroupDialog({ group, onDeleted, onCancel }: Props) {
-  const { isShared, isOut, others, invite, loadingAction, leave } = useSharedGroup(group.id)
+  const { isShared, isOut, others, invite, status } = useSharedGroup(group.id)
 
   function consequence(): string {
     if (!isShared || isOut) return ''
     if (others.length > 0) return ` היא תימחק רק מהטלפון הזה, ותישאר אצל ${others.join(', ')}.`
-    return invite ? ' הקישור ששלחת יפסיק לעבוד.' : ''
+    if (!invite) return ''
+    return ` הקישור ששלחת יפסיק לעבוד${status === 'unreachable' ? ' כשהחיבור יחזור' : ''}.`
   }
 
-  async function handleConfirm() {
-    if (!isShared) deleteGroup(group.id)
-    else if ((await leave()) === 'unreachable') {
-      toast.error('אין כרגע חיבור לשרת, ולכן הקבוצה לא נמחקה. נסה שוב.')
-      return
-    }
+  function handleConfirm() {
+    leaveSharedGroup(group.id)
     onDeleted()
   }
 
   return (
     <ConfirmDialog
       message={`למחוק את "${group.name}"?${consequence()}`}
-      loading={loadingAction === 'leave'}
-      onConfirm={() => void handleConfirm()}
+      onConfirm={handleConfirm}
       onCancel={onCancel}
     />
   )
