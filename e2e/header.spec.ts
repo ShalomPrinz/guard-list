@@ -89,7 +89,8 @@ test.describe('cloud backup menu', () => {
     await seed(page, { groups: [g1, g2] })
     await waitForStartupSync(page)
 
-    // The real handler answers 429 to a throttled IP, as it does past 60 calls a minute.
+    // What the server answers past 60 calls a minute
+    const tooMany = { status: 429, json: { error: 'Too many requests' } }
     let throttle = true
     const writes: string[] = []
     await page.route('**/api/kv', async (route) => {
@@ -97,9 +98,7 @@ test.describe('cloud backup menu', () => {
       if (body?.action === 'set' && body.key) writes.push(body.key)
       const refuse = throttle && body?.key === `${user}:groups:g2`
       if (refuse) throttle = false
-      await route.continue(
-        refuse ? { headers: { ...route.request().headers(), 'x-forwarded-for': 'throttled' } } : {},
-      )
+      await (refuse ? route.fulfill(tooMany) : route.continue())
     })
 
     await page.getByRole('button', { name: 'גיבוי ענן' }).click()

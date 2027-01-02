@@ -69,6 +69,7 @@ beforeEach(() => {
     calls.push(body)
     const headers = {
       'content-type': 'application/json',
+      'x-forwarded-for': crypto.randomUUID(), // never the same, as the server limits each address
       'content-length': String(new TextEncoder().encode(raw).length),
     }
     const res = await handler(

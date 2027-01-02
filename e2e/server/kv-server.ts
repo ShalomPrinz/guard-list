@@ -34,7 +34,8 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ value }))
       return
     }
-    const headers = new Headers()
+    // All specs come from one address, so each call gets its own and the limit per address stays out of it
+    const headers = new Headers({ 'x-forwarded-for': crypto.randomUUID() })
     for (const [k, v] of Object.entries(req.headers)) {
       if (v) headers.set(k, Array.isArray(v) ? v.join(', ') : v)
     }

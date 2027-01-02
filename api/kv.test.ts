@@ -47,6 +47,9 @@ interface ReqOpts {
   xForwardedFor?: string;
 }
 
+// An address of its own for each request, so that a long test never meets the limit per address.
+let lastAddress = 0;
+
 function makeReq(body: unknown, opts: ReqOpts = {}): Request {
   const {
     method = "POST",
@@ -60,7 +63,7 @@ function makeReq(body: unknown, opts: ReqOpts = {}): Request {
   if (contentType !== false) headers.set("content-type", contentType);
   if (contentLength !== undefined) headers.set("content-length", String(contentLength));
   if (origin !== undefined && origin !== null) headers.set("origin", origin);
-  if (xForwardedFor) headers.set("x-forwarded-for", xForwardedFor);
+  headers.set("x-forwarded-for", xForwardedFor ?? `test-${++lastAddress}`);
 
   return new Request("http://localhost/api/kv", {
     method,
@@ -157,18 +160,38 @@ describe("api/kv handler", () => {
 
   // ── rate limit check ─────────────────────────────────────────────────────
   describe("rate limit check", () => {
-    it("returns 429 when ratelimit.limit returns success=false", async () => {
-      ratelimitMock.limit.mockResolvedValue({ success: false });
-      const res = await handler(makeReq({ action: "get", username: "alice", key: "alice:ns:id" }));
-      expect(res.status).toBe(429);
-      const body = (await res.json()) as { error: string };
-      expect(body.error).toBe("Too many requests");
+    const from = (ip: string, body: Record<string, unknown>) =>
+      handler(makeReq({ username: "alice", ...body }, { xForwardedFor: ip }));
+    const read = { action: "get", key: "alice:ns:id" };
+
+    it("counts in memory, with no Redis command, and frees the address a minute later", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-30T10:00:00Z") });
+      try {
+        for (let i = 0; i < 60; i++) expect((await from("1.1.1.1", read)).status).toBe(200);
+        kvMock.get.mockClear();
+        const refused = await from("1.1.1.1", read);
+        expect(refused.status).toBe(429);
+        expect(await refused.json()).toEqual({ error: "Too many requests" });
+        expect(kvMock.get).not.toHaveBeenCalled();
+        expect((await from("2.2.2.2", read)).status).toBe(200);
+        vi.advanceTimersByTime(60_000);
+        expect((await from("1.1.1.1", read)).status).toBe(200);
+        expect(ratelimitMock.limit).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
-    it("passes through when ratelimit.limit returns success=true", async () => {
-      ratelimitMock.limit.mockResolvedValue({ success: true });
-      const res = await handler(makeReq({ action: "get", username: "alice", key: "alice:ns:id" }));
-      expect(res.status).toBe(200);
+    it.each([
+      { action: "deviceClaim", deviceId: "d1" },
+      { action: "rawGet", key: "device:alice" },
+      { action: "rawSet", key: "device:alice", value: "d1" },
+      { action: "guestSubmit", targetUsername: "alice", text: "שלום", author: "אבי" },
+    ])("keeps the Redis limiter for $action", async (body) => {
+      expect((await from("3.3.3.3", body)).status).toBe(200);
+      expect(ratelimitMock.limit.mock.calls).toEqual([["3.3.3.3"]]);
+      ratelimitMock.limit.mockResolvedValue({ success: false });
+      expect((await from("3.3.3.3", body)).status).toBe(429);
     });
   });
 
@@ -1715,7 +1738,7 @@ describe("shared group actions", () => {
       }
     });
 
-    // Upstash bills each of these, and with changes the limiter's own too
+    // Upstash bills each of these
     it("spends few Redis commands", async () => {
       await shared();
       const commands: string[] = [];
@@ -1724,7 +1747,6 @@ describe("shared group actions", () => {
       const spent = async (phone: string, extra: Record<string, unknown>) => {
         commands.length = 0;
         kvMock.lrange.mockClear();
-        ratelimitMock.limit.mockClear();
         await sync(phone, extra);
         const direct = kvMock.lrange.mock.calls.map(() => "lrange");
         return [...commands, ...direct].join(" ");
@@ -1732,18 +1754,25 @@ describe("shared group actions", () => {
       expect(await spent(PHONE_A, {})).toBe("hgetall hgetall");
       const { rev } = (await sync(PHONE_A)).body as { rev: number };
       expect(await spent(PHONE_A, { since: rev })).toBe("hmget");
-      expect(ratelimitMock.limit).not.toHaveBeenCalled();
       expect(await spent(PHONE_A, { since: rev, changes: [member("m1", "דנה")] })).toBe(
         "hmget hmget hset rpush hincrby lrange",
       );
       expect(await spent(PHONE_B, { since: rev })).toBe("hmget hmget lrange");
+      expect(ratelimitMock.limit).not.toHaveBeenCalled();
     });
 
-    it("counts changes in the Redis limiter", async () => {
-      await create();
-      ratelimitMock.limit.mockResolvedValue({ success: false });
-      expect((await from("9.9.9.9", { changes: [member("m1", "דנה")] })).status).toBe(429);
-      expect((await create()).status).toBe(429);
+    it("counts changes apart from questions, in memory too", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-30T11:00:00Z") });
+      try {
+        await create();
+        const change = { changes: [member("m1", "דנה")] };
+        for (let i = 0; i < 60; i++) expect((await from("9.9.9.9", change)).status).toBe(200);
+        expect((await from("9.9.9.9", change)).status).toBe(429);
+        expect((await from("9.9.9.9")).status).toBe(200);
+        expect(ratelimitMock.limit).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("checks the origin first", async () => {

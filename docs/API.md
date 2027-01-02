@@ -9,7 +9,7 @@ Two Vercel Functions in front of one Upstash Redis: `api/kv.ts`, which the app c
 1. `POST` only (405), `application/json` only (415), body ≤ 64 KB (413), valid JSON (400).
 2. `guestSubmit` is handled here, before the origin check, because guests arrive from shared links; it has its own limit of 20/min per IP. Any future public action follows the same pattern.
 3. Origin must be in the set built from `ALLOWED_ORIGIN`, `https://$VERCEL_URL` and `https://$VERCEL_PROJECT_PRODUCTION_URL` (403); an empty set (local dev) allows all. Keep it a set — the stable alias and the deployment URL both serve the app.
-4. 60 requests/min per IP (429). The `sharedGroup*` actions branch off before it with [limits of their own](#shared-groups).
+4. 60 requests/min per IP (429), [counted](#rate-limits) in Redis for the calls that take a username and in memory for the rest. The `sharedGroup*` actions branch off before it with limits of their own.
 5. The [`birthdayPush*`](#birthday-notifications) actions take no username. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
 6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars (`\` is one), lowercased, and not a [reserved name](#reserved-names) (400). Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
 7. Errors return a generic 500 without Upstash details.
@@ -36,6 +36,18 @@ Two Vercel Functions in front of one Upstash Redis: `api/kv.ts`, which the app c
 | `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                          |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
+
+## Rate limits
+
+The Redis limiter takes about 4 commands a call, often more than the call itself, so only what must hold across every instance of the function uses it: `guestSubmit`, which is open to anyone, and the calls that take or look up a username (`deviceClaim`, `rawGet`, `rawSet`). The rest are counted in the instance's memory, per IP and clock minute, for no command at all. That limit is looser, as each instance counts alone and starts again when it restarts; phones on one network share it.
+
+| Calls                                        | Limit a minute per IP | Counted in |
+| -------------------------------------------- | --------------------- | ---------- |
+| `guestSubmit`                                | 20                    | Redis      |
+| `deviceClaim`, `rawGet`, `rawSet`            | 60 together           | Redis      |
+| `sharedGroupSync` without changes            | 120                   | memory     |
+| Every other `sharedGroup*` call              | 60 together           | memory     |
+| Everything else, the backup's calls included | 60 together           | memory     |
 
 ## Reserved names
 
@@ -80,7 +92,7 @@ A malformed field answers 400, a limit 429, a failure 500; none of them changes 
 - **The later edit of one item wins.** `age` is how many ms ago it was edited, so a phone that was offline can't undo a newer edit and phones' clocks don't matter. A refused change comes back in `items` with what the server has.
 - **A deletion is final.** It is a mark that is only ever added, so no edit brings the item back, whatever its time; a new item needs a new id.
 - **Keys:** `sharedGroup:{shareId}:head` (hash: the revision, the open invite, a field per phone), `:items` (hash), `:log` (list of the changed keys; its length is the revision, so `since` is a position in it), and `sharedGroupInvite:{hash}` with its `:usedBy`. A change writes the first three in one `MULTI`, so a reader never sees a revision without its items. The capital letter keeps them all out of every lowercased user namespace.
-- **Cost, in Redis commands:** opening the app 2 for each group, the whole of it; a question that finds nothing new 1, and 3 with news; a change 10, of which the Redis limiter is 4, and 1 more when it brings news. So phones [ask only at certain moments](SHARED-GROUPS.md#sync), never on a timer. Questions without changes are limited in memory (120/min per IP in each instance), as the Redis limiter would cost more than they do; every other call has a Redis limit of 60/min per IP, apart from the backup's.
+- **Cost, in Redis commands:** opening the app 2 for each group, the whole of it; a question that finds nothing new 1, and 3 with news; a change 8, `MULTI` and `EXEC` included, and 1 more when it brings news. So phones [ask only at certain moments](SHARED-GROUPS.md#sync), never on a timer.
 
 ## Birthday notifications
 
