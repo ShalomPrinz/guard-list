@@ -9,7 +9,7 @@ import {
   readThemeBackup,
 } from './backup'
 import { queueBackup } from './backupQueue'
-import { backedUpItems, sendBackup } from './backupSync'
+import { backedUpItems, sendBackups } from './backupSync'
 import { readDeviceRegistration, registerDevice } from './device'
 import { getUsername, getOrCreateDeviceId } from './userStorage'
 import { getGroups, saveGroups } from '../features/groups/storage/groups'
@@ -37,7 +37,7 @@ function addMissing<T extends { id: string }>(local: T[], restored: T[]): T[] {
 /**
  * Backfills all six KV namespaces into localStorage on app startup.
  * Only writes data that does not already exist locally — never overwrites. It writes to the device
- * alone: sending each item back up would pass the server's rate limit and cut the restore short.
+ * alone, as the backup already holds each item.
  * Safe to call multiple times (idempotent). Catches all errors silently.
  * Returns immediately if no username is set or if already synced.
  * Resolves false when some part got no answer; then 'synced' stays unset so the next run tries again.
@@ -192,7 +192,11 @@ export async function pushLocalToCloud(only?: readonly string[]): Promise<string
     return keys
   }
   const failed: string[] = []
-  // One at a time, and no retry: a failure past the server's rate limit is reported, not resent.
-  for (const key of keys) if ((await sendBackup(key)) !== 'done') failed.push(key)
+  // No retry: a failure is reported, for the user to send again.
+  for (let left: readonly string[] = keys; left.length > 0;) {
+    const { sent, result } = await sendBackups(left)
+    if (result !== 'done') failed.push(...sent)
+    left = left.slice(sent.length)
+  }
   return failed
 }

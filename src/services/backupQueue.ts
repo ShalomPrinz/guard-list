@@ -32,8 +32,9 @@ export function queuedKeys(storage: Storage = window.localStorage): string[] {
   return Object.keys(readQueue(storage))
 }
 
-export function queuedAt(key: string, storage: Storage = window.localStorage): number | undefined {
-  return readQueue(storage)[key]
+/** What is queued now, with when each last changed; `settleBackups` compares with it. */
+export function queueSnapshot(storage: Storage = window.localStorage): Readonly<Queue> {
+  return readQueue(storage)
 }
 
 export function queueBackup(key: string, storage: Storage = window.localStorage): void {
@@ -49,20 +50,27 @@ export function queueBackup(key: string, storage: Storage = window.localStorage)
   notifyStorageChange()
 }
 
-/** Takes off a key that was sent, unless it changed again since `at`. */
-export function settleBackup(
-  key: string,
-  at: number | undefined,
+/** Takes off the keys that were sent, except one that changed again since the snapshot. */
+export function settleBackups(
+  keys: readonly string[],
+  before: Readonly<Queue>,
   storage: Storage = window.localStorage,
 ): void {
-  const { [key]: current, ...others } = readQueue(storage)
-  if (current !== undefined && current === at) save(others, storage)
+  const queue = Object.entries(readQueue(storage))
+  const sent = new Set(keys)
+  const left = queue.filter(([key, at]) => !sent.has(key) || at !== before[key])
+  if (left.length < queue.length) save(Object.fromEntries(left), storage)
 }
 
-/** So that one the server has trouble with doesn't hold up the rest. */
-export function moveToQueueEnd(key: string, storage: Storage = window.localStorage): void {
-  const { [key]: at, ...others } = readQueue(storage)
-  if (at !== undefined) save({ ...others, [key]: at }, storage)
+/** So that those the server has trouble with don't hold up the rest. */
+export function moveToQueueEnd(
+  keys: readonly string[],
+  storage: Storage = window.localStorage,
+): void {
+  const failed = new Set(keys)
+  const queue = Object.entries(readQueue(storage))
+  const isLast = ([key]: [string, number]) => failed.has(key)
+  save(Object.fromEntries([...queue.filter((q) => !isLast(q)), ...queue.filter(isLast)]), storage)
 }
 
 export function forgetQueue(storage: Storage = window.localStorage): void {

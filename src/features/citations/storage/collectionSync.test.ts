@@ -69,6 +69,7 @@ beforeEach(() => {
     calls.push(body)
     const headers = {
       'content-type': 'application/json',
+      'x-forwarded-for': crypto.randomUUID(), // never the same, as the server limits each address
       'content-length': String(new TextEncoder().encode(raw).length),
     }
     const res = await handler(
@@ -121,7 +122,7 @@ describe('sharing through a link', () => {
   it('keeps the token and the shared copies out of the cloud backup', async () => {
     const { link } = await twoPhones()
     markCitationUsed('d1', 's1')
-    const backups = calls.filter((c) => c.action === 'set')
+    const backups = calls.filter((c) => c.action === 'batch')
     expect(JSON.stringify(backups)).not.toContain(link)
     expect(JSON.stringify(backups)).not.toContain('d1')
   })

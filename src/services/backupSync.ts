@@ -22,11 +22,11 @@ import {
   BACKUP_QUEUE_KEY,
   inTurn,
   moveToQueueEnd,
-  queuedAt,
   queuedKeys,
-  settleBackup,
+  queueSnapshot,
+  settleBackups,
 } from './backupQueue'
-import { kvDel, kvSet, type KvWrite } from './cloudStorage'
+import { kvBatch, type KvChange, type KvWrite } from './cloudStorage'
 import { getTheme } from './theme'
 import { getUsername } from './userStorage'
 
@@ -52,15 +52,21 @@ export function backedUpItems(): Map<string, unknown> {
   return items
 }
 
-/** Makes the backup of one key the same as the phone: written as it is now, or deleted if it is gone. */
-export function sendBackup(key: string): Promise<KvWrite> {
+/**
+ * Makes the backup the same as the phone for the first of these keys, as many as fit in one call: each is
+ * written as it is now, or deleted if it is gone. Resolves those keys and what became of them together.
+ */
+export function sendBackups(
+  keys: readonly string[],
+): Promise<{ sent: readonly string[]; result: KvWrite }> {
   return inTurn(async () => {
-    const at = queuedAt(key)
+    const before = queueSnapshot()
     const items = backedUpItems()
-    const result = await (items.has(key) ? kvSet(key, items.get(key)) : kvDel(key))
+    const { count, result } = await kvBatch(keys.map((key): KvChange => [key, items.get(key)]))
+    const sent = keys.slice(0, count)
     // One the server will never take is not tried again until it changes
-    if (result !== 'unreachable') settleBackup(key, at)
-    return result
+    if (result !== 'unreachable') settleBackups(sent, before)
+    return { sent, result }
   })
 }
 
@@ -68,6 +74,8 @@ export function sendBackup(key: string): Promise<KvWrite> {
 let isBackupKnown = false
 let isSending = false
 let sentAt: number[] = []
+/** How many keys may go together: halved by a failure, so that one item at fault ends up alone. */
+let mostTogether = Infinity
 
 async function waitForRoom(): Promise<void> {
   sentAt = sentAt.filter((at) => Date.now() - at < MINUTE_MS)
@@ -78,9 +86,13 @@ async function waitForRoom(): Promise<void> {
   sentAt.push(Date.now())
 }
 
-/** A queued key whose turn it is. After a reset the numbers wait until the old ones are deleted. */
-const nextKey = () =>
-  queuedKeys().find((key) => !key.startsWith(statisticsKey('')) || !isStatisticsResetPending())
+/** The queued keys whose turn it is. After a reset the numbers wait until the old ones are deleted. */
+function nextKeys(): string[] {
+  const isResetPending = isStatisticsResetPending()
+  return queuedKeys()
+    .filter((key) => !isResetPending || !key.startsWith(statisticsKey('')))
+    .slice(0, mostTogether)
+}
 
 /** Sends what is queued, what is queued meanwhile included; resolves false when some of it still waits. */
 export async function sendQueuedBackups(): Promise<boolean> {
@@ -94,13 +106,16 @@ export async function sendQueuedBackups(): Promise<boolean> {
       isBackupKnown = true
     }
     await finishStatisticsReset()
-    for (let key = nextKey(); key; key = nextKey()) {
+    while (nextKeys().length > 0) {
       await waitForRoom()
-      if ((await sendBackup(key)) === 'unreachable') {
-        moveToQueueEnd(key)
+      const { sent, result } = await sendBackups(nextKeys())
+      if (result === 'unreachable') {
+        moveToQueueEnd(sent)
+        mostTogether = Math.max(1, Math.floor(sent.length / 2))
         isBackupKnown = false
         return false
       }
+      mostTogether = Infinity
     }
     return !isStatisticsResetPending()
   } catch {

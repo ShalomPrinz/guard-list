@@ -40,6 +40,11 @@ export class Redis {
     return 'OK'
   }
 
+  async mset(values: Record<string, unknown>): Promise<'OK'> {
+    for (const [key, value] of Object.entries(values)) store.set(key, JSON.stringify(clone(value)))
+    return 'OK'
+  }
+
   async del(...keys: string[]): Promise<number> {
     return keys.filter((k) => store.delete(k) || hashes.delete(k) || lists.delete(k)).length
   }

@@ -15,7 +15,7 @@
  * Functions catch all errors silently, except the reads a screen shows as fresh (kvMGet, kvList,
  * kvGroupGetMembers, kvListGuestCitationsLatest), kvGetNoBackup, kvDeviceClaim, kvCollection*, kvSharedGroup, kvBirthdayPush
  * and kvDelAll, whose caller retries: those throw KvUnreachableError, so "no answer" is never mistaken for "nothing there".
- * kvSet and kvDel resolve what became of the write, and kvClearUserData false when it may not have happened.
+ * kvSet, kvDel and kvBatch resolve what became of the write, and kvClearUserData false when it may not have happened.
  * If no username is set, all helpers but kvBirthdayPush bail out silently without calling KV.
  */
 
@@ -113,6 +113,8 @@ export async function kvGet<T>(key: string): Promise<T | null> {
 export type KvWrite = 'done' | 'refused' | 'unreachable'
 
 function failedWrite(e: unknown): KvWrite {
+  // From a server older than this app, as after a rollback: it may know the action later
+  if (e instanceof KvHttpError && e.reason === 'Unknown action') return 'unreachable'
   // A 400 with no reason of ours is from something else on the way, such as a hotel's network.
   const isRefused = e instanceof KvHttpError && (e.status === 413 || (e.status === 400 && e.reason))
   return isRefused ? 'refused' : 'unreachable'
@@ -153,6 +155,57 @@ export async function kvDel(key: string): Promise<KvWrite> {
   }
 }
 
+/** What one batch may hold: the server takes 500 keys and 64 KB, of which this leaves some for the rest. */
+const BATCH_MAX_KEYS = 500
+const BATCH_MAX_BYTES = 60_000
+
+const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+
+/** A key and its new value; undefined deletes it. */
+export type KvChange = readonly [key: string, value: unknown]
+
+/**
+ * Writes the first `count` of these changes, as many as fit in one call; the caller goes on from there.
+ * `result` is of all of them together. One too large to share a call goes alone, so it fails alone.
+ */
+export async function kvBatch(
+  changes: readonly KvChange[],
+): Promise<{ count: number; result: KvWrite }> {
+  const username = getUsername()
+  if (!username) {
+    console.warn('[kv] batch skipped: no username set')
+    return { count: changes.length, result: 'unreachable' }
+  }
+  const isBackupOff = localStorage.getItem('noBackup') !== null
+  const set: Record<string, unknown> = {}
+  const del: string[] = []
+  let count = 0
+  let keys = 0
+  let bytes = 0
+  for (const [key, value] of changes) {
+    if (value === undefined || !isBackupOff) {
+      const prefixed = `${username}:${key}`
+      bytes += byteLength(prefixed) + (value === undefined ? 0 : byteLength(value)) + 2
+      if (keys > 0 && (keys === BATCH_MAX_KEYS || bytes > BATCH_MAX_BYTES)) break
+      if (value === undefined) del.push(prefixed)
+      else set[prefixed] = value
+      keys++
+    }
+    count++
+  }
+  if (keys === 0) return { count, result: 'done' }
+  try {
+    // SECURITY: Pass username separately so the server can enforce namespace ownership.
+    await callKv({ action: 'batch', username, set, del })
+    return { count, result: 'done' }
+  } catch (e) {
+    console.error('[kv] batch failed:', e)
+    // Only alone is an item itself what was too large
+    const isTooLarge = e instanceof KvHttpError && e.status === 413
+    return { count, result: isTooLarge && keys > 1 ? 'unreachable' : failedWrite(e) }
+  }
+}
+
 /** Deletes every key under a prefix; throws KvUnreachableError if any may be left, so the caller can retry. */
 export async function kvDelAll(prefix: string): Promise<void> {
   const username = getUsername()
@@ -162,7 +215,12 @@ export async function kvDelAll(prefix: string): Promise<void> {
     const { keys } = (await callKv({ action: 'list', prefix: prefixed, username })) as {
       keys: string[]
     }
-    for (const key of keys) await callKv({ action: 'del', key, username })
+    let changes = keys.map((key): KvChange => [key.slice(username.length + 1), undefined])
+    while (changes.length > 0) {
+      const { count, result } = await kvBatch(changes)
+      if (result !== 'done') throw new Error(`batch ${result}`)
+      changes = changes.slice(count)
+    }
   } catch (e) {
     throw new KvUnreachableError(String(e))
   }

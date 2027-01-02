@@ -1,5 +1,14 @@
 // One phone, closed and opened again, against the real api/kv.ts handler on the e2e suite's in-memory Redis.
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest'
 
 vi.unmock('./cloudStorage')
 vi.mock('@upstash/redis', () => import('../../e2e/server/fake-redis'))
@@ -16,7 +25,7 @@ beforeAll(async () => {
   handler = (await vi.importActual<{ default: typeof handler }>('../../api/kv')).default
 })
 
-type Body = Record<string, unknown> & { action: string; key?: string }
+type Body = { action: string; set?: Record<string, unknown>; del?: string[] }
 let calls: Body[]
 let offline: boolean
 /** Answers instead of the server. */
@@ -42,6 +51,7 @@ beforeEach(() => {
     if (instead) return instead
     const headers = {
       'content-type': 'application/json',
+      'x-forwarded-for': crypto.randomUUID(), // never the same, as the server limits each address
       'content-length': String(new TextEncoder().encode(raw).length),
     }
     const res = await handler(
@@ -66,6 +76,7 @@ async function openApp() {
   const app = {
     ...(await import('../features/groups/storage/groups')),
     ...(await import('../features/schedule/storage/schedules')),
+    ...(await import('../features/schedule/storage/stationsConfig')),
     ...(await import('../features/statistics/storage/statistics')),
     ...(await import('../features/citations/storage/citations')),
     ...(await import('./backup')),
@@ -94,7 +105,12 @@ const allSent = (app: App) =>
 const cloudKeys = async () =>
   (await redis.keys('dana:*')).map((key) => key.slice('dana:'.length)).sort()
 const cloudGroup = (id: string) => redis.get<Group>(`dana:groups:${id}`)
-const writes = () => calls.filter((c) => c.action === 'set' || c.action === 'del')
+const writes = () => calls.filter((c) => c.action === 'batch')
+/** Whether a call writes or deletes this key. */
+const has = (body: Body, key: string) =>
+  key in (body.set ?? {}) || (body.del?.includes(key) ?? false)
+/** Two such groups don't fit in one call. */
+const big = (id: string) => group(id, 'x'.repeat(40_000))
 const tooMany = () =>
   new Response('{"error":"Too many requests"}', {
     status: 429,
@@ -166,7 +182,7 @@ describe('changes made with no connection', () => {
     await allSent(app)
     expect(await cloudKeys()).toEqual(['groups:g1', 'schedules:g1:l2', 'statistics:בני'].sort())
     expect((await cloudGroup('g1'))!.name).toBe('second')
-    expect(writes().filter((c) => c.key === 'dana:groups:g1')).toHaveLength(1)
+    expect(writes()).toHaveLength(1)
   })
 
   it('go up when the app is opened with a connection', async () => {
@@ -201,7 +217,7 @@ describe('changes made with no connection', () => {
     await hasFailed()
     offline = false
     localStorage.removeItem('synced')
-    answerInstead = (body) => (body.action === 'del' ? tooMany() : null)
+    answerInstead = (body) => (body.action === 'batch' ? tooMany() : null)
     await app.syncFromCloud()
     expect(app.getGroups()).toEqual([])
   })
@@ -249,8 +265,8 @@ describe('changes made with no connection', () => {
 describe('order', () => {
   it('sends again what changed while it was on its way', async () => {
     const app = await openApp()
-    beforeAnswer = ({ key }) => {
-      if (key !== 'dana:groups:g1') return
+    beforeAnswer = (body) => {
+      if (!has(body, 'dana:groups:g1')) return
       beforeAnswer = null
       app.upsertGroup(group('g1', 'later'))
       app.upsertGroup(group('g2'))
@@ -264,10 +280,10 @@ describe('order', () => {
   it("does not bring back with the menu's upload what is deleted during it", async () => {
     const app = await openApp()
     offline = true
-    for (const id of ['g1', 'g2', 'g3']) app.upsertGroup(group(id))
+    for (const id of ['g1', 'g2', 'g3']) app.upsertGroup(big(id))
     offline = false
-    beforeAnswer = ({ action }) => {
-      if (action === 'set') app.deleteGroup('g3')
+    beforeAnswer = (body) => {
+      if (has(body, 'dana:groups:g1')) app.deleteGroup('g3')
     }
     expect(await app.pushLocalToCloud()).toEqual([])
     await allSent(app)
@@ -294,28 +310,54 @@ describe('a server that says no', () => {
     connect()
     await allSent(app)
     expect(await cloudKeys()).toEqual(['groups:g1'])
-    expect(writes().filter((c) => c.key === 'dana:groups:big')).toHaveLength(1)
+    expect(writes().filter((c) => has(c, 'dana:groups:big'))).toHaveLength(1)
   })
 
-  it('sends the rest before trying an item again that it failed on', async () => {
+  it('sends the rest in smaller calls when an item makes the whole call fail', async () => {
     const app = await openApp()
     offline = true
-    app.upsertGroup(group('bad'))
+    for (const id of ['bad', 'g1', 'g2', 'g3']) app.upsertGroup(group(id))
+    await hasFailed()
+    offline = false
+    answerInstead = (body) =>
+      has(body, 'dana:groups:bad') ? new Response('{}', { status: 500 }) : null
+    for (let round = 0; round < 6; round++) expect(await app.sendQueuedBackups()).toBe(false)
+    expect(await cloudKeys()).toEqual(['groups:g1', 'groups:g2', 'groups:g3'])
+    expect(app.queuedKeys()).toEqual(['groups:bad'])
+  })
+
+  it('keeps the queue when an older server does not know the call', async () => {
+    const app = await openApp()
+    offline = true
     app.upsertGroup(group('g1'))
     await hasFailed()
     offline = false
-    answerInstead = ({ key }) =>
-      key === 'dana:groups:bad' ? new Response('{}', { status: 500 }) : null
+    answerInstead = ({ action }) =>
+      action === 'batch' ? new Response('{"error":"Unknown action"}', { status: 400 }) : null
     expect(await app.sendQueuedBackups()).toBe(false)
-    expect(await app.sendQueuedBackups()).toBe(false)
-    expect(await cloudKeys()).toEqual(['groups:g1'])
-    expect(app.queuedKeys()).toEqual(['groups:bad'])
+    expect(app.queuedKeys()).toEqual(['groups:g1'])
+  })
+
+  it("names only the menu's items that didn't go through, and sends none of them again", async () => {
+    const app = await openApp()
+    offline = true
+    for (const g of [group('small'), big('g1'), big('g2'), group('huge', 'x'.repeat(70_000))]) {
+      app.upsertGroup(g)
+    }
+    await hasFailed()
+    app.forgetQueue()
+    offline = false
+    answerInstead = (body) => (has(body, 'dana:groups:g2') ? tooMany() : null)
+    calls = []
+    expect(await app.pushLocalToCloud()).toEqual(['groups:g2', 'groups:huge'])
+    expect(await cloudKeys()).toEqual(['groups:g1', 'groups:small'])
+    expect(writes()).toHaveLength(3)
   })
 
   it('stops at the rate limit and goes on a minute later by itself', async () => {
     const app = await openApp()
     vi.useFakeTimers()
-    answerInstead = ({ action }) => (action === 'set' ? tooMany() : null)
+    answerInstead = ({ action }) => (action === 'batch' ? tooMany() : null)
     app.upsertGroup(group('g1'))
     app.upsertGroup(group('g2'))
     await vi.advanceTimersByTimeAsync(1000)
@@ -328,7 +370,8 @@ describe('a server that says no', () => {
   it('sends a long queue without passing 60 calls in any minute', async () => {
     const app = await openApp()
     offline = true
-    for (let i = 0; i < 100; i++) app.upsertGroup(group(`g${i}`))
+    app.saveGroups(Array.from({ length: 100 }, (_, i) => big(`g${i}`)))
+    for (const { id } of app.getGroups()) app.backupGroup(id)
     vi.useFakeTimers()
     const times: number[] = []
     answerInstead = () => {
@@ -343,6 +386,59 @@ describe('a server that says no', () => {
       ...times.map((t) => times.filter((u) => u >= t && u < t + 60_000).length),
     )
     expect(busiest).toBeLessThanOrEqual(45)
+  })
+})
+
+// Upstash bills each command, and the free plan's are few
+describe('Redis commands', () => {
+  const METHODS = ['get', 'set', 'mset', 'del', 'keys'] as const
+  let spies: MockInstance[]
+  beforeEach(() => {
+    spies = METHODS.map((name) => vi.spyOn(Redis.prototype, name))
+  })
+  afterEach(() => spies.forEach((spy) => spy.mockRestore()))
+  const spent = () =>
+    METHODS.flatMap((name, i) => spies[i].mock.calls.map(() => name as string)).join(' ')
+
+  const people = Array.from({ length: 20 }, (_, i) => `שומר ${i}`)
+  const stations = ['s1', 's2', 's3'].map((id) => ({
+    id,
+    name: id,
+    type: 'time-based' as const,
+  }))
+  /** What the wizard's first and last steps do, for 20 people on 3 stations. */
+  function saveList(app: App) {
+    const saved = list('l1', '')
+    const [station] = saved.stations
+    saved.stations = stations.map((s, at) => ({
+      ...station,
+      stationConfigId: s.id,
+      participants: people
+        .filter((_, i) => i % 3 === at)
+        .map((name) => ({ ...station.participants[0], name })),
+    }))
+    app.saveStationsConfig(stations)
+    app.addSchedule(saved)
+    app.recordScheduleShifts(saved)
+  }
+
+  it('are two for saving a list of 20 people and 3 stations after opening the app', async () => {
+    const app = await openApp()
+    saveList(app)
+    await allSent(app)
+    expect(spent()).toBe('get mset')
+    expect(await cloudKeys()).toHaveLength(24)
+  })
+
+  it('are two for clearing the hours of everyone', async () => {
+    const app = await openApp()
+    saveList(app)
+    await allSent(app)
+    spies.forEach((spy) => spy.mockClear())
+    app.resetStatistics()
+    await allSent(app)
+    expect(spent()).toBe('del keys')
+    expect(await cloudKeys()).toHaveLength(4)
   })
 })
 

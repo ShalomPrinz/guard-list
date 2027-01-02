@@ -32,7 +32,7 @@ Import from `src/` with the `@/` alias in tests, never deep relative paths.
 
 ## E2E
 
-`npm run e2e` runs `e2e/*.spec.ts` in mobile Chromium (`playwright.config.ts`) against the Vite dev server and the real `api/kv.ts` handler, served by `e2e/server/kv-server.ts` on :3001 with `@upstash/redis` and `@upstash/ratelimit` swapped for in-memory fakes. The handler's checks and actions run for real; only Redis is fake. The fake limiter refuses an `X-Forwarded-For` starting with `throttled`.
+`npm run e2e` runs `e2e/*.spec.ts` in mobile Chromium (`playwright.config.ts`) against the Vite dev server and the real `api/kv.ts` handler, served by `e2e/server/kv-server.ts` on :3001 with `@upstash/redis` and `@upstash/ratelimit` swapped for in-memory fakes. The handler's checks and actions run for real; only Redis is fake. The fake limiter refuses an `X-Forwarded-For` starting with `throttled`. The [limits counted in memory](API.md#rate-limits) are real, so the server gives each call an address of its own.
 
 - Specs import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture signs in a fresh username with the clock fixed at `NOW`, so specs share one fake store and run in parallel. `kv` reads and seeds raw Redis keys; `seed()` writes localStorage for state a spec isn't about. Area helpers live in `e2e/helpers/`.
 - Query by role, placeholder or Hebrew text, never CSS. Assert what the user sees, and the KV key where the feature is a backup.

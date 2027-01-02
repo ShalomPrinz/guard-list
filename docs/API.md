@@ -9,33 +9,46 @@ Two Vercel Functions in front of one Upstash Redis: `api/kv.ts`, which the app c
 1. `POST` only (405), `application/json` only (415), body ≤ 64 KB (413), valid JSON (400).
 2. `guestSubmit` is handled here, before the origin check, because guests arrive from shared links; it has its own limit of 20/min per IP. Any future public action follows the same pattern.
 3. Origin must be in the set built from `ALLOWED_ORIGIN`, `https://$VERCEL_URL` and `https://$VERCEL_PROJECT_PRODUCTION_URL` (403); an empty set (local dev) allows all. Keep it a set — the stable alias and the deployment URL both serve the app.
-4. 60 requests/min per IP (429). The `sharedGroup*` actions branch off before it with [limits of their own](#shared-groups).
+4. 60 requests/min per IP (429), [counted](#rate-limits) in Redis for the calls that take a username and in memory for the rest. The `sharedGroup*` actions branch off before it with limits of their own.
 5. The [`birthdayPush*`](#birthday-notifications) actions take no username. `rawGet` / `rawSet` take only keys matching `^device:[^:*?[\]^]{1,128}$` (Hebrew and spaces allowed).
 6. Every other action needs `body.username`, 2–64 chars with no `:` or glob chars (`\` is one), lowercased, and not a [reserved name](#reserved-names) (400). Every key must start with `{username}:` (403). The username is client-declared: this blocks key injection, not impersonation.
 7. Errors return a generic 500 without Upstash details.
 
 ## Actions
 
-| Action                                                      | Does                                                                                                                                                                                                                                        |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get`, `set`, `del`                                         | One user-scoped key                                                                                                                                                                                                                         |
-| `list`                                                      | `kv.keys(prefix*)` under the user's prefix                                                                                                                                                                                                  |
-| `mget`                                                      | 1–100 user-scoped keys in one call                                                                                                                                                                                                          |
-| `deviceClaim`                                               | Registers a username to a device or moves it there once, [below](#device-claim)                                                                                                                                                             |
-| `rawGet`, `rawSet`                                          | `device:{username}` directly: the startup heal, and tabs still running an older app                                                                                                                                                         |
-| `guestSubmit`                                               | Writes `{target}:guestCitations:{uuid}` (text ≤ 500, author ≤ 120)                                                                                                                                                                          |
-| `listGuestCitations`                                        | `kv.keys` + one `pipeline()` of GETs, newest first, sliced to `limit`                                                                                                                                                                       |
-| `crossSet`                                                  | Writes another user's `share:groupInvitation`, `share:acceptNotification` or `share:rejectionNotification`. For an invitation: 404 if `device:{target}` is missing (exact `kv.get`), 422 if the target is in a group, 409 if one is pending |
-| `crossRead`                                                 | A partner's citations and `share:deleteLog`, only when both `share:groupId` values match                                                                                                                                                    |
-| `groupCreate`, `groupJoin`, `groupLeave`, `groupGetMembers` | Maintain `group:{groupId}:members` and `{username}:share:groupId` (server-only key)                                                                                                                                                         |
-| `invitationCancel`                                          | Deletes the target's `share:groupInvitation` if the caller sent it; idempotent                                                                                                                                                              |
-| `invitationDecline`                                         | Deletes the caller's own `share:groupInvitation`; idempotent                                                                                                                                                                                |
-| `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix, then set `prefs:noBackup` and 24 hours of `backupSuspendedUntil`                                                                                                     |
-| `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                          |
-| `birthdayPush*` (3 actions)                                 | A phone's birthday notifications, below                                                                                                                                                                                                     |
-| `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                          |
+| Action                                                      | Does                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get`, `set`, `del`                                         | One user-scoped key; phones running an older app back up with these                                                                                                                                                                                                    |
+| `list`                                                      | `kv.keys(prefix*)` under the user's prefix                                                                                                                                                                                                                             |
+| `mget`                                                      | 1–100 user-scoped keys in one call                                                                                                                                                                                                                                     |
+| `deviceClaim`                                               | Registers a username to a device or moves it there once, [below](#device-claim)                                                                                                                                                                                        |
+| `batch {set?, del?}`                                        | The app's backup writes: stores an object of keys and values with one `MSET` and deletes an array of keys with one `DEL`, 1 to 500 keys together. One key outside the user's own refuses it all (403). The two are not atomic, but sending the batch again is harmless |
+| `rawGet`, `rawSet`                                          | `device:{username}` directly: the startup heal, and tabs still running an older app                                                                                                                                                                                    |
+| `guestSubmit`                                               | Writes `{target}:guestCitations:{uuid}` (text ≤ 500, author ≤ 120)                                                                                                                                                                                                     |
+| `listGuestCitations`                                        | `kv.keys` + one `pipeline()` of GETs, newest first, sliced to `limit`                                                                                                                                                                                                  |
+| `crossSet`                                                  | Writes another user's `share:groupInvitation`, `share:acceptNotification` or `share:rejectionNotification`. For an invitation: 404 if `device:{target}` is missing (exact `kv.get`), 422 if the target is in a group, 409 if one is pending                            |
+| `crossRead`                                                 | A partner's citations and `share:deleteLog`, only when both `share:groupId` values match                                                                                                                                                                               |
+| `groupCreate`, `groupJoin`, `groupLeave`, `groupGetMembers` | Maintain `group:{groupId}:members` and `{username}:share:groupId` (server-only key)                                                                                                                                                                                    |
+| `invitationCancel`                                          | Deletes the target's `share:groupInvitation` if the caller sent it; idempotent                                                                                                                                                                                         |
+| `invitationDecline`                                         | Deletes the caller's own `share:groupInvitation`; idempotent                                                                                                                                                                                                           |
+| `checkBackupSuspension`, `clearUserData`                    | Read `backupSuspendedUntil`; delete every key under the user's prefix, then set `prefs:noBackup` and 24 hours of `backupSuspendedUntil`                                                                                                                                |
+| `collection*` (5 actions)                                   | Shared citation collections, below                                                                                                                                                                                                                                     |
+| `birthdayPush*` (3 actions)                                 | A phone's birthday notifications, below                                                                                                                                                                                                                                |
+| `sharedGroup*` (5 actions)                                  | A group several phones edit, below                                                                                                                                                                                                                                     |
 
 `crossSet`, `crossRead`, `groupCreate`, `groupJoin`, `invitationCancel` and `invitationDecline` serve only the old sharing groups and the app no longer calls them.
+
+## Rate limits
+
+The Redis limiter takes about 4 commands a call, often more than the call itself, so only what must hold across every instance of the function uses it: `guestSubmit`, which is open to anyone, and the calls that take or look up a username (`deviceClaim`, `rawGet`, `rawSet`). The rest are counted in the instance's memory, per IP and clock minute, for no command at all. That limit is looser, as each instance counts alone and starts again when it restarts; phones on one network share it.
+
+| Calls                                        | Limit a minute per IP | Counted in |
+| -------------------------------------------- | --------------------- | ---------- |
+| `guestSubmit`                                | 20                    | Redis      |
+| `deviceClaim`, `rawGet`, `rawSet`            | 60 together           | Redis      |
+| `sharedGroupSync` without changes            | 120                   | memory     |
+| Every other `sharedGroup*` call              | 60 together           | memory     |
+| Everything else, the backup's calls included | 60 together           | memory     |
 
 ## Reserved names
 
@@ -80,7 +93,7 @@ A malformed field answers 400, a limit 429, a failure 500; none of them changes 
 - **The later edit of one item wins.** `age` is how many ms ago it was edited, so a phone that was offline can't undo a newer edit and phones' clocks don't matter. A refused change comes back in `items` with what the server has.
 - **A deletion is final.** It is a mark that is only ever added, so no edit brings the item back, whatever its time; a new item needs a new id.
 - **Keys:** `sharedGroup:{shareId}:head` (hash: the revision, the open invite, a field per phone), `:items` (hash), `:log` (list of the changed keys; its length is the revision, so `since` is a position in it), and `sharedGroupInvite:{hash}` with its `:usedBy`. A change writes the first three in one `MULTI`, so a reader never sees a revision without its items. The capital letter keeps them all out of every lowercased user namespace.
-- **Cost, in Redis commands:** opening the app 2 for each group, the whole of it; a question that finds nothing new 1, and 3 with news; a change 10, of which the Redis limiter is 4, and 1 more when it brings news. So phones [ask only at certain moments](SHARED-GROUPS.md#sync), never on a timer. Questions without changes are limited in memory (120/min per IP in each instance), as the Redis limiter would cost more than they do; every other call has a Redis limit of 60/min per IP, apart from the backup's.
+- **Cost, in Redis commands:** opening the app 2 for each group, the whole of it; a question that finds nothing new 1, and 3 with news; a change 8, `MULTI` and `EXEC` included, and 1 more when it brings news. So phones [ask only at certain moments](SHARED-GROUPS.md#sync), never on a timer.
 
 ## Birthday notifications
 
@@ -104,9 +117,10 @@ A malformed field answers 400 and changes nothing.
 
 ## Redis rules
 
-Upstash bills per Redis command, and the free quota is small.
+Upstash bills per Redis command, and the free quota is small. A command with many keys (`MSET`, `DEL`) is one; each command in a pipeline counts, and `MULTI` and `EXEC` do too.
 
 - Never `kv.scan` or any cursor loop; `kv.keys(pattern)` is one command.
 - Existence checks use exact `kv.get`, never `kv.keys` (which mishandles spaces and Hebrew).
+- Several writes of one request go in one `MSET` or `HSET`, never a `SET` each.
 - Batch reads of a runtime-built key list use `kv.pipeline()`, never `kv.mget(...array)`, whose spread is unreliable on the Edge runtime.
 - Every `catch` logs with `console.error` before returning 500, so failures show in the Vercel logs instead of reaching the client as empty results.

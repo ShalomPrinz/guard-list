@@ -1,4 +1,5 @@
 import { test, expect, seed, group } from './fixtures'
+import { waitForStartupSync } from './helpers/home'
 import type { Citation } from '../src/shared/types'
 import {
   back,
@@ -15,6 +16,27 @@ import {
   toStep4,
   whatsAppText,
 } from './helpers/wizard'
+
+test('a list of 20 people on 3 stations is backed up in two calls', async ({ page, user, kv }) => {
+  const people = Array.from({ length: 20 }, (_, i) => `שומר ${i + 1}`)
+  await seed(page, { groups: [group('מחלקה א', people, 'g1')] })
+  await waitForStartupSync(page)
+  const actions: string[] = []
+  page.on('request', (req) => {
+    if (!req.url().endsWith('/api/kv')) return
+    actions.push((req.postDataJSON() as { action: string }).action)
+  })
+  await toStep4(page, { stations: ['', '', ''], end: '08:00' })
+  await page.getByRole('button', { name: 'צור לוח שמירה', exact: true }).click()
+  const id = await resultScheduleId(page)
+
+  await expect.poll(() => kv.get(`${user}:schedules:g1:${id}`)).not.toBeNull()
+  for (const name of people) {
+    expect(await kv.get(`${user}:statistics:${name}`)).toMatchObject({ totalShifts: 1 })
+  }
+  // The first asks whether the backup was removed; the stations are saved by the first step
+  expect(actions).toEqual(['get', 'batch', 'batch'])
+})
 
 const TRIO = ['אבי', 'בני', 'גדי']
 

@@ -18,9 +18,10 @@ const kv = new Redis({
   token: process.env.UPSTASH_KV_GUARD_APP_KV_REST_API_TOKEN!,
 });
 
-// SECURITY: Sliding-window rate limiter backed by Redis — shared across all Edge Function
-// instances and cold-start resistant. 60 requests per minute per IP.
-const ratelimit = new Ratelimit({
+// SECURITY: The limit on taking a username, where trying many names must not pass by reaching several
+// instances. Backed by Redis, it costs about 4 commands a call, so the other calls are counted in memory.
+const CLAIM_ACTIONS = ["deviceClaim", "rawGet", "rawSet"];
+const claimRatelimit = new Ratelimit({
   redis: kv,
   limiter: Ratelimit.slidingWindow(60, "1 m"),
   prefix: "ratelimit",
@@ -33,12 +34,23 @@ const guestRatelimit = new Ratelimit({
   prefix: "ratelimit:guest",
 });
 
-// Shared groups have a budget of their own, so a burst of backup calls never holds up a friend's change.
-const sharedGroupRatelimit = new Ratelimit({
-  redis: kv,
-  limiter: Ratelimit.slidingWindow(60, "1 m"),
-  prefix: "ratelimit:sharedGroup",
-});
+// SECURITY: Counts calls per IP and clock minute in this instance's memory, which costs no Redis command
+// but is looser: each instance counts alone. Phones on one network share an IP.
+function memoryLimiter(perMinute: number): (ip: string) => boolean {
+  let window = { minute: 0, counts: new Map<string, number>() };
+  return (ip) => {
+    const minute = Math.floor(Date.now() / 60_000);
+    if (window.minute !== minute) window = { minute, counts: new Map() };
+    const count = (window.counts.get(ip) ?? 0) + 1;
+    window.counts.set(ip, count);
+    return count <= perMinute;
+  };
+}
+
+const isCallAllowed = memoryLimiter(60);
+// Shared groups have budgets of their own, so a burst of backup calls never holds up a friend's change.
+const isGroupCallAllowed = memoryLimiter(60);
+const isGroupAskAllowed = memoryLimiter(120); // a question for news, at every opening of the app
 
 // SECURITY: First parts of the keys the server owns. A user with such a name would read, write and,
 // by removing their backup, delete everyone's; a test finds any key here that has no name in the list.
@@ -193,6 +205,38 @@ async function handleDel(
     return json({ error: "Key namespace violation" }, 403);
   }
   await kv.del(key);
+  return json({ ok: true });
+}
+
+const MAX_BATCH_KEYS = 500;
+
+// Writes and deletes many of the caller's keys in one MSET and one DEL, which Upstash bills as a command
+// each however many keys they take. Sending the same batch again is harmless, so a failed one is resent whole.
+async function handleBatch(
+  body: Record<string, unknown>,
+  ip: string,
+  username: string,
+  expectedPrefix: string,
+): Promise<Response> {
+  const { set = {}, del = [] } = body;
+  if (typeof set !== "object" || set === null || Array.isArray(set) || !Array.isArray(del)) {
+    return json({ error: "set must be an object and del an array" }, 400);
+  }
+  const setKeys = Object.keys(set);
+  const keys: unknown[] = [...setKeys, ...del];
+  if (keys.length < 1 || keys.length > MAX_BATCH_KEYS) {
+    return json({ error: `A batch takes 1–${MAX_BATCH_KEYS} keys` }, 400);
+  }
+  // SECURITY: Reject the whole batch if any key escapes the caller's declared username namespace.
+  const foreign = keys.find((k) => typeof k !== "string" || !k.startsWith(expectedPrefix));
+  if (foreign !== undefined) {
+    console.warn("[kv] namespace violation in batch", { ip, username, key: foreign });
+    return json({ error: "Key namespace violation" }, 403);
+  }
+  const write = kv.pipeline();
+  if (setKeys.length > 0) write.mset(set as Record<string, unknown>);
+  if (del.length > 0) write.del(...(del as string[]));
+  await write.exec();
   return json({ ok: true });
 }
 
@@ -707,19 +751,6 @@ const isToken = (value: unknown): value is string =>
 
 const phoneField = async (key: string) => `phone:${await sha256(key)}`;
 
-// A question for news, at every opening of the app, is counted in memory, per instance: the Redis
-// limiter would cost several times the commands of the question itself. Phones on one network share it.
-const ASKS_PER_MINUTE = 120;
-let askWindow = { minute: 0, counts: new Map<string, number>() };
-
-function isAskAllowed(ip: string): boolean {
-  const minute = Math.floor(Date.now() / 60_000);
-  if (askWindow.minute !== minute) askWindow = { minute, counts: new Map() };
-  const count = (askWindow.counts.get(ip) ?? 0) + 1;
-  askWindow.counts.set(ip, count);
-  return count <= ASKS_PER_MINUTE;
-}
-
 // Join order; a person with two phones is listed once.
 function peopleOf(head: Record<string, unknown> | null): string[] {
   const people = Object.entries(head ?? {})
@@ -968,7 +999,7 @@ async function handleSharedGroup(
   const isAsk =
     action === "sharedGroupSync" &&
     (body.changes === undefined || (Array.isArray(body.changes) && body.changes.length === 0));
-  const isAllowed = isAsk ? isAskAllowed(ip) : (await sharedGroupRatelimit.limit(ip)).success;
+  const isAllowed = isAsk ? isGroupAskAllowed(ip) : isGroupCallAllowed(ip);
   if (!isAllowed) return json({ error: "Too many requests" }, 429);
 
   // The phone's key is what lets it in; a username is only the name the others see.
@@ -1112,10 +1143,10 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   // SECURITY: Rate limit by client IP to prevent DoS and Upstash quota exhaustion.
-  const { success } = await ratelimit.limit(ip);
-  if (!success) {
-    return json({ error: "Too many requests" }, 429);
-  }
+  const isAllowed = CLAIM_ACTIONS.includes(action as string)
+    ? (await claimRatelimit.limit(ip)).success
+    : isCallAllowed(ip);
+  if (!isAllowed) return json({ error: "Too many requests" }, 429);
 
   try {
     if (action === "rawGet") return handleRawGet(body);
@@ -1138,6 +1169,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (action === "get") return handleGet(body, ip, username, expectedPrefix);
     if (action === "set") return handleSet(body, ip, username, expectedPrefix);
     if (action === "del") return handleDel(body, ip, username, expectedPrefix);
+    if (action === "batch") return await handleBatch(body, ip, username, expectedPrefix);
     if (action === "list") return handleList(body, ip, username, expectedPrefix);
     if (action === "mget") return handleMget(body, ip, username, expectedPrefix);
     if (action === "listGuestCitations")
