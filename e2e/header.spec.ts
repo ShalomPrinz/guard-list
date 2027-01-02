@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, seed, group, signIn, uniqueName, type KvStore } from './fixtures'
-import { schedule, waitForStartupSync } from './helpers/home'
+import { backedUpKeys, schedule, waitForStartupSync } from './helpers/home'
 
 const backupMenu = (page: Page) =>
   page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'גיבוי נתונים' }) })
@@ -79,25 +79,27 @@ test.describe('cloud backup menu', () => {
     expect(await kv.get(`${user}:schedules:g1:s1`)).toEqual(s)
   })
 
-  test('"שמור לענן" says it failed when the server refuses an item, and a second tap sends only that item', async ({
+  test('"שמור לענן" says it failed when a call is refused, and a second tap sends only what was in it', async ({
     page,
     kv,
   }) => {
     const user = await signInNow(page, kv)
-    const g1 = group('צוות', ['אורי'], 'g1')
-    const g2 = group('משמרת', ['דנה'], 'g2')
+    // Too long to fit in one call together
+    const large = (name: string, id: string) => group(name, [name.repeat(2500)], id)
+    const g1 = large('צוות', 'g1')
+    const g2 = large('משמרת', 'g2')
     await seed(page, { groups: [g1, g2] })
     await waitForStartupSync(page)
 
     // What the server answers past 60 calls a minute
     const tooMany = { status: 429, json: { error: 'Too many requests' } }
-    let throttle = true
-    const writes: string[] = []
+    let isRefusing = true
+    let writes: string[] = []
     await page.route('**/api/kv', async (route) => {
-      const body = route.request().postDataJSON() as { action?: string; key?: string } | null
-      if (body?.action === 'set' && body.key) writes.push(body.key)
-      const refuse = throttle && body?.key === `${user}:groups:g2`
-      if (refuse) throttle = false
+      const keys = backedUpKeys(route.request())
+      writes.push(...keys)
+      const refuse = isRefusing && keys.includes(`${user}:groups:g2`)
+      if (refuse) isRefusing = false
       await (refuse ? route.fulfill(tooMany) : route.continue())
     })
 
@@ -112,7 +114,7 @@ test.describe('cloud backup menu', () => {
     expect(await kv.get(`${user}:groups:g2`)).toBeNull()
 
     await expect(save).toBeEnabled()
-    writes.length = 0
+    writes = []
     await save.click()
     await expect(backupMenu(page).getByText('הנתונים נשמרו')).toBeVisible()
     await expect(backupMenu(page).getByRole('alert')).toHaveCount(0)
@@ -171,8 +173,7 @@ test.describe('cloud backup menu', () => {
     const groupWrites: string[] = []
     page.on('request', (req) => {
       if (!req.url().endsWith('/api/kv')) return
-      const body = req.postDataJSON() as { action?: string; key?: string } | null
-      if (body?.action === 'set' && body.key?.includes(':groups:')) groupWrites.push(body.key)
+      groupWrites.push(...backedUpKeys(req).filter((key) => key.includes(':groups:')))
     })
     await page.getByText('צוות', { exact: true }).click()
     await page.getByRole('textbox').first().fill('צוות חדש')

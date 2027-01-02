@@ -34,11 +34,13 @@ User keys are `{username}:{namespace}:{id}`; `scopedKey()` adds the prefix, call
 
 ## Backup queue
 
-`backupQueue` holds the KV keys that changed here and haven't reached the server, by username, each with when it last changed (`backupQueue.ts`). It holds no values: `backupSync.ts` sends an item as it is on the phone by then, and deletes it if it is gone. So many edits of one item are one call, an old change can't undo a newer one or bring back what was deleted, and a deletion made offline survives closing the app.
+`backupQueue` holds the KV keys that changed here and haven't reached the server, by username, each with when it last changed (`backupQueue.ts`). It holds no values: `backupSync.ts` sends an item as it is on the phone by then, and deletes it if it is gone. So many edits of one item are one write, an old change can't undo a newer one or bring back what was deleted, and a deletion made offline survives closing the app.
 
 - **When:** `watchBackup()` sends at once on every change, and what is left at app start, on `online`, on coming back to the app, and every minute while it is open. A closed app sends nothing until it is opened again. Before the first send, and after any failure, it asks whether another device [removed](#backup-removal) the backup.
-- **One at a time:** every backup write, the menu's included, goes through `inTurn()`, so two writes of one item can't pass each other. An item that changed while it was sent stays queued.
-- **Rate limit:** at most 40 calls a minute, as the server takes 60 from one address and the screens need some. At the first call without an answer the round ends, and that item goes to the end of the queue, so it can't hold up the others.
+- **Together:** one call ([`batch`](API.md#actions)) takes all that is queued, up to 60 KB and 500 keys, as it costs the same one or two Redis commands however many items it holds. Saving a list of 20 people on 3 stations is two calls: the stations at the wizard's first step, then the list with everyone's hours. An item too large to share a call goes alone.
+- **One call at a time:** every backup write, the menu's included, goes through `inTurn()`, so two writes of one item can't pass each other. An item that changed while it was sent stays queued.
+- **Rate limit:** at most 40 calls a minute, as the server takes 60 from one address and the screens need some.
+- **Failure:** at the first call without an answer the round ends and its items go to the end of the queue. The next call holds half as many, until one goes through, so an item that makes its call fail ends up alone and can't hold up the others.
 - **Refused:** an item too large for the server (64 KB) leaves the queue until it changes again.
 - **Restore:** a queued key is never restored from the backup, and a guest's citation that was answered here is not shown again, whether its deletion reached the server or not.
 - A crash report (`errors:`) is sent once and not queued.
@@ -60,7 +62,7 @@ A line keeps the number of its ready wording, not its text, so a name, an age or
 - **Save:** `recordScheduleShifts()` replaces that list's records on every save, so an edit moves the hours.
 - **Rename:** `updateScheduleName()` renames the list in its records.
 - **Delete:** `deleteSchedule()` removes the list's records. This is a product decision, not a bug, and covers old lists too: a list that no longer exists counts for nobody.
-- **Reset:** clears everything recorded so far, on the device and in KV, including participants only KV holds. Lists stay, and one saved again afterwards counts again, once. `statisticsResetPending` is set until every `statistics:` key is deleted, so a reset made while the server is unreachable (or over its rate limit) is finished with the [queue](#backup-queue), and no sync restores the old numbers meanwhile. What was recorded since the reset is then backed up again.
+- **Reset:** clears everything recorded so far, on the device and in KV, including participants only KV holds. Lists stay, and one saved again afterwards counts again, once. `statisticsResetPending` is set until every `statistics:` key is deleted, so a reset made while the server is unreachable (or refuses a call) is finished with the [queue](#backup-queue), and no sync restores the old numbers meanwhile. What was recorded since the reset is then backed up again.
 
 A participant left with no records disappears, along with their `statistics:{name}` backup key; otherwise a new device would restore the old numbers. Participants a save doesn't change are not written to KV.
 
@@ -89,9 +91,9 @@ From then on the two are separate copies over one backup. Each backs up item by 
 1. Asks whether the backup was [removed](#backup-removal). With no answer it stops there, so a phone with no connection waits for one call and not for each.
 2. Re-registers the user's `device:` key if KV lacks it (`deviceKeyHealed` records that it ran).
 3. Finishes a pending statistics [reset](#statistics).
-4. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone: sending each back up would pass the server's rate limit and cut the restore short. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
+4. Returns if `synced` is set. Otherwise, for each namespace it lists the KV keys, batch-reads the ones missing locally with `kvMGet` (never a per-key loop), and only adds them; it never overwrites local data. They are saved on the device alone, as the backup already holds them. Of the backed-up citations it restores only the user's own, since old backups also hold others'. A phone in no collection gets its old sharing group back, which then [moves](CITATIONS.md#shared-collection). It sets `synced` only if every part got an answer, so a sync that failed partway runs again next time; at startup a failure stays silent.
 
-`pushLocalToCloud()` re-uploads everything local, one item at a time with no automatic retry, and returns the keys of the items the server didn't take (the 60-a-minute rate limit answers 429). Given those keys, it sends only them. With no connection it fails them all after one call.
+`pushLocalToCloud()` re-uploads everything local, in as few calls as [the queue](#backup-queue) would and with no automatic retry, and returns the keys of the items the server didn't take: those of a call that failed, and any too large. Given those keys, it sends only them. With no connection it fails them all after one call.
 
 ## Backup menu
 

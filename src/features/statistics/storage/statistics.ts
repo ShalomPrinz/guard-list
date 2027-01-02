@@ -93,7 +93,7 @@ export function renameScheduleShifts(
 
 /**
  * Takes in lists that came from a shared group: each id's list, or null when its hours don't count or
- * it is gone. Not backed up, as that is a call per person; the lists bring the hours back.
+ * it is gone. Not backed up, as the lists bring the hours back.
  */
 export function storeReceivedShifts(
   lists: Map<string, Schedule | null>,

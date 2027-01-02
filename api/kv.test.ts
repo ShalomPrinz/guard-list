@@ -1329,6 +1329,60 @@ describe("usernames that would reach the app's own keys", () => {
   });
 });
 
+describe("batch", () => {
+  useFakeRedis();
+  const batch = (body: Record<string, unknown>) =>
+    call({ action: "batch", username: "alice", ...body });
+
+  it("writes and deletes in two Redis commands, whatever it holds", async () => {
+    const fake = new FakeRedis();
+    await fake.set("alice:old:1", 1);
+    await fake.set("alice:old:2", 2);
+    const commands: string[] = [];
+    kvMock.pipeline.mockImplementation(() => counted(fake.pipeline(), commands));
+    const set = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => [`alice:statistics:שומר ${i}`, { totalShifts: i }]),
+    );
+    expect(await batch({ set, del: ["alice:old:1", "alice:old:2"] })).toEqual({
+      status: 200,
+      body: { ok: true },
+    });
+    expect(commands).toEqual(["mset", "del"]);
+    expect(ratelimitMock.limit).not.toHaveBeenCalled();
+    expect(await fake.get("alice:statistics:שומר 7")).toEqual({ totalShifts: 7 });
+    expect(await fake.keys("alice:old:*")).toEqual([]);
+  });
+
+  it("changes nothing when one key is another user's", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fake = new FakeRedis();
+    await fake.set("bob:groups:1", "his");
+    const mine = { "alice:groups:1": {} };
+    for (const body of [
+      { set: { ...mine, "bob:groups:1": "hers" } },
+      { set: mine, del: ["bob:groups:1"] },
+      { set: mine, del: ["device:alice"] },
+      { set: mine, del: [7] },
+    ]) {
+      expect((await batch(body)).status).toBe(403);
+    }
+    expect(await fake.keys("*")).toEqual(["bob:groups:1"]);
+    expect(await fake.get("bob:groups:1")).toBe("his");
+    warn.mockRestore();
+  });
+
+  it.each([
+    [{}],
+    [{ set: {}, del: [] }],
+    [{ set: [] }],
+    [{ set: null }],
+    [{ del: "alice:groups:1" }],
+    [{ del: Array.from({ length: 501 }, (_, i) => `alice:groups:${i}`) }],
+  ])("refuses %j", async (body) => {
+    expect((await batch(body)).status).toBe(400);
+  });
+});
+
 describe("shared group actions", () => {
   useFakeRedis();
 

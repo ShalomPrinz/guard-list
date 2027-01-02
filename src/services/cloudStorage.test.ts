@@ -8,6 +8,7 @@ import {
   kvGet,
   kvSet,
   kvDel,
+  kvBatch,
   kvDelAll,
   kvList,
   kvDeviceClaim,
@@ -494,6 +495,90 @@ describe('cloudStorage', () => {
     })
   })
 
+  describe('kvBatch', () => {
+    const bodies = (fetchMock: ReturnType<typeof vi.fn>) =>
+      fetchMock.mock.calls.map(
+        ([, init]) =>
+          JSON.parse((init as RequestInit).body as string) as {
+            set: Record<string, unknown>
+            del: string[]
+          },
+      )
+    const answer = (status: number, body: unknown = {}) => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }))
+      vi.stubGlobal('fetch', fetchMock)
+      return fetchMock
+    }
+    const text = (kilobytes: number) => 'א'.repeat(kilobytes * 500)
+
+    it('sends writes and deletions in one call, under the username', async () => {
+      const fetchMock = answer(200)
+      const sent = await kvBatch([
+        ['groups:g1', { id: 'g1' }],
+        ['groups:g2', undefined],
+      ])
+      expect(sent).toEqual({ count: 2, result: 'done' })
+      expect(bodies(fetchMock)).toEqual([
+        {
+          action: 'batch',
+          username: 'testuser',
+          set: { 'testuser:groups:g1': { id: 'g1' } },
+          del: ['testuser:groups:g2'],
+        },
+      ])
+    })
+
+    it('takes only what fits under 64 KB, counted in bytes, and a larger item alone', async () => {
+      const fetchMock = answer(200)
+      const medium = { t: text(25) }
+      expect((await kvBatch([['a', medium], ['b', medium], ['c', medium]])).count).toBe(2) // prettier-ignore
+      expect((await kvBatch([['a', medium], ['b', { t: text(70) }]])).count).toBe(1) // prettier-ignore
+      expect((await kvBatch([['b', { t: text(70) }], ['c', medium]])).count).toBe(1) // prettier-ignore
+      const first = JSON.stringify(bodies(fetchMock)[0])
+      expect(new TextEncoder().encode(first).length).toBeLessThan(65_536)
+    })
+
+    it('takes 500 keys at most', async () => {
+      answer(200)
+      const many = Array.from({ length: 600 }, (_, i) => [`k${i}`, undefined] as const)
+      expect((await kvBatch(many)).count).toBe(500)
+    })
+
+    it('with the backup off still deletes, and counts the writes as done', async () => {
+      localStorage.setItem('noBackup', '1')
+      const fetchMock = answer(200)
+      expect(await kvBatch([['a', {}]])).toEqual({ count: 1, result: 'done' })
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(await kvBatch([['a', {}], ['b', undefined]])).toEqual({ count: 2, result: 'done' }) // prettier-ignore
+      expect(bodies(fetchMock)[0]).toMatchObject({ set: {}, del: ['testuser:b'] })
+    })
+
+    it.each([
+      ['a refusal of the call', 400, { error: 'Invalid username' }, 2, 'refused'],
+      [
+        'an action the server does not know yet',
+        400,
+        { error: 'Unknown action' },
+        1,
+        'unreachable',
+      ],
+      ['one item that is too large', 413, { error: 'Payload too large' }, 1, 'refused'],
+      ['several that are too large together', 413, {}, 2, 'unreachable'],
+      ['the rate limit', 429, { error: 'Too many requests' }, 2, 'unreachable'],
+    ])('tells %s', async (_what, status, body, count, result) => {
+      answer(status, body)
+      const changes = [['a', {}], ['b', {}]].slice(0, count) as [string, unknown][] // prettier-ignore
+      expect(await kvBatch(changes)).toEqual({ count, result })
+    })
+
+    it('sends nothing without a username', async () => {
+      vi.stubGlobal('localStorage', createLocalStorageMock())
+      const fetchMock = answer(200)
+      expect(await kvBatch([['a', {}]])).toEqual({ count: 1, result: 'unreachable' })
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+  })
+
   describe('kvDelAll', () => {
     it('deletes every key the server lists under the prefix', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
@@ -509,8 +594,12 @@ describe('cloudStorage', () => {
       )
       expect(bodies).toEqual([
         { action: 'list', prefix: 'testuser:statistics:', username: 'testuser' },
-        { action: 'del', key: 'testuser:statistics:a', username: 'testuser' },
-        { action: 'del', key: 'testuser:statistics:b', username: 'testuser' },
+        {
+          action: 'batch',
+          username: 'testuser',
+          set: {},
+          del: ['testuser:statistics:a', 'testuser:statistics:b'],
+        },
       ])
     })
 

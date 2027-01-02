@@ -5,8 +5,7 @@ import type { Group, Citation, ParticipantStats, StationConfig, Schedule } from 
 // Override the global setup mock with a controllable version for this file.
 vi.mock('./cloudStorage', () => ({
   kvGet: vi.fn().mockResolvedValue(null),
-  kvSet: vi.fn().mockResolvedValue('done'),
-  kvDel: vi.fn().mockResolvedValue('done'),
+  kvBatch: vi.fn(async (changes: unknown[]) => ({ count: changes.length, result: 'done' })),
   kvDelAll: vi.fn().mockResolvedValue(undefined),
   kvList: vi.fn().mockResolvedValue([]),
   kvMGet: vi.fn().mockResolvedValue([]),
@@ -18,12 +17,12 @@ vi.mock('./cloudStorage', () => ({
 }))
 
 import {
+  kvBatch,
   kvDelAll,
   kvGet,
   kvGetNoBackup,
   kvList,
   kvMGet,
-  kvSet,
   kvGroupGetMembers,
   kvGetRaw,
   kvSetRaw,
@@ -34,7 +33,7 @@ import { syncFromCloud, pushLocalToCloud, restoreAtLogin } from './syncFromCloud
 const mockedKvList = vi.mocked(kvList)
 const mockedKvGet = vi.mocked(kvGet)
 const mockedKvMGet = vi.mocked(kvMGet)
-const mockedKvSet = vi.mocked(kvSet)
+const mockedKvBatch = vi.mocked(kvBatch)
 const mockedKvGroupGetMembers = vi.mocked(kvGroupGetMembers)
 const mockedKvGetRaw = vi.mocked(kvGetRaw)
 const mockedKvSetRaw = vi.mocked(kvSetRaw)
@@ -508,7 +507,6 @@ describe('restoreAtLogin', () => {
     mockedKvMGet.mockImplementation((async (keys: string[]) =>
       keys.map((k) => cloud.get(k) ?? null)) as typeof kvMGet)
     mockedKvGet.mockResolvedValue(null)
-    mockedKvSet.mockResolvedValue('done')
   })
 
   it("restores the backup even with another login's synced flag on the device", async () => {
@@ -517,7 +515,7 @@ describe('restoreAtLogin', () => {
     expect(JSON.parse(storage.getItem('groups')!)).toEqual([makeGroup({ name: 'Cloud' })])
     expect(JSON.parse(storage.getItem('schedules')!)).toHaveLength(1)
     expect(storage.getItem('synced')).toBe('1')
-    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(mockedKvBatch).not.toHaveBeenCalled()
   })
 
   it('queues only what the cloud lacks, never over a fuller backup', async () => {
@@ -546,7 +544,6 @@ describe('pushLocalToCloud', () => {
     storage.setItem('username', 'testuser')
     vi.stubGlobal('localStorage', storage)
     vi.clearAllMocks()
-    mockedKvSet.mockResolvedValue('done')
   })
 
   it('uploads groups to KV', async () => {
@@ -555,7 +552,7 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).toHaveBeenCalledWith('groups:g1', group)
+    expect(mockedKvBatch).toHaveBeenCalledWith([['groups:g1', group]])
   })
 
   it('uploads schedules to KV', async () => {
@@ -572,7 +569,7 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).toHaveBeenCalledWith('schedules:g1:sched1', schedule)
+    expect(mockedKvBatch).toHaveBeenCalledWith([['schedules:g1:sched1', schedule]])
   })
 
   it('uploads citations to KV', async () => {
@@ -581,7 +578,7 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).toHaveBeenCalledWith('citations:c1', citation)
+    expect(mockedKvBatch).toHaveBeenCalledWith([['citations:c1', citation]])
   })
 
   it('uploads statistics to KV per participant', async () => {
@@ -590,7 +587,7 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).toHaveBeenCalledWith('statistics:Alice', stats.participants.Alice)
+    expect(mockedKvBatch).toHaveBeenCalledWith([['statistics:Alice', stats.participants.Alice]])
   })
 
   it('uploads theme prefs to KV', async () => {
@@ -598,7 +595,7 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).toHaveBeenCalledWith('prefs:global', { theme: 'dark' })
+    expect(mockedKvBatch).toHaveBeenCalledWith([['prefs:global', { theme: 'dark' }]])
   })
 
   it('does nothing when username is null', async () => {
@@ -607,13 +604,13 @@ describe('pushLocalToCloud', () => {
 
     await pushLocalToCloud()
 
-    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(mockedKvBatch).not.toHaveBeenCalled()
   })
 
-  it('does not call kvSet when localStorage is empty', async () => {
+  it('sends nothing when localStorage is empty', async () => {
     await pushLocalToCloud()
 
-    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(mockedKvBatch).not.toHaveBeenCalled()
   })
 
   it('resolves the keys of the items that failed, and [] when all went through', async () => {
@@ -621,15 +618,15 @@ describe('pushLocalToCloud', () => {
     const g2 = { ...makeGroup(), id: 'g2' }
     storage.setItem('groups', JSON.stringify([g1, g2]))
     storage.setItem('theme', 'dark')
-    mockedKvSet.mockImplementation(async (key: string) =>
-      key === 'groups:g2' ? 'unreachable' : 'done',
-    )
+    // One item a call, as if no two fitted together
+    for (const result of ['done', 'unreachable', 'done'] as const) {
+      mockedKvBatch.mockResolvedValueOnce({ count: 1, result })
+    }
 
     await expect(pushLocalToCloud()).resolves.toEqual(['groups:g2'])
     // No automatic retry: each item is sent once.
-    expect(mockedKvSet).toHaveBeenCalledTimes(3)
+    expect(mockedKvBatch).toHaveBeenCalledTimes(3)
 
-    mockedKvSet.mockResolvedValue('done')
     await expect(pushLocalToCloud()).resolves.toEqual([])
   })
 
@@ -640,7 +637,7 @@ describe('pushLocalToCloud', () => {
 
     expect(await pushLocalToCloud()).toEqual(['groups:g1', 'groups:g2', 'prefs:global'])
     expect(await pushLocalToCloud(['groups:g2'])).toEqual(['groups:g2'])
-    expect(mockedKvSet).not.toHaveBeenCalled()
+    expect(mockedKvBatch).not.toHaveBeenCalled()
     vi.mocked(kvGetNoBackup).mockResolvedValue(false)
   })
 
@@ -649,11 +646,10 @@ describe('pushLocalToCloud', () => {
     const g2 = { ...makeGroup(), id: 'g2', name: 'renamed' }
     storage.setItem('groups', JSON.stringify([g1, g2]))
     storage.setItem('theme', 'dark')
-    mockedKvSet.mockResolvedValue('done')
 
     await expect(pushLocalToCloud(['groups:g2'])).resolves.toEqual([])
 
-    expect(mockedKvSet).toHaveBeenCalledOnce()
-    expect(mockedKvSet).toHaveBeenCalledWith('groups:g2', g2)
+    expect(mockedKvBatch).toHaveBeenCalledOnce()
+    expect(mockedKvBatch).toHaveBeenCalledWith([['groups:g2', g2]])
   })
 })

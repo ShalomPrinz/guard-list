@@ -20,7 +20,11 @@ beforeAll(async () => {
   handler = (await vi.importActual<{ default: typeof handler }>('../../../../api/kv')).default
 })
 
-type Body = Record<string, unknown> & { action: string; changes?: { key: string }[] }
+type Body = Record<string, unknown> & {
+  action: string
+  changes?: { key: string }[]
+  set?: Record<string, unknown> // of a backup's batch
+}
 let calls: Body[]
 let offline: boolean
 /** Answers instead of the server. */
@@ -682,7 +686,7 @@ describe('the backup', () => {
     await leave(avi)
     await backUp(avi)
     await on(avi, (app) => app.pushLocalToCloud())
-    const sets = calls.filter((c) => c.action === 'set' && c.username === 'avi')
+    const sets = calls.flatMap((c) => (c.username === 'avi' ? Object.entries(c.set ?? {}) : []))
     expect(sets.length).toBeGreaterThan(5)
     expect(JSON.stringify(sets)).not.toMatch(/"g1"|"l[123]"/)
   })
@@ -703,7 +707,8 @@ describe('the backup', () => {
     expect(await redis.keys('dana:schedules:*')).toEqual(['dana:schedules:g1:l2'])
     expect(on(dana, (app) => app.getGroupById('g1'))).not.toHaveProperty('shared')
     const { shareId, invite: link } = share(dana)
-    const backup = JSON.stringify(calls.filter((c) => c.action === 'set'))
+    const backup = JSON.stringify(calls.flatMap((c) => Object.entries(c.set ?? {})))
+    expect(backup).toContain('dana:groups:g1')
     expect(backup).not.toContain(shareId)
     expect(backup).not.toContain(dana.storage.getItem('share:phoneKey'))
     if (link) expect(backup).not.toContain(link)

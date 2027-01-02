@@ -208,6 +208,38 @@ async function handleDel(
   return json({ ok: true });
 }
 
+const MAX_BATCH_KEYS = 500;
+
+// Writes and deletes many of the caller's keys in one MSET and one DEL, which Upstash bills as a command
+// each however many keys they take. Sending the same batch again is harmless, so a failed one is resent whole.
+async function handleBatch(
+  body: Record<string, unknown>,
+  ip: string,
+  username: string,
+  expectedPrefix: string,
+): Promise<Response> {
+  const { set = {}, del = [] } = body;
+  if (typeof set !== "object" || set === null || Array.isArray(set) || !Array.isArray(del)) {
+    return json({ error: "set must be an object and del an array" }, 400);
+  }
+  const setKeys = Object.keys(set);
+  const keys: unknown[] = [...setKeys, ...del];
+  if (keys.length < 1 || keys.length > MAX_BATCH_KEYS) {
+    return json({ error: `A batch takes 1–${MAX_BATCH_KEYS} keys` }, 400);
+  }
+  // SECURITY: Reject the whole batch if any key escapes the caller's declared username namespace.
+  const foreign = keys.find((k) => typeof k !== "string" || !k.startsWith(expectedPrefix));
+  if (foreign !== undefined) {
+    console.warn("[kv] namespace violation in batch", { ip, username, key: foreign });
+    return json({ error: "Key namespace violation" }, 403);
+  }
+  const write = kv.pipeline();
+  if (setKeys.length > 0) write.mset(set as Record<string, unknown>);
+  if (del.length > 0) write.del(...(del as string[]));
+  await write.exec();
+  return json({ ok: true });
+}
+
 async function handleList(
   body: Record<string, unknown>,
   ip: string,
@@ -1137,6 +1169,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (action === "get") return handleGet(body, ip, username, expectedPrefix);
     if (action === "set") return handleSet(body, ip, username, expectedPrefix);
     if (action === "del") return handleDel(body, ip, username, expectedPrefix);
+    if (action === "batch") return await handleBatch(body, ip, username, expectedPrefix);
     if (action === "list") return handleList(body, ip, username, expectedPrefix);
     if (action === "mget") return handleMget(body, ip, username, expectedPrefix);
     if (action === "listGuestCitations")
